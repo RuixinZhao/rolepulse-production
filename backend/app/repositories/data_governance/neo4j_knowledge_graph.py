@@ -186,11 +186,12 @@ def _as_datetime(value: Any) -> datetime:
 class Neo4jKnowledgeGraphRepository:
     """Store one immutable graph version in one retryable write transaction."""
 
-    def __init__(self, driver: Driver, database: str = "neo4j") -> None:
+    def __init__(self, driver: Driver, database: str = "neo4j", *, allow_missing_history: bool = False) -> None:
         if not database.strip():
             raise ValueError("Neo4j database must not be blank")
         self._driver = driver
         self._database = database
+        self._allow_missing_history = allow_missing_history
 
     def ensure_schema(self) -> None:
         """Create the constraints and index required by the v2 projection."""
@@ -208,6 +209,7 @@ class Neo4jKnowledgeGraphRepository:
                 self._store_graph_transaction,
                 graph,
                 requested_import_time,
+                self._allow_missing_history,
             )
 
         return KnowledgeGraphWriteResult(
@@ -255,6 +257,7 @@ class Neo4jKnowledgeGraphRepository:
         transaction: ManagedTransaction,
         graph: PreparedJobKnowledgeGraph,
         imported_at: datetime,
+        allow_missing_history: bool = False,
     ) -> Any:
         root = transaction.run(
             UPSERT_GRAPH_QUERY,
@@ -327,6 +330,7 @@ class Neo4jKnowledgeGraphRepository:
             UPSERT_RELATED_ROLES_QUERY,
             rows=list(graph.related_roles),
         )
+        history_pending = False
         based_on = graph.graph_properties.get("based_on")
         if based_on is not None:
             previous = transaction.run(
@@ -334,9 +338,22 @@ class Neo4jKnowledgeGraphRepository:
                 graph_id=graph.graph_id,
                 based_on=based_on,
             ).single()
-            if previous is None:
+            history_pending = previous is None
+            if history_pending and not allow_missing_history:
                 raise KnowledgeGraphConflictError(
                     f"based_on graph {based_on!r} must be imported before "
                     f"{graph.graph_id!r}"
                 )
+        # File-backed projections may lack an old archive. Preserve the exact
+        # based_on ID and mark the missing link; never invent a previous document.
+        _consume(transaction, """
+            MATCH (graph:JobKnowledgeGraph {graph_id: $graph_id})
+            SET graph.history_link_pending = $pending
+            """, graph_id=graph.graph_id, pending=history_pending)
+        _consume(transaction, """
+            MATCH (previous:JobKnowledgeGraph {graph_id: $graph_id})
+            MATCH (next:JobKnowledgeGraph) WHERE next.based_on = $graph_id
+            MERGE (next)-[:BASED_ON]->(previous)
+            SET next.history_link_pending = false
+            """, graph_id=graph.graph_id)
         return root["imported_at"]

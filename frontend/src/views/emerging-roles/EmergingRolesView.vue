@@ -186,7 +186,7 @@ function buildDraftFromRole(role: EmergingRole): RoleApplicationDraft {
     }
   }
   if (analysis?.agent?.model) {
-    evidenceSummaryParts.push(`判据模型：星火大模型 ${analysis.agent.model}`)
+    evidenceSummaryParts.push(`判据模型：大模型 ${analysis.agent.model}`)
   }
 
   return {
@@ -390,7 +390,7 @@ onMounted(async () => {
 <template>
   <DataState :status="status" :error-text="errorText">
     <div class="toolbar">
-      <p class="page-lead">每个候选岗位先展示企业与招聘 JD，再由星火大模型按“名称、职责、能力”三维计算与 RAG 旧岗位的相似度，并保留人工审核标签与证据链。</p>
+      <p class="page-lead">每个候选岗位先展示企业与招聘 JD，再由大模型按“名称、职责、能力”三维计算与 RAG 旧岗位的相似度，并保留人工审核标签与证据链。</p>
       <el-input v-model="keyword" placeholder="筛选岗位或技能" clearable style="width: 280px" />
     </div>
     <section class="panel prototype-pool" data-testid="role-prototype-pool">
@@ -426,7 +426,7 @@ onMounted(async () => {
       <el-alert
         v-if="prototypeError"
         :title="prototypeError"
-        description="系统不会在模型或证据不可用时用规则猜测岗位。请先检查星火大模型凭据和 Evidence 输出。"
+        description="系统不会在模型或证据不可用时用规则猜测岗位。请先检查大模型凭据和 Evidence 输出。"
         type="warning"
         :closable="false"
         show-icon
@@ -458,7 +458,7 @@ onMounted(async () => {
             <header>
               <div>
                 <h3>{{ prototype.definition?.role_name || prototype.suggested_name }}</h3>
-                <span>{{ prototype.definition_meta?.manual_fields.includes('role_name') ? '人工优化名称' : prototype.name_kind === 'explicit' ? '原文明确名称' : '星火大模型建议名称 · 待人工命名' }}</span>
+                <span>{{ prototype.definition_meta?.manual_fields.includes('role_name') ? '人工优化名称' : prototype.name_kind === 'explicit' ? '原文明确名称' : '大模型建议名称 · 待人工命名' }}</span>
               </div>
               <el-tag type="warning">岗位雏形 · 未形成招聘岗位</el-tag>
             </header>
@@ -623,7 +623,7 @@ onMounted(async () => {
                   <h3>{{ analyses[role.id].narrative.headline }}</h3>
                 </div>
                 <div class="agent-badges">
-                  <el-tag type="success">星火大模型 {{ analyses[role.id].agent.model }}</el-tag>
+                  <el-tag type="success">大模型 {{ analyses[role.id].agent.model }}</el-tag>
                   <el-tag :type="analyses[role.id].agent.mode === 'spark_similarity' ? 'success' : 'warning'">
                     {{ analyses[role.id].agent.mode === 'spark_similarity' ? '模型三维相似度' : '规则相似度兜底' }}
                   </el-tag>

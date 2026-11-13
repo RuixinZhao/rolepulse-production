@@ -172,7 +172,7 @@ const taskActivityMessage = computed(() => {
   const stageMessages: Record<string, string> = {
     upload_received: '任务已经创建，正在等待后台线程调度。',
     raw_prepared: '正在整理上传文件解析出的原始记录。',
-    llm_normalizing: '已提交到 Spark X2，正在等待模型返回；单条数据完成前百分比不会变化。',
+    llm_normalizing: '已提交到 大模型，正在等待模型返回；单条数据完成前百分比不会变化。',
     retrying_llm_normalization: '正在以更长超时时间重试失败的 LLM 请求。',
     governing: 'LLM 标准化已完成，正在执行清洗、去重和时效性处理。',
     persisting: '治理文件已经生成，正在写入数据库。',
@@ -725,7 +725,7 @@ onBeforeUnmount(() => {
                 </el-tag>
               </h3>
               <p class="muted report-insight-subtitle">
-                基于清洗统计调用 Spark X2 做大数据质量分析，附风险提示与可执行建议。
+                基于清洗统计调用 大模型 做大数据质量分析，附风险提示与可执行建议。
               </p>
             </div>
             <el-button
@@ -742,7 +742,7 @@ onBeforeUnmount(() => {
 
           <div v-if="insightStatus === 'loading' && !insight" class="report-insight-loading">
             <el-skeleton :rows="4" animated />
-            <span>正在让 Spark X2 解读这份清洗报告…</span>
+            <span>正在让 大模型 解读这份清洗报告…</span>
           </div>
 
           <div v-else-if="insightStatus === 'error' && !insight" class="report-insight-error">
@@ -818,7 +818,7 @@ onBeforeUnmount(() => {
 
             <div class="report-insight-footnote">
               <span>
-                {{ insight.source === 'llm' ? 'Spark X2 大模型生成' : '启发式规则生成（LLM 暂不可用）' }}
+                {{ insight.source === 'llm' ? '大模型 大模型生成' : '启发式规则生成（LLM 暂不可用）' }}
               </span>
               <span v-if="insight.generated_at">
                 生成时间：{{ insightGeneratedAtLabel }}

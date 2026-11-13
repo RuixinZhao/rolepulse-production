@@ -621,7 +621,7 @@ onMounted(async () => {
             @click="generateAiAnalysis"
           >
             <el-icon><MagicStick /></el-icon>
-            <span>Spark X2 深度分析</span>
+            <span>大模型 深度分析</span>
           </el-button>
         </div>
       </section>
@@ -900,7 +900,7 @@ onMounted(async () => {
                 @click="generateAiAnalysis"
               >
                 <el-icon><MagicStick /></el-icon>
-                <span>Spark X2 分析</span>
+                <span>大模型 分析</span>
               </el-button>
               <el-button
                 text
@@ -919,7 +919,7 @@ onMounted(async () => {
           >
             <div class="ai-panel-header">
               <div>
-                <h3>星火大模型 Spark X2 完整意见</h3>
+                <h3>大模型 完整意见</h3>
                 <p class="muted">
                   基于岗位变化、证据与版本对比生成，仅作为审核辅助。
                 </p>
@@ -929,7 +929,7 @@ onMounted(async () => {
                 type="success"
                 effect="dark"
               >
-                {{ aiAnalysis.provider === 'deepseek' ? 'DeepSeek' : aiAnalysis.provider === 'spark' ? '星火大模型' : '规则预览' }} · {{ Math.round(aiAnalysis.confidence * 100) }}%
+                {{ aiAnalysis.provider === 'deepseek' ? 'DeepSeek' : aiAnalysis.provider === 'spark' ? '大模型' : '规则预览' }} · {{ Math.round(aiAnalysis.confidence * 100) }}%
               </el-tag>
             </div>
             <div
@@ -940,7 +940,7 @@ onMounted(async () => {
                 :rows="4"
                 animated
               />
-              <p class="muted">正在等待 Spark X2 生成结构化岗位演化意见，复杂分析可能需要数分钟。</p>
+              <p class="muted">正在等待 大模型 生成结构化岗位演化意见，复杂分析可能需要数分钟。</p>
             </div>
             <el-alert
               v-else-if="aiErrorText"
@@ -1016,7 +1016,7 @@ onMounted(async () => {
             </template>
             <el-empty
               v-else
-              description="点击 Spark X2 分析生成完整意见"
+              description="点击 大模型 分析生成完整意见"
             />
           </section>
           <div

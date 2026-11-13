@@ -258,7 +258,7 @@ const jdResultRows = computed<ResultRow[]>(() => toRows([
   ['任务目录', jdTask.value?.result.task_dir],
   ['原始输出', jdTask.value?.result.raw_output_path],
   ['分源原始输出', formatList(jdTask.value?.result.raw_output_paths ?? jdTask.value?.request?.raw_output_paths)],
-  ['Spark X2 标准化', jdTask.value?.result.normalized_output_path],
+  ['大模型 标准化', jdTask.value?.result.normalized_output_path],
   ['分源标准化输出', formatList(jdTask.value?.result.normalized_output_paths ?? jdTask.value?.request?.normalized_output_paths)],
   ['标准化失败暂存', formatList(jdTask.value?.result.normalization_failed_paths ?? jdTask.value?.request?.normalization_failed_paths)],
   ['失败重试输出', formatList(jdTask.value?.result.retry_normalized_output_paths ?? jdTask.value?.request?.retry_normalized_output_paths)],
@@ -416,7 +416,7 @@ async function startEvidenceUpdate() {
     <section class="panel workspace-intro update-hero">
       <div>
         <h2 class="panel-title">{{ workspaceCopy.crawl }}</h2>
-        <p class="page-lead">统一调度 JD 与 Evidence 的采集、Spark X2 标准化和治理输出；同一个输出策略同时作用于两类数据。</p>
+        <p class="page-lead">统一调度 JD 与 Evidence 的采集、大模型 标准化和治理输出；同一个输出策略同时作用于两类数据。</p>
         <p class="draft-status" data-testid="llm-update-draft-status">表单草稿自动保存在当前浏览器；刷新后会恢复任务进度。</p>
         <div class="storage-policy" data-testid="collection-storage-policy">
           <div>
@@ -465,7 +465,7 @@ async function startEvidenceUpdate() {
         </div>
         <div>
           <strong>Evidence 处理</strong>
-          <span>{{ evidenceForm.useLlmNormalizer ? 'Spark X2 标准化' : '规则压缩' }} · {{ storageForm.persistToDb ? 'JD / Evidence 处理后入库' : 'JD / Evidence 只写入 Data' }}</span>
+          <span>{{ evidenceForm.useLlmNormalizer ? '大模型 标准化' : '规则压缩' }} · {{ storageForm.persistToDb ? 'JD / Evidence 处理后入库' : 'JD / Evidence 只写入 Data' }}</span>
         </div>
       </div>
     </section>
@@ -475,7 +475,7 @@ async function startEvidenceUpdate() {
         <div class="panel-header">
           <div>
             <h2 class="panel-title">JD 采集与治理</h2>
-            <p class="muted">公开 JD 进入 Spark X2 字段统一，再接清洗、去重和 governed_jds 输出。</p>
+            <p class="muted">公开 JD 进入 大模型 字段统一，再接清洗、去重和 governed_jds 输出。</p>
           </div>
           <el-button
             type="primary"
@@ -730,7 +730,7 @@ async function startEvidenceUpdate() {
                   <div class="switch-row">
                     <el-switch
                       v-model="evidenceForm.useLlmNormalizer"
-                      active-text="Spark X2 标准化"
+                      active-text="大模型 标准化"
                       inactive-text="规则压缩"
                       data-testid="evidence-llm-switch"
                     />
@@ -835,7 +835,7 @@ async function startEvidenceUpdate() {
           <div class="task-mini-grid">
             <div><span>入库策略</span><strong>{{ formatStorageMode(evidenceTask?.result.persist_to_db) }}</strong></div>
             <div><span>关键词</span><strong>{{ splitLines(evidenceForm.keywordsText).length }}</strong></div>
-            <div><span>标准化</span><strong>{{ evidenceForm.useLlmNormalizer ? 'Spark X2' : '规则' }}</strong></div>
+            <div><span>标准化</span><strong>{{ evidenceForm.useLlmNormalizer ? '大模型' : '规则' }}</strong></div>
           </div>
         </div>
         <el-collapse v-model="evidenceTaskDetailPanels" class="output-collapse">

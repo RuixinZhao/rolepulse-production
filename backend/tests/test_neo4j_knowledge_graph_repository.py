@@ -390,7 +390,7 @@ class Neo4jKnowledgeGraphRepositoryTests(unittest.TestCase):
         first_driver = FakeDriver()
         Neo4jKnowledgeGraphRepository(first_driver).store_graph(first)
         first_queries = "\n".join(query for query, _ in first_driver.transaction.calls)
-        self.assertNotIn(":BASED_ON", first_queries)
+        self.assertNotIn("MERGE (graph)-[:BASED_ON]", first_queries)
 
         document = graph_document()
         document["graph_id"] = "backend_engineer_v2"
@@ -404,7 +404,7 @@ class Neo4jKnowledgeGraphRepositoryTests(unittest.TestCase):
         second_queries = "\n".join(
             query for query, _ in second_driver.transaction.calls
         )
-        self.assertIn(":BASED_ON", second_queries)
+        self.assertIn("MERGE (graph)-[:BASED_ON]", second_queries)
 
     def test_later_version_requires_its_based_on_graph_to_exist(self):
         document = graph_document()
@@ -482,3 +482,17 @@ def test_publish_cannot_change_role_content_or_demote_existing_version():
     transaction = FakeTransaction(existing_hash=published.content_hash, stored_payload=published.payload_json)
     with pytest.raises(KnowledgeGraphConflictError):
         Neo4jKnowledgeGraphRepository._store_graph_transaction(transaction, draft_graph, datetime.now(timezone.utc))
+
+
+def test_file_mirror_marks_missing_history_without_inventing_a_previous_graph():
+    document = graph_document()
+    document['graph_id'] = 'backend_engineer_v2'
+    document['version_meta'].update(content_version=2, based_on='backend_engineer_v1')
+    graph = prepare_knowledge_graph(document)
+    driver = FakeDriver(base_exists=False)
+    result = Neo4jKnowledgeGraphRepository(driver, allow_missing_history=True).store_graph(graph)
+    assert result.graph_id == 'backend_engineer_v2'
+    pending = [params for query, params in driver.transaction.calls if 'SET graph.history_link_pending' in query]
+    assert pending[0]['pending'] is True
+    assert any('WHERE next.based_on = $graph_id' in query for query, _ in driver.transaction.calls)
+    assert json.loads(graph.payload_json)['version_meta']['based_on'] == 'backend_engineer_v1'

@@ -212,6 +212,7 @@ class KnowledgeGraphSyncManager:
             repository = Neo4jKnowledgeGraphRepository(
                 driver,
                 self._settings.neo4j_database,
+                allow_missing_history=True,
             )
             repository.ensure_schema()
             KnowledgeGraphImportService(repository).import_graph(graph)
