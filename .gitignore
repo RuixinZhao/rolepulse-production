@@ -43,7 +43,7 @@ data/*.db
 data/*.sqlite
 data/raw/
 data/cache/
-Data/
+/Data/
 !backend/data/
 !backend/data/seed/
 !backend/data/seed/learning_blueprint_catalog.json
@@ -106,8 +106,8 @@ Thumbs.db
 *.zip
 quickstart/data/
 docker-packages/*.zip
-Data/**/*.json
-Data/**/*.jsonl
+/Data/**/*.json
+/Data/**/*.jsonl
 !quickstart/data/
 !quickstart/data/postgres-jobgraph-kg.dump
 !docker-packages/
