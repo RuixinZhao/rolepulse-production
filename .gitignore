@@ -153,3 +153,6 @@ backend/data/emerging-role-radar/
 credentials*
 
 **/._*
+
+# Ignore dependency directories and temporary dependency symlinks
+node_modules
