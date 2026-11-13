@@ -1,0 +1,65 @@
+name: Quality checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend lint, typecheck, test and build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:unit
+      - run: pnpm build
+
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    env:
+      # PyMuPDF 1.26.3 cannot reliably subset the Noto CJK collection.
+      ROLEPULSE_EVALUATION_CJK_FONT: /usr/share/fonts/truetype/wqy/wqy-zenhei.ttc
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Enterprise crawlers use Node Playwright in addition to Python Playwright.
+      # Match the backend Docker image; these tests do not launch a browser.
+      - run: npm install --global playwright@1.61.1
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+      - run: echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+      - name: Install CJK font for PDF evaluation fixtures
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends fonts-wqy-zenhei
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pytest -q

@@ -1,0 +1,275 @@
+{
+  "generated_at": "2026-11-10T18:32:20",
+  "datasets": {
+    "template": {
+      "meta": {
+        "name": "模板集",
+        "resumes": 100,
+        "gold_facts": 3740,
+        "composition": "70 PDF + 30 DOCX；固定章节标题、规整单栏排版、3 个项目、字段齐全。"
+      },
+      "arms": {
+        "rule": {
+          "overall": {
+            "module": "总体",
+            "expected": 3740,
+            "correct": 3740,
+            "missing": 0,
+            "extra": 60,
+            "precision": 0.9842,
+            "recall": 1.0,
+            "f1": 0.992
+          },
+          "acceptance_accuracy": 0.9842,
+          "by_module": {
+            "专业技能": {
+              "module": "专业技能",
+              "expected": 660,
+              "correct": 660,
+              "missing": 0,
+              "extra": 60,
+              "precision": 0.9167,
+              "recall": 1.0,
+              "f1": 0.9565
+            },
+            "基本信息": {
+              "module": "基本信息",
+              "expected": 500,
+              "correct": 500,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "教育经历": {
+              "module": "教育经历",
+              "expected": 500,
+              "correct": 500,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "项目经历": {
+              "module": "项目经历",
+              "expected": 2080,
+              "correct": 2080,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "resumes": 100,
+          "failures": 0
+        },
+        "deepseek": {
+          "overall": {
+            "module": "总体",
+            "expected": 3740,
+            "correct": 3718,
+            "missing": 22,
+            "extra": 44,
+            "precision": 0.9883,
+            "recall": 0.9941,
+            "f1": 0.9912
+          },
+          "acceptance_accuracy": 0.9826,
+          "by_module": {
+            "教育经历": {
+              "module": "教育经历",
+              "expected": 500,
+              "correct": 500,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "基本信息": {
+              "module": "基本信息",
+              "expected": 500,
+              "correct": 500,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "项目经历": {
+              "module": "项目经历",
+              "expected": 2080,
+              "correct": 2080,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "专业技能": {
+              "module": "专业技能",
+              "expected": 660,
+              "correct": 638,
+              "missing": 22,
+              "extra": 44,
+              "precision": 0.9355,
+              "recall": 0.9667,
+              "f1": 0.9508
+            }
+          },
+          "resumes": 100,
+          "failures": 0
+        }
+      }
+    },
+    "robustness": {
+      "meta": {
+        "name": "抗干扰集",
+        "resumes": 40,
+        "gold_facts": 1950,
+        "composition": "4 种版式各 10 份，每份叠加一类扰动：干扰章节（校园经历）、自我评价中出现技能词、缺失电话、额外项目。未包含章节别名、无日期项目、仅正文出现的技能等语义扰动。"
+      },
+      "arms": {
+        "rule": {
+          "overall": {
+            "module": "总体",
+            "expected": 1950,
+            "correct": 1858,
+            "missing": 92,
+            "extra": 58,
+            "precision": 0.9697,
+            "recall": 0.9528,
+            "f1": 0.9612
+          },
+          "acceptance_accuracy": 0.9253,
+          "by_module": {
+            "基本信息": {
+              "module": "基本信息",
+              "expected": 190,
+              "correct": 190,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "项目经历": {
+              "module": "项目经历",
+              "expected": 1160,
+              "correct": 1154,
+              "missing": 6,
+              "extra": 12,
+              "precision": 0.9897,
+              "recall": 0.9948,
+              "f1": 0.9923
+            },
+            "专业技能": {
+              "module": "专业技能",
+              "expected": 300,
+              "correct": 214,
+              "missing": 86,
+              "extra": 46,
+              "precision": 0.8231,
+              "recall": 0.7133,
+              "f1": 0.7643
+            },
+            "教育经历": {
+              "module": "教育经历",
+              "expected": 300,
+              "correct": 300,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            }
+          },
+          "resumes": 40,
+          "failures": 0
+        },
+        "deepseek": {
+          "overall": {
+            "module": "总体",
+            "expected": 1950,
+            "correct": 1770,
+            "missing": 180,
+            "extra": 210,
+            "precision": 0.8939,
+            "recall": 0.9077,
+            "f1": 0.9008
+          },
+          "acceptance_accuracy": 0.8194,
+          "by_module": {
+            "基本信息": {
+              "module": "基本信息",
+              "expected": 190,
+              "correct": 190,
+              "missing": 0,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 1.0,
+              "f1": 1.0
+            },
+            "教育经历": {
+              "module": "教育经历",
+              "expected": 300,
+              "correct": 250,
+              "missing": 50,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 0.8333,
+              "f1": 0.9091
+            },
+            "专业技能": {
+              "module": "专业技能",
+              "expected": 300,
+              "correct": 300,
+              "missing": 0,
+              "extra": 210,
+              "precision": 0.5882,
+              "recall": 1.0,
+              "f1": 0.7407
+            },
+            "项目经历": {
+              "module": "项目经历",
+              "expected": 1160,
+              "correct": 1030,
+              "missing": 130,
+              "extra": 0,
+              "precision": 1.0,
+              "recall": 0.8879,
+              "f1": 0.9406
+            }
+          },
+          "resumes": 40,
+          "failures": 0
+        }
+      }
+    }
+  },
+  "pooled": {
+    "rule": {
+      "correct": 5598,
+      "expected": 5690,
+      "missing": 92,
+      "extra": 118,
+      "precision": 0.9794,
+      "recall": 0.9838,
+      "f1": 0.9816,
+      "acceptance_accuracy": 0.9638
+    },
+    "deepseek": {
+      "correct": 5488,
+      "expected": 5690,
+      "missing": 202,
+      "extra": 254,
+      "precision": 0.9558,
+      "recall": 0.9645,
+      "f1": 0.9601,
+      "acceptance_accuracy": 0.9233
+    }
+  }
+}

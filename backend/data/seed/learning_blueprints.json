@@ -1,0 +1,42 @@
+[
+  {
+    "skill_id": "skill_062",
+    "role_keywords": ["云平台", "平台", "后端"],
+    "concepts": ["Pod、Deployment、Service、ConfigMap、Secret 与 Namespace", "滚动发布、探针、资源限制与 HPA"],
+    "labs": ["使用 kind 或 minikube 创建本地集群并配置 kubectl", "将一个容器化 API 部署为 Deployment 和 ClusterIP Service"],
+    "project": "为一个 Spring Boot 或 FastAPI 服务编写 deployment.yaml、service.yaml、configmap.yaml 与 ingress.yaml；配置 readiness/liveness probe、requests/limits，并完成一次滚动发布和故障 Pod 恢复演练。",
+    "deliverables": ["可运行 Kubernetes YAML 清单与目录说明", "部署、滚动发布和故障恢复的命令记录与截图"],
+    "acceptance": ["kubectl get deploy,pods,svc 显示全部资源 Ready", "删除一个 Pod 后服务可恢复且滚动发布期间无不可用副本"],
+    "resources": [
+      {"title": "Kubernetes 官方文档：Concepts", "provider": "Kubernetes", "type": "documentation", "url": "https://kubernetes.io/docs/concepts/"},
+      {"title": "Kubernetes 官方文档：Workloads", "provider": "Kubernetes", "type": "documentation", "url": "https://kubernetes.io/docs/concepts/workloads/"},
+      {"title": "kubectl Cheat Sheet", "provider": "Kubernetes", "type": "cheatsheet", "url": "https://kubernetes.io/docs/reference/kubectl/quick-reference/"}
+    ]
+  },
+  {
+    "skill_id": "skill_061",
+    "role_keywords": ["云平台", "平台", "后端"],
+    "concepts": ["镜像、容器、网络、卷与多阶段构建", "Dockerfile 缓存、非 root 用户与镜像体积优化"],
+    "labs": ["为一个服务编写多阶段 Dockerfile 并构建镜像", "使用 docker compose 启动服务与依赖并检查日志"],
+    "project": "将目标服务容器化，提供 Dockerfile、compose.yaml、.dockerignore 与一键启动说明；输出镜像大小和启动日志。",
+    "deliverables": ["Dockerfile、compose.yaml 与运行说明", "镜像构建日志、容器健康检查和服务访问结果"],
+    "acceptance": ["docker compose up 后服务健康检查通过", "镜像中不包含源码缓存和开发密钥"],
+    "resources": [
+      {"title": "Docker 官方入门", "provider": "Docker", "type": "documentation", "url": "https://docs.docker.com/get-started/"},
+      {"title": "Dockerfile 最佳实践", "provider": "Docker", "type": "documentation", "url": "https://docs.docker.com/build/building/best-practices/"}
+    ]
+  },
+  {
+    "skill_id": "skill_016",
+    "role_keywords": ["算法", "AI", "模型"],
+    "concepts": ["Tensor、Dataset/DataLoader、autograd 与训练循环", "模型保存、评估指标与 GPU/CPU 设备管理"],
+    "labs": ["用 FashionMNIST 完成分类训练、验证和推理", "记录 loss/accuracy 曲线并保存最佳 checkpoint"],
+    "project": "实现一个可复现实验仓库：含数据预处理、训练脚本、评估脚本、配置文件和实验结果；比较至少两组超参数。",
+    "deliverables": ["训练、评估与推理脚本", "实验配置、指标曲线与最佳模型说明"],
+    "acceptance": ["固定随机种子后训练结果可复现", "README 可在 CPU 环境完成一次训练和评估"],
+    "resources": [
+      {"title": "PyTorch 官方教程：Learn the Basics", "provider": "PyTorch", "type": "tutorial", "url": "https://docs.pytorch.org/tutorials/beginner/basics/intro.html"},
+      {"title": "PyTorch 官方教程：保存与加载模型", "provider": "PyTorch", "type": "tutorial", "url": "https://docs.pytorch.org/tutorials/beginner/saving_loading_models.html"}
+    ]
+  }
+]

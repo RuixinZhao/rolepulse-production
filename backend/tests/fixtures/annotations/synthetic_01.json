@@ -1,0 +1,17 @@
+{
+  "fixture": "synthetic_01.docx",
+  "basic_info": {
+    "name": "合成候选人01",
+    "title": "AI Agent 工程师"
+  },
+  "skills": [
+    "Python",
+    "RAG",
+    "LangGraph",
+    "Tool Calling"
+  ],
+  "projects": [
+    "负责使用 Python / RAG / LangGraph / Tool Calling 完成系统开发与测试。"
+  ],
+  "privacy": "synthetic"
+}

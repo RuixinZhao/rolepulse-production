@@ -1,0 +1,2246 @@
+[
+  {
+    "file": "005_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "008_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "009_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "00da33a70ff985fbba79_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "010_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "010_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "01938df9f74a54d9523d_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "01938df9f74a54d9523d_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "01938df9f74a54d9523d_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "0372387373a87c60d027_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "03bbe84bbd23122d450f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "03bbe84bbd23122d450f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "03bbe84bbd23122d450f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "03bbe84bbd23122d450f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/9"
+  },
+  {
+    "file": "03bbe84bbd23122d450f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/12"
+  },
+  {
+    "file": "03bbe84bbd23122d450f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/20"
+  },
+  {
+    "file": "03bbe84bbd23122d450f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/31"
+  },
+  {
+    "file": "09ed4fac2805222d4c34_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "0b4a776ff88ea133265d_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "113ef6d1a40a2d8c00f5_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "113ef6d1a40a2d8c00f5_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "168a2428c2024a22d641_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "16d4ce9ceaefb8be58fc_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "18971f4463851b452828_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "18971f4463851b452828_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/9"
+  },
+  {
+    "file": "18971f4463851b452828_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/10"
+  },
+  {
+    "file": "18971f4463851b452828_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/14"
+  },
+  {
+    "file": "1ea350663a143f2cc014_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "1ea350663a143f2cc014_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "2026_ai_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "2027_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "2027_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "2027_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "2027_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "2027_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "2c7dadfe5be883aff807_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "3127b6d91f915e403601_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "38bf3e5e21f817aab609_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "38bf3e5e21f817aab609_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "43fa02b3268c374742f8_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "4559e3ad81d199177d18_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "47d5767ccbb39653df77_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "47d5767ccbb39653df77_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "48ca050e4f991fbc7666_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "48ca050e4f991fbc7666_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "504dd3cc7028edb1d25b_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "55d7ea8266433d707ce1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "55d7ea8266433d707ce1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "55d7ea8266433d707ce1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "55d7ea8266433d707ce1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/12"
+  },
+  {
+    "file": "55d7ea8266433d707ce1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/13"
+  },
+  {
+    "file": "55d7ea8266433d707ce1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/17"
+  },
+  {
+    "file": "5b46b9314d8ccc0fbb61_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "5ce5d547da269ba0b31c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "5ce5d547da269ba0b31c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "62c2cd1c27983b6604d5_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "62c2cd1c27983b6604d5_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "6e4d6f1a3248a458d19f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "6e4d6f1a3248a458d19f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "6e4d6f1a3248a458d19f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "6e4d6f1a3248a458d19f_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/12"
+  },
+  {
+    "file": "76230bc5307d508c5473_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "76230bc5307d508c5473_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "76230bc5307d508c5473_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "76500c840915c7187efb_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "76500c840915c7187efb_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "76500c840915c7187efb_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "8bd29691423645ba5363_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/9"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/12"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/13"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/14"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/15"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/18"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/20"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/22"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/23"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/24"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/26"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/27"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/28"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/29"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/30"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/32"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/33"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/34"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/35"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/37"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/38"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/39"
+  },
+  {
+    "file": "8d44e279a5235c4d284c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/40"
+  },
+  {
+    "file": "93a3ab41bee6e2aac7c6_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "93a3ab41bee6e2aac7c6_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "93a3ab41bee6e2aac7c6_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "95e586022b07d2a306e1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "973103607288c12bb62c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "973103607288c12bb62c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/9"
+  },
+  {
+    "file": "9ac5da65794e8ae264e3_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "9ac5da65794e8ae264e3_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "a325454f65df8598894c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "a325454f65df8598894c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "a325454f65df8598894c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "ab59b4c55fc1ad864d3c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "ai_2027_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "aiinfra_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "aiinfra_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "aiinfra_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "aiinfra_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "aiotgtm_ac_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "aiotgtm_ac_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "aiotgtm_ac_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "aiotgtm_ac_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "aiotgtm_ac_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "aiotgtm_ac_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "aiscripteditor_screenwriter_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "c08618d405364f2967e6_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "c40a4bea7bbd95253ae0_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "c40a4bea7bbd95253ae0_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "c40a4bea7bbd95253ae0_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/10"
+  },
+  {
+    "file": "c40a4bea7bbd95253ae0_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/12"
+  },
+  {
+    "file": "c67752114eae769028e6_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "d581b02d03d812cc1999_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "d581b02d03d812cc1999_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/13"
+  },
+  {
+    "file": "e5def0aabc3f0c9e15dd_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "e9bf1f10daf2009848d7_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "ec55eeab308f35d82ada_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "ef9d9318fa6f8edbeb3c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "ef9d9318fa6f8edbeb3c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "ef9d9318fa6f8edbeb3c_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "f1289acee8962c837df0_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "f1289acee8962c837df0_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/10"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/11"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/12"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/14"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/15"
+  },
+  {
+    "file": "fa31bc25610a284a2dea_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/17"
+  },
+  {
+    "file": "ff7ac54a37e13a24c9a1_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "java_aicoding_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "job_400f80f7690d_v4.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "job_a7c82b7d3e2f_v4.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_002512ea11_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_002512ea11_v3.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_0141bc3284_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_0518303977_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_0518303977_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_0518303977_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_0518303977_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "role_0b998f89d0_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/9"
+  },
+  {
+    "file": "role_11ea0a34b2_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/10"
+  },
+  {
+    "file": "role_181127f401_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_181127f401_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_1857a6b828_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_1882b719b6_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_19ef174fa3_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_19ef174fa3_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_19ef174fa3_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_1f63ec2bac_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_2097dc2b49_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_2097dc2b49_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_2811583a31_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_2b2ef4a686_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_2b2ef4a686_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_2b2ef4a686_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_2f4d96c9ab_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_3198fbf14b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_3198fbf14b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_3198fbf14b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_3198fbf14b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_3198fbf14b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_3449e2a644_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_3ffbe6d5ef_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_3ffbe6d5ef_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_3ffbe6d5ef_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_42185243fd_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_42185243fd_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_42185243fd_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_42185243fd_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_42185243fd_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_44182765b9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_44182765b9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_44182765b9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_48066065e9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_48066065e9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_48066065e9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_48066065e9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_48066065e9_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_489ad9d5a7_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_489e26d7b2_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_489e26d7b2_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_489e26d7b2_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_489e26d7b2_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_489e26d7b2_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_522a66720a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_53a556b61c_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_55e4c5819b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_55e4c5819b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_55e4c5819b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_55e4c5819b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_55e4c5819b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_5d00bced50_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_5d00bced50_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_5d00bced50_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_5df708ef66_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_5df708ef66_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_5df708ef66_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_5df708ef66_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_5df708ef66_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_5df708ef66_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_5df708ef66_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_5df708ef66_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_5df708ef66_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_5df708ef66_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_5df708ef66_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_5df708ef66_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_5f21167821_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_61f002fd23_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_61f718de6b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_63fe855a00_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_63fe855a00_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_6b9d9f01fd_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_6d85d0318a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_6d85d0318a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_6d85d0318a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_7321561937_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_7321561937_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_7321561937_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_7321561937_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_760403bf99_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_77bacdbe07_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_77bacdbe07_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "role_77d933980a_v3.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_7a73341e1d_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_7acb0af5bc_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_7fc0d63108_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_7fc0d63108_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_7fc0d63108_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_7fc0d63108_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_7fc0d63108_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_8907c284d6_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_8907c284d6_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_8907c284d6_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_8907c284d6_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_8907c284d6_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_8907c284d6_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_89f285fe85_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_956200b72d_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_956200b72d_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_956200b72d_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_956200b72d_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_956200b72d_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_956200b72d_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_9798f505d7_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_a13c6b88bd_v3.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_a13c6b88bd_v3.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_a13c6b88bd_v3.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_a68d470c54_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_a92ee5d84a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_a92ee5d84a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_a92ee5d84a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_a92ee5d84a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_a92ee5d84a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_a92ee5d84a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_a92ee5d84a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "role_b51b0843ca_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_b51b0843ca_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_b51b0843ca_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_b51b0843ca_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_b5920d8eee_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_b5920d8eee_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_b5920d8eee_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_b8cdaeea9b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_b9ea93f22a_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_be59885a66_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_bf6a10f209_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_bf6a10f209_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_bf6a10f209_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_bfc88e7551_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_c0f1bd6f6b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "role_c0f1bd6f6b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/10"
+  },
+  {
+    "file": "role_c0f1bd6f6b_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/12"
+  },
+  {
+    "file": "role_c2ec2b6439_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_c704efa3f1_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_cef1973c32_v1.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_d0ce406200_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_d0ce406200_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_d0ce406200_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_d0ce406200_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_d145119a00_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_d145119a00_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_d145119a00_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_d145119a00_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_d145119a00_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "role_d9d063f067_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/10"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/6"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/7"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/8"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/9"
+  },
+  {
+    "file": "role_dcd6b7f8de_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/10"
+  },
+  {
+    "file": "role_dd682b0d7e_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_dd682b0d7e_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_dd682b0d7e_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_dd682b0d7e_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_e3d530ac52_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_e3d530ac52_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_e3d530ac52_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_e3d530ac52_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_e3d530ac52_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_e57b00f41d_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_ed81248203_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_ed81248203_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_ed81248203_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_ed81248203_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/3"
+  },
+  {
+    "file": "role_ed81248203_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "role_ed81248203_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/5"
+  },
+  {
+    "file": "role_ed8df3a966_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_f310b7e318_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "role_f310b7e318_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "role_f310b7e318_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "role_f4a3f00bfa_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/4"
+  },
+  {
+    "file": "spu_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/0"
+  },
+  {
+    "file": "spu_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/1"
+  },
+  {
+    "file": "spu_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  },
+  {
+    "file": "tiktok_v2.json",
+    "severity": "warning",
+    "code": "KGW_RESPONSIBILITY_WITHOUT_SKILL",
+    "path": "/responsibilities/2"
+  }
+]

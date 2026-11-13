@@ -1,0 +1,250 @@
+from typing import Any
+
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
+from fastapi.responses import JSONResponse
+from sqlalchemy.orm import Session
+
+from app.api.dependencies import get_current_user
+from app.api.v1.placeholders import api_error_response, api_response
+from app.core.config import settings
+from app.db.session import get_db
+from app.domain.auth.models import AuthUser
+from app.integrations.storage.local_storage import LocalResumeStorage
+from app.repositories.talent_profile.resume_repository import ResumeRepository
+from app.schemas.talent_profile.resume import (
+    ConfirmProfileRequest,
+    ProfileUpdateRequest,
+    ResumeUploadData,
+    ResumeUploadResponse,
+)
+from app.services.talent_profile.profile_service import (
+    ProfileService,
+    ProfileServiceError,
+    run_parse_task,
+    serialize_profile,
+)
+from app.services.talent_profile.resume_service import ResumeService, ResumeUploadError
+
+router = APIRouter()
+
+
+@router.post("", response_model=ResumeUploadResponse, status_code=201)
+async def upload_resume(
+    file: UploadFile = File(...),
+    storage_policy: str = Form("private"),
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    service = ResumeService(
+        repository=ResumeRepository(session),
+        storage=LocalResumeStorage(
+            settings.resume_storage_dir, settings.max_resume_size_bytes
+        ),
+    )
+    try:
+        resume = await service.upload(file, current_user.id, storage_policy)
+    except ResumeUploadError as error:
+        return JSONResponse(
+            status_code=error.http_status,
+            content=api_error_response(
+                message=error.message, code=error.code, details=error.details
+            ),
+        )
+
+    data = ResumeUploadData(
+        resume_id=resume.id,
+        filename=resume.original_filename,
+        original_filename=resume.original_filename,
+        content_type=resume.content_type,
+        size_bytes=resume.size_bytes,
+        sha256=resume.sha256,
+        security_scan_status=resume.security_scan_status,
+        security_scan_details=resume.security_scan_details,
+        status=resume.status,
+        storage_policy=resume.storage_policy,
+        talent_pool_visible=resume.talent_pool_visible,
+        original_file_retained=resume.original_file_retained,
+        created_at=resume.created_at,
+    )
+    return api_response(data.model_dump(mode="json"), message="Resume uploaded")
+
+
+@router.get("")
+async def list_resumes(
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    resumes = ResumeRepository(session).list_for_owner(current_user.id)
+    return api_response([{
+        "resume_id": resume.id,
+        "filename": resume.original_filename,
+        "original_filename": resume.original_filename,
+        "content_type": resume.content_type,
+        "size_bytes": resume.size_bytes,
+        "sha256": resume.sha256,
+        "security_scan_status": resume.security_scan_status,
+        "status": resume.status,
+        "storage_policy": resume.storage_policy,
+        "talent_pool_visible": resume.talent_pool_visible,
+        "original_file_retained": resume.original_file_retained,
+        "created_at": resume.created_at.isoformat(),
+        "updated_at": resume.updated_at.isoformat(),
+    } for resume in resumes])
+
+
+def _service_error(error: ProfileServiceError) -> JSONResponse:
+    return JSONResponse(
+        status_code=error.http_status,
+        content=api_error_response(error.message, error.code),
+    )
+
+
+@router.post("/{resume_id}/parse", status_code=202)
+async def parse_resume(
+    resume_id: str,
+    background_tasks: BackgroundTasks,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    service = ProfileService(session, current_user.id)
+    try:
+        task = service.create_parse_task(resume_id)
+    except ProfileServiceError as error:
+        return _service_error(error)
+    if task.status == "pending":
+        background_tasks.add_task(run_parse_task, task.id)
+    return api_response({
+        "task_id": task.id,
+        "resume_id": task.resume_id,
+        "status": task.status,
+        "stage": task.stage,
+        "progress": task.progress,
+        "created_at": task.created_at.isoformat(),
+    }, message="Resume parse task created")
+
+
+@router.post("/{resume_id}/parse/cancel")
+async def cancel_resume_parse(
+    resume_id: str,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    try:
+        task = ProfileService(session, current_user.id).cancel_parse_task(resume_id)
+    except ProfileServiceError as error:
+        return _service_error(error)
+    return api_response({
+        "task_id": task.id,
+        "resume_id": task.resume_id,
+        "status": task.status,
+        "stage": task.stage,
+        "progress": task.progress,
+        "message": task.message,
+        "updated_at": task.updated_at.isoformat(),
+    }, message="Resume parse task cancelled")
+
+
+@router.get("/{resume_id}")
+async def get_resume(
+    resume_id: str,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    resume = ResumeRepository(session).get_for_owner(resume_id, current_user.id)
+    if resume is None:
+        return JSONResponse(status_code=404, content=api_error_response("Resume not found", 404101))
+    return api_response({
+        "resume_id": resume.id,
+        "filename": resume.original_filename,
+        "original_filename": resume.original_filename,
+        "content_type": resume.content_type,
+        "size_bytes": resume.size_bytes,
+        "sha256": resume.sha256,
+        "security_scan_status": resume.security_scan_status,
+        "security_scan_details": resume.security_scan_details,
+        "status": resume.status,
+        "storage_policy": resume.storage_policy,
+        "talent_pool_visible": resume.talent_pool_visible,
+        "original_file_retained": resume.original_file_retained,
+        "created_at": resume.created_at.isoformat(),
+        "updated_at": resume.updated_at.isoformat(),
+    })
+
+
+@router.get("/{resume_id}/parse-status")
+async def get_parse_status(
+    resume_id: str,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    try:
+        task = ProfileService(session, current_user.id).latest_task(resume_id)
+    except ProfileServiceError as error:
+        return _service_error(error)
+    if task is None:
+        return JSONResponse(status_code=404, content=api_error_response("Parse task not found", 404103))
+    return api_response({
+        "task_id": task.id, "resume_id": task.resume_id, "status": task.status,
+        "stage": task.stage, "progress": task.progress, "message": task.message,
+        "error": task.error, "created_at": task.created_at.isoformat(),
+        "updated_at": task.updated_at.isoformat(),
+    })
+
+
+@router.get("/{resume_id}/profile")
+async def get_resume_profile(
+    resume_id: str,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    try:
+        profile = ProfileService(session, current_user.id).get_profile(resume_id)
+    except ProfileServiceError as error:
+        return _service_error(error)
+    return api_response(serialize_profile(profile))
+
+
+@router.put("/{resume_id}/profile")
+async def update_resume_profile(
+    resume_id: str,
+    payload: ProfileUpdateRequest,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    try:
+        profile = ProfileService(session, current_user.id).update_profile(
+            resume_id, payload.model_dump(exclude_none=True)
+        )
+    except ProfileServiceError as error:
+        return _service_error(error)
+    return api_response(serialize_profile(profile), message="Resume profile updated")
+
+
+@router.post("/{resume_id}/confirm")
+async def confirm_resume(
+    resume_id: str,
+    payload: ConfirmProfileRequest | None = None,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    try:
+        profile = ProfileService(session, current_user.id).confirm(
+            resume_id, payload.confirmed if payload else True
+        )
+    except ProfileServiceError as error:
+        return _service_error(error)
+    return api_response(serialize_profile(profile), message="Resume profile confirmed")
+
+
+@router.delete("/{resume_id}")
+async def delete_resume(
+    resume_id: str,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    try:
+        stored_path = ProfileService(session, current_user.id).delete_resume(resume_id)
+    except ProfileServiceError as error:
+        return _service_error(error)
+    LocalResumeStorage(settings.resume_storage_dir, settings.max_resume_size_bytes).delete(stored_path)
+    return api_response({"resume_id": resume_id, "deleted": True}, message="Resume deleted")

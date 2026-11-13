@@ -1,0 +1,481 @@
+from __future__ import annotations
+
+from collections import defaultdict
+from datetime import date, timedelta
+from difflib import SequenceMatcher
+import hashlib
+import re
+from typing import Any, Iterable
+import unicodedata
+
+
+WINDOW_DAYS = 90
+ALGORITHM_VERSION = "jd-temporal-evolution-v6"
+MIN_TITLE_SCORE = 0.42
+MIN_ROLE_SCORE = 0.45
+
+
+def _text(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _strings(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    result: list[str] = []
+    for item in value:
+        if isinstance(item, dict):
+            text = _text(item.get("name") or item.get("title") or item.get("value"))
+        else:
+            text = _text(item)
+        if text and text not in result:
+            result.append(text)
+    return result
+
+
+def _normalized(value: str) -> str:
+    value = unicodedata.normalize("NFKC", value).casefold()
+    return "".join(character for character in value if character.isalnum())
+
+
+def _date(value: Any) -> date | None:
+    text = _text(value)
+    if not text:
+        return None
+    try:
+        return date.fromisoformat(text[:10])
+    except ValueError:
+        return None
+
+
+def _bounded_float(value: Any, default: float = 1.0) -> float:
+    try:
+        return max(0.0, min(float(value), 1.0))
+    except (TypeError, ValueError):
+        return default
+
+
+def _record_id(record: dict[str, Any]) -> str:
+    value = _text(record.get("record_id") or record.get("content_hash"))
+    if value:
+        return value
+    source = f"{record.get('source_url')}|{record.get('job_title')}|{record.get('company_name')}"
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()[:20]
+
+
+def _skill_id(name: str) -> str:
+    normalized = re.sub(r"[^a-z0-9]+", "_", unicodedata.normalize("NFKC", name).casefold()).strip("_")
+    if not normalized:
+        normalized = hashlib.sha256(name.encode("utf-8")).hexdigest()[:12]
+    return f"skill_{normalized}"
+
+
+def _evidence_id(record_id: str) -> str:
+    return f"ev_{hashlib.sha256(record_id.encode('utf-8')).hexdigest()[:16]}"
+
+
+def _role_score(record: dict[str, Any], role_name: str, role_skills: set[str]) -> float:
+    title = _text(record.get("normalized_title") or record.get("job_title"))
+    role_key = _normalized(role_name)
+    title_key = _normalized(title)
+    if not role_key or not title_key:
+        return 0.0
+    title_score = SequenceMatcher(None, role_key, title_key).ratio()
+    if role_key in title_key or title_key in role_key:
+        title_score = max(title_score, 0.86)
+    if title_score < MIN_TITLE_SCORE:
+        return 0.0
+    record_skills = {_normalized(item) for item in _strings(record.get("skills"))}
+    skill_score = len(record_skills & role_skills) / max(len(role_skills), 1)
+    return round(0.75 * title_score + 0.25 * skill_score, 4)
+
+
+def _contribution(record: dict[str, Any], assignment_score: float) -> float:
+    freshness = _bounded_float(record.get("freshness_weight"), 0.5)
+    independence = _bounded_float(
+        record.get("source_independence_weight") or record.get("independence_weight"),
+        1.0,
+    )
+    quality = _bounded_float(record.get("quality_score"), 0.75)
+    return freshness * independence * quality * assignment_score
+
+
+class TemporalEvolutionAnalyzer:
+    """Compute auditable role evolution signals from governed JD history."""
+
+    def __init__(
+        self,
+        records: Iterable[dict[str, Any]],
+        *,
+        analysis_date: date | None = None,
+    ) -> None:
+        self.records = list(records)
+        self.analysis_date = analysis_date or date.today()
+
+    def analyze(
+        self,
+        role_name: str,
+        requirements: Iterable[dict[str, Any]],
+        *,
+        records_are_assigned: bool = False,
+    ) -> dict[str, Any]:
+        requirement_items = list(requirements)
+        role_skills = {
+            _normalized(_text(item.get("name")))
+            for item in requirement_items
+            if _text(item.get("name"))
+        }
+        matched: list[dict[str, Any]] = []
+        quarantined = 0
+        quarantined_future = 0
+        observation_date_fallback_count = 0
+        for record in self.records:
+            if record.get("cleaning_status") not in {None, "valid"}:
+                continue
+            if record.get("is_latest_version") is False:
+                continue
+            published = _date(record.get("published_at"))
+            observed = published or _date(record.get("crawled_at"))
+            if observed is None:
+                quarantined += 1
+                continue
+            if observed > self.analysis_date:
+                quarantined_future += 1
+                continue
+            score = 1.0 if records_are_assigned else _role_score(record, role_name, role_skills)
+            if not records_are_assigned and score < MIN_ROLE_SCORE:
+                continue
+            if published is None:
+                observation_date_fallback_count += 1
+            matched.append(
+                {
+                    "record": record,
+                    "observed": observed,
+                    "date_precision": self._date_precision(record),
+                    "assignment_score": score,
+                    "contribution": _contribution(record, score),
+                }
+            )
+
+        if not matched:
+            return self._empty(
+                role_name,
+                quarantined,
+                quarantined_future,
+                observation_date_fallback_count,
+            )
+
+        anchor = self.analysis_date
+        observed_dates = [item["observed"] for item in matched]
+        # Include the distance to the analysis anchor. A role with one old JD has
+        # a zero internal span, but it still needs an annual (not 12-week) view.
+        observed_span_days = (anchor - min(observed_dates)).days
+        current_quarter = (anchor.month - 1) // 3
+        current_quarter_number = anchor.year * 4 + current_quarter
+        quarter_ranges: list[tuple[date, date, str]] = []
+        for quarter_number in range(current_quarter_number - 3, current_quarter_number + 1):
+            year, quarter_index = divmod(quarter_number, 4)
+            start = date(year, quarter_index * 3 + 1, 1)
+            if quarter_index == 3:
+                natural_end = date(year, 12, 31)
+            else:
+                natural_end = date(year, (quarter_index + 1) * 3 + 1, 1) - timedelta(days=1)
+            end = min(natural_end, anchor)
+            quarter_ranges.append((start, end, f"{year} Q{quarter_index + 1}"))
+        quarterly: list[dict[str, Any]] = []
+        for start, end, label in quarter_ranges:
+            items = [
+                item
+                for item in matched
+                if item["date_precision"] != "year" and start <= item["observed"] <= end
+            ]
+            stats = self._window_stats(items, start, end)
+            stats["label"] = label
+            quarterly.append(stats)
+
+        monthly: list[dict[str, Any]] = []
+        anchor_month_number = anchor.year * 12 + anchor.month - 1
+        for month_number in range(anchor_month_number - 11, anchor_month_number + 1):
+            year, month_index = divmod(month_number, 12)
+            start = date(year, month_index + 1, 1)
+            next_month = date(year + 1, 1, 1) if month_index == 11 else date(year, month_index + 2, 1)
+            end = min(next_month - timedelta(days=1), anchor)
+            stats = self._window_stats(
+                [
+                    item
+                    for item in matched
+                    if item["date_precision"] != "year" and start <= item["observed"] <= end
+                ],
+                start,
+                end,
+            )
+            stats["label"] = f"{year}-{month_index + 1:02d}"
+            monthly.append(stats)
+
+        weekly: list[dict[str, Any]] = []
+        current_week_start = anchor - timedelta(days=anchor.weekday())
+        for offset in range(11, -1, -1):
+            start = current_week_start - timedelta(weeks=offset)
+            end = min(start + timedelta(days=6), anchor)
+            stats = self._window_stats(
+                [
+                    item
+                    for item in matched
+                    if item["date_precision"] != "year" and start <= item["observed"] <= end
+                ],
+                start,
+                end,
+            )
+            iso_year, iso_week, _ = start.isocalendar()
+            stats["label"] = f"{iso_year} W{iso_week:02d}"
+            weekly.append(stats)
+
+        yearly: list[dict[str, Any]] = []
+        for year in sorted({item["observed"].year for item in matched}):
+            start, end = date(year, 1, 1), date(year, 12, 31)
+            items = [item for item in matched if item["observed"].year == year]
+            stats = self._window_stats(items, start, end)
+            stats["label"] = str(year)
+            yearly.append(stats)
+        if observed_span_days <= 84:
+            adaptive_granularity, adaptive = "week", weekly
+        elif observed_span_days <= 730:
+            adaptive_granularity, adaptive = "month", monthly
+        else:
+            adaptive_granularity, adaptive = "year", yearly
+        # 变化事件继续使用相邻自然季度，避免切换图表粒度改变审核结论；
+        # adaptive 只负责前端可视化密度。
+        current_stats = quarterly[-1]
+        previous_stats = quarterly[-2]
+        changes = self._changes(previous_stats, current_stats)
+        growth_rate = None
+        if previous_stats["effective_jd_count"] > 0:
+            growth_rate = round(
+                (current_stats["effective_jd_count"] - previous_stats["effective_jd_count"])
+                / previous_stats["effective_jd_count"],
+                4,
+            )
+        return {
+            "available": bool(matched),
+            "current_window_available": current_stats["raw_jd_count"] > 0,
+            "algorithm_version": ALGORITHM_VERSION,
+            "source": "postgresql:core.normalized_jds",
+            "role_name": role_name,
+            "window_days": WINDOW_DAYS,
+            "anchor_date": anchor.isoformat(),
+            "matched_record_count": len(matched),
+            "quarantined_missing_date_count": quarantined,
+            "quarantined_future_date_count": quarantined_future,
+            "observation_date_fallback_count": observation_date_fallback_count,
+            "previous": previous_stats,
+            "current": current_stats,
+            "adaptive_granularity": adaptive_granularity,
+            "adaptive": adaptive,
+            "weekly": weekly,
+            "monthly": monthly,
+            "quarterly": quarterly,
+            "yearly": yearly,
+            "growth_rate": growth_rate,
+            "changes": changes,
+            "metric_note": (
+                f"统计的是标准岗位在所有企业和来源中的整体需求，而非单个招聘链接；当前按{ {'week': '周', 'month': '月', 'year': '年'}[adaptive_granularity] }自适应展示。"
+                "技能趋势使用‘提及该技能的有效 JD 加权数 / 当期全部有效 JD 加权数’计算百分比；没有样本的时间段保留为空值，不按零需求解释。"
+                "未来发布日期会被隔离。"
+                "系统使用时效、来源独立性、"
+                "数据质量和岗位归属置信度计算有效样本。单条 JD 不直接触发岗位版本变化。"
+                "仅有年份的历史样本只进入年度统计，不会伪装成某月或某季度数据。"
+                "发布日期缺失时使用采集日期作为首次观察时间，并单独计数，不将其表述为真实发布时间。"
+            ),
+        }
+
+    @staticmethod
+    def _date_precision(record: dict[str, Any]) -> str:
+        raw_payload = record.get("raw_payload")
+        if isinstance(raw_payload, dict):
+            precision = _text(raw_payload.get("historical_date_precision")).lower()
+            if precision:
+                return precision
+        confidence = _text(record.get("date_confidence")).lower()
+        return "year" if confidence in {"year", "year_only"} else "day"
+
+    def _empty(
+        self,
+        role_name: str,
+        quarantined: int,
+        quarantined_future: int,
+        observation_date_fallback_count: int = 0,
+    ) -> dict[str, Any]:
+        empty = self._window_stats([], None, None)
+        return {
+            "available": False,
+            "current_window_available": False,
+            "algorithm_version": ALGORITHM_VERSION,
+            "source": "postgresql:core.normalized_jds",
+            "role_name": role_name,
+            "window_days": WINDOW_DAYS,
+            "anchor_date": None,
+            "matched_record_count": 0,
+            "quarantined_missing_date_count": quarantined,
+            "quarantined_future_date_count": quarantined_future,
+            "observation_date_fallback_count": observation_date_fallback_count,
+            "previous": empty,
+            "current": empty,
+            "adaptive_granularity": "week",
+            "adaptive": [],
+            "weekly": [],
+            "monthly": [],
+            "quarterly": [],
+            "yearly": [],
+            "growth_rate": None,
+            "changes": [],
+            "metric_note": "治理 JD 中没有足够的同岗位有效日期样本，不生成岗位演化结论。",
+        }
+
+    def _window_stats(
+        self,
+        items: list[dict[str, Any]],
+        start: date | None,
+        end: date | None,
+    ) -> dict[str, Any]:
+        total = sum(float(item["contribution"]) for item in items)
+        skill_rows: dict[str, dict[str, Any]] = defaultdict(
+            lambda: {
+                "name": "",
+                "weighted_count": 0.0,
+                "required_weighted_count": 0.0,
+                "companies": set(),
+                "sources": set(),
+                "evidence_ids": [],
+            }
+        )
+        for item in items:
+            record = item["record"]
+            contribution = float(item["contribution"])
+            requirement_text = " ".join(_strings(record.get("requirements"))).casefold()
+            for name in _strings(record.get("skills")):
+                key = _normalized(name)
+                if not key:
+                    continue
+                row = skill_rows[key]
+                row["name"] = name
+                row["weighted_count"] += contribution
+                if name.casefold() in requirement_text:
+                    row["required_weighted_count"] += contribution
+                company = _text(record.get("company_name"))
+                source = _text(record.get("source_name") or record.get("source_domain"))
+                if company:
+                    row["companies"].add(company)
+                if source:
+                    row["sources"].add(source)
+                evidence_id = _evidence_id(_record_id(record))
+                row["evidence_ids"].append(evidence_id)
+                row.setdefault("evidence_record_ids", {})[evidence_id] = _record_id(record)
+
+        company_total = len({_text(item["record"].get("company_name")) for item in items if _text(item["record"].get("company_name"))})
+        records_with_skills = sum(
+            1 for item in items if _strings(item["record"].get("skills"))
+        )
+        skills: dict[str, dict[str, Any]] = {}
+        for key, row in skill_rows.items():
+            frequency = row["weighted_count"] / total if total else 0.0
+            company_coverage = len(row["companies"]) / max(company_total, 1)
+            required_ratio = row["required_weighted_count"] / max(row["weighted_count"], 1e-9)
+            source_diversity = min(len(row["sources"]) / 3, 1.0)
+            weight = 0.45 * frequency + 0.25 * company_coverage + 0.2 * required_ratio + 0.1 * source_diversity
+            skill_id = _skill_id(row["name"])
+            skills[skill_id] = {
+                "skill_id": skill_id,
+                "name": row["name"],
+                "weight": round(min(weight, 1.0), 4),
+                "frequency": round(frequency, 4),
+                "company_count": len(row["companies"]),
+                "source_count": len(row["sources"]),
+                "evidence_count": len(set(row["evidence_ids"])),
+                "evidence_ids": list(dict.fromkeys(row["evidence_ids"]))[:12],
+                "evidence_record_ids": row["evidence_record_ids"],
+            }
+        return {
+            "start": start.isoformat() if start else None,
+            "end": end.isoformat() if end else None,
+            "raw_jd_count": len(items),
+            "effective_jd_count": round(total, 3),
+            "company_count": company_total,
+            "source_count": len({_text(item["record"].get("source_name") or item["record"].get("source_domain")) for item in items if _text(item["record"].get("source_name") or item["record"].get("source_domain"))}),
+            "records_with_skills": records_with_skills,
+            "skill_coverage_rate": round(records_with_skills / len(items), 4) if items else 0.0,
+            "skills": skills,
+        }
+
+    def _changes(self, previous: dict[str, Any], current: dict[str, Any]) -> list[dict[str, Any]]:
+        before = previous["skills"]
+        after = current["skills"]
+        changes: list[dict[str, Any]] = []
+        for skill_id in sorted(set(before) | set(after)):
+            old = before.get(skill_id)
+            new = after.get(skill_id)
+            old_weight = float((old or {}).get("weight", 0.0))
+            new_weight = float((new or {}).get("weight", 0.0))
+            delta = new_weight - old_weight
+            if old is None and new and new_weight >= 0.15 and new["company_count"] >= 2:
+                kind, label = "add", "新增能力"
+            elif new is None and old and old_weight >= 0.15 and old["company_count"] >= 2:
+                kind, label = "remove", "逐渐退出"
+            elif delta >= 0.08:
+                kind, label = "enhance", "重要性增强"
+            elif delta <= -0.08:
+                kind, label = "decrease", "重要性减弱"
+            else:
+                continue
+            evidence = new or old or {}
+            evidence_count = int(evidence.get("evidence_count", 0))
+            company_count = int(evidence.get("company_count", 0))
+            if evidence_count < 2 or company_count < 2:
+                continue
+            confidence = min(0.95, 0.45 + 0.08 * evidence_count + 0.06 * company_count)
+            name = _text(evidence.get("name") or skill_id)
+            changes.append(
+                {
+                    "skill_id": skill_id,
+                    "skill": name,
+                    "change_kind": kind,
+                    "change_label": label,
+                    "weight_before": round(old_weight, 4),
+                    "weight_after": round(new_weight, 4),
+                    "evidence_count": evidence_count,
+                    "evidence_ids": list(evidence.get("evidence_ids", [])),
+                    "evidence_record_ids": dict(evidence.get("evidence_record_ids", {})),
+                    "company_count": company_count,
+                    "confidence": round(confidence, 4),
+                }
+            )
+        return sorted(
+            changes,
+            key=lambda item: abs(item["weight_after"] - item["weight_before"]),
+            reverse=True,
+        )[:30]
+
+    def evidences(self, evidence_ids: set[str], *, include_raw: bool = False) -> list[dict[str, Any]]:
+        result: list[dict[str, Any]] = []
+        for record in self.records:
+            evidence_id = _evidence_id(_record_id(record))
+            if evidence_id not in evidence_ids:
+                continue
+            responsibilities = _strings(record.get("responsibilities"))
+            requirements = _strings(record.get("requirements"))
+            excerpt = "；".join((responsibilities + requirements)[:2])[:200]
+            result.append(
+                {
+                    "id": evidence_id,
+                    "title": _text(record.get("job_title") or record.get("normalized_title") or "招聘岗位证据"),
+                    "source": _text(record.get("source_name") or record.get("source_domain") or "来源未披露"),
+                    "company": _text(record.get("company_name") or "企业未披露"),
+                    "date": _text(record.get("published_at") or record.get("crawled_at"))[:10],
+                    "excerpt": excerpt or _text(record.get("raw_text"))[:200],
+                    "stance": "support",
+                    "confidence": round(_bounded_float(record.get("quality_score"), 0.75), 4),
+                    "source_url": record.get("source_url"),
+                    "date_status": "valid" if _date(record.get("published_at")) else "missing",
+                    **({"raw_text": _text(record.get("raw_text"))} if include_raw else {}),
+                }
+            )
+        return result

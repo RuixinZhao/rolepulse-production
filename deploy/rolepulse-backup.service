@@ -1,0 +1,10 @@
+[Unit]
+Description=RolePulse consistent database and runtime backup
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/rolepulse/current/deploy/backup.sh
+Nice=10
+TimeoutStartSec=1800

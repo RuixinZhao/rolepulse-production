@@ -1,0 +1,17 @@
+{
+  "fixture": "synthetic_12.pdf",
+  "basic_info": {
+    "name": "合成候选人12",
+    "title": "多模态算法工程师"
+  },
+  "skills": [
+    "Python",
+    "PyTorch",
+    "OpenCV",
+    "VLM"
+  ],
+  "projects": [
+    "负责使用 Python / PyTorch / OpenCV / VLM 完成系统开发与测试。"
+  ],
+  "privacy": "synthetic"
+}

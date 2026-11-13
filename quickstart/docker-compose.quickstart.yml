@@ -1,0 +1,194 @@
+name: rolepulse-quickstart
+
+services:
+  postgres:
+    image: postgres:16
+    container_name: rolepulse-quickstart-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jobgraph_kg}
+      POSTGRES_USER: ${POSTGRES_USER:-jobgraph}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in quickstart/.env.quickstart}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - rolepulse_quickstart_postgres_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./data:/quickstart-data:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER:-jobgraph} -d ${POSTGRES_DB:-jobgraph_kg}"]
+      start_period: 180s
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - rolepulse-quickstart
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: rolepulse-quickstart-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in quickstart/.env.quickstart}
+    ports:
+      - "127.0.0.1:${NEO4J_HTTP_PORT:-57474}:7474"
+      - "127.0.0.1:${NEO4J_BOLT_PORT:-57687}:7687"
+    volumes:
+      - rolepulse_quickstart_neo4j_data:/data
+      - rolepulse_quickstart_neo4j_logs:/logs
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:7474 >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 12
+    networks:
+      - rolepulse-quickstart
+
+  backend-migrate:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: rolepulse-backend:quickstart
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      BACKEND_DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-jobgraph}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in quickstart/.env.quickstart}@postgres:5432/${POSTGRES_DB:-jobgraph_kg}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - rolepulse-quickstart
+
+  data-archives:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: rolepulse-backend:quickstart
+    command: ["python", "/bootstrap/restore_data_archives.py", "/snapshots/Data.zip", "/app/Data"]
+    volumes:
+      - ./scripts:/bootstrap:ro
+      - ../Storage/snapshot:/snapshots:ro
+      - rolepulse_quickstart_data:/app/Data
+    restart: "no"
+
+  backend:
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    image: rolepulse-backend:quickstart
+    container_name: rolepulse-quickstart-backend
+    restart: unless-stopped
+    init: true
+    environment:
+      BACKEND_APP_NAME: RolePulse API
+      BACKEND_APP_VERSION: ${BACKEND_APP_VERSION:-quickstart}
+      BACKEND_API_PREFIX: /api/v1
+      BACKEND_CORS_ORIGINS: ${BACKEND_CORS_ORIGINS:-http://localhost:55173,http://127.0.0.1:55173}
+      BACKEND_DATABASE_URL: sqlite:////app/backend/runtime/jobgraph.db
+      GOVERNANCE_STORAGE_ENABLED: ${GOVERNANCE_STORAGE_ENABLED:-true}
+      GOVERNANCE_STORAGE_STRICT: ${GOVERNANCE_STORAGE_STRICT:-false}
+      GOVERNANCE_STORAGE_DATABASE_URL: postgresql://${POSTGRES_USER:-jobgraph}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in quickstart/.env.quickstart}@postgres:5432/${POSTGRES_DB:-jobgraph_kg}
+      EVIDENCE_STORAGE_DATABASE_URL: postgresql://${POSTGRES_USER:-jobgraph}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in quickstart/.env.quickstart}@postgres:5432/${POSTGRES_DB:-jobgraph_kg}
+      GOVERNED_JDS_PATH: /app/backend/data/governed_jds.json
+      KNOWLEDGE_GRAPH_STORE_PATH: /app/backend/data/knowledge-graphs
+      KNOWLEDGE_GRAPH_INDEX_PATH: /app/backend/runtime/knowledge-graph-index.db
+      KNOWLEDGE_GRAPH_SYNC_NEO4J: ${KNOWLEDGE_GRAPH_SYNC_NEO4J:-true}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in quickstart/.env.quickstart}
+      NEO4J_DATABASE: ${NEO4J_DATABASE:-neo4j}
+      SPARK_TRANSPORT: ${SPARK_TRANSPORT:-auto}
+      SPARK_API_BASE_URL: ${SPARK_API_BASE_URL:-https://maas-api.cn-huabei-1.xf-yun.com/v2}
+      SPARK_API_PASSWORD: ${SPARK_API_PASSWORD:-}
+      SPARK_MODEL: ${SPARK_MODEL:-xsparkx2}
+      SPARK_APP_ID: ${SPARK_APP_ID:-}
+      SPARK_API_KEY: ${SPARK_API_KEY:-}
+      SPARK_API_SECRET: ${SPARK_API_SECRET:-}
+      EXTERNAL_EVIDENCE_DATA_DIR: /app/Data
+      ROLE_PROTOTYPE_OUTPUT_PATH: /app/backend/data/emerging-role-radar/role-prototypes.json
+      BACKEND_RESUME_STORAGE_DIR: /app/backend/storage/resumes
+      BACKEND_MAX_RESUME_SIZE_BYTES: ${BACKEND_MAX_RESUME_SIZE_BYTES:-15728640}
+      BACKEND_ENABLE_OCR: ${BACKEND_ENABLE_OCR:-true}
+      BACKEND_LIBREOFFICE_EXECUTABLE: /usr/bin/libreoffice
+      PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH: /usr/bin/chromium
+      BACKEND_SEED_DATA_DIR: /app/backend/data/seed
+      AUTH_LOOKUP_SECRET: ${AUTH_LOOKUP_SECRET:?Set AUTH_LOOKUP_SECRET in quickstart/.env.quickstart}
+      AUTH_COOKIE_NAME: ${AUTH_COOKIE_NAME:-rolepulse_quickstart_session}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      AUTH_SESSION_HOURS: ${AUTH_SESSION_HOURS:-8}
+      AUTH_REMEMBER_DAYS: ${AUTH_REMEMBER_DAYS:-14}
+      AUTH_MAX_FAILED_LOGINS: ${AUTH_MAX_FAILED_LOGINS:-5}
+      AUTH_LOCK_MINUTES: ${AUTH_LOCK_MINUTES:-15}
+      AUTH_CANDIDATE_ACCOUNT: ${AUTH_CANDIDATE_ACCOUNT:-candidate@rolepulse.cn}
+      AUTH_CANDIDATE_PASSWORD: ${AUTH_CANDIDATE_PASSWORD:?Set AUTH_CANDIDATE_PASSWORD in quickstart/.env.quickstart}
+      AUTH_HR_ACCOUNT: ${AUTH_HR_ACCOUNT:-hr@rolepulse.cn}
+      AUTH_HR_PASSWORD: ${AUTH_HR_PASSWORD:?Set AUTH_HR_PASSWORD in quickstart/.env.quickstart}
+      AUTH_ADMIN_ACCOUNT: ${AUTH_ADMIN_ACCOUNT:-expert@rolepulse.cn}
+      AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:?Set AUTH_ADMIN_PASSWORD in quickstart/.env.quickstart}
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-55172}:5172"
+    volumes:
+      - rolepulse_quickstart_backend_runtime:/app/backend/runtime
+      - rolepulse_quickstart_resume_storage:/app/backend/storage/resumes
+      - rolepulse_quickstart_data:/app/Data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      data-archives:
+        condition: service_completed_successfully
+      backend-migrate:
+        condition: service_completed_successfully
+    networks:
+      - rolepulse-quickstart
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_USE_MOCK: "false"
+        VITE_API_BASE_URL: /api/v1
+    image: rolepulse-frontend:quickstart
+    container_name: rolepulse-quickstart-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_BIND_ADDRESS:-127.0.0.1}:${FRONTEND_PORT:-55173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - rolepulse-quickstart
+
+  graph-loader:
+    image: rolepulse-backend:quickstart
+    container_name: rolepulse-quickstart-graph-loader
+    restart: "no"
+    environment:
+      GOVERNANCE_STORAGE_DATABASE_URL: postgresql://${POSTGRES_USER:-jobgraph}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in quickstart/.env.quickstart}@postgres:5432/${POSTGRES_DB:-jobgraph_kg}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:?Set NEO4J_PASSWORD in quickstart/.env.quickstart}
+      NEO4J_DATABASE: ${NEO4J_DATABASE:-neo4j}
+    volumes:
+      - ./scripts:/app/quickstart/scripts:ro
+    command: ["python", "/app/quickstart/scripts/sync_postgres_to_neo4j.py"]
+    depends_on:
+      backend:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+    networks:
+      - rolepulse-quickstart
+
+volumes:
+  rolepulse_quickstart_data:
+  rolepulse_quickstart_postgres_data:
+  rolepulse_quickstart_backend_runtime:
+  rolepulse_quickstart_resume_storage:
+  rolepulse_quickstart_neo4j_data:
+  rolepulse_quickstart_neo4j_logs:
+
+networks:
+  rolepulse-quickstart:
+    name: rolepulse-quickstart

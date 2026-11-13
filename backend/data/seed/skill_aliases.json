@@ -1,0 +1,92 @@
+[
+  {
+    "alias": "torch",
+    "skill_id": "skill_016",
+    "canonical_name": "PyTorch"
+  },
+  {
+    "alias": "提示词工程",
+    "skill_id": "skill_032",
+    "canonical_name": "Prompt 工程"
+  },
+  {
+    "alias": "检索增强生成",
+    "skill_id": "skill_033",
+    "canonical_name": "RAG"
+  },
+  {
+    "alias": "Vector DB",
+    "skill_id": "skill_034",
+    "canonical_name": "向量数据库"
+  },
+  {
+    "alias": "智能体编排",
+    "skill_id": "skill_040",
+    "canonical_name": "Agent 编排"
+  },
+  {
+    "alias": "工具调用",
+    "skill_id": "skill_041",
+    "canonical_name": "Tool Calling"
+  },
+  {
+    "alias": "Function Calling",
+    "skill_id": "skill_041",
+    "canonical_name": "Tool Calling"
+  },
+  {
+    "alias": "LLM Eval",
+    "skill_id": "skill_043",
+    "canonical_name": "大模型评测"
+  },
+  {
+    "alias": "Spark",
+    "skill_id": "skill_047",
+    "canonical_name": "Apache Spark"
+  },
+  {
+    "alias": "Flink",
+    "skill_id": "skill_048",
+    "canonical_name": "Apache Flink"
+  },
+  {
+    "alias": "k8s",
+    "skill_id": "skill_062",
+    "canonical_name": "Kubernetes"
+  },
+  {
+    "alias": "Observability",
+    "skill_id": "skill_064",
+    "canonical_name": "可观测性"
+  },
+  {
+    "alias": "ROS2",
+    "skill_id": "skill_076",
+    "canonical_name": "ROS2 通信机制"
+  },
+  {
+    "alias": "ROS 2",
+    "skill_id": "skill_076",
+    "canonical_name": "ROS2 通信机制"
+  },
+  {
+    "alias": "TF2",
+    "skill_id": "skill_077",
+    "canonical_name": "TF 坐标系统"
+  },
+  {
+    "alias": "VLM",
+    "skill_id": "skill_098",
+    "canonical_name": "视觉语言模型"
+  },
+  {
+    "alias": "AI Red Team",
+    "skill_id": "skill_148",
+    "canonical_name": "模型红队"
+  },
+  {
+    "alias": "VLA",
+    "skill_id": "skill_166",
+    "canonical_name": "VLA 数据闭环"
+  }
+]

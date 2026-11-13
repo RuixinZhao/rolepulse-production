@@ -1,0 +1,58 @@
+name: rolepulse-production
+services:
+  postgres:
+    image: postgres:16@sha256:63e83b5a3dc36a917dccb76fe1bd2ac51f1ec9c1deb47ff20d4f04233bf6eae9
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: jobgraph_kg
+      POSTGRES_USER: jobgraph
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+    volumes:
+      - /opt/rolepulse/shared/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U jobgraph -d jobgraph_kg']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+  neo4j:
+    image: neo4j:5-community@sha256:577eb43120e8688e62e753e962c47d30044ecaa95147ee5386c29f226b878008
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:?required}
+      NEO4J_server_memory_heap_initial__size: 256m
+      NEO4J_server_memory_heap_max__size: 768m
+      NEO4J_server_memory_pagecache_size: 256m
+    volumes:
+      - /opt/rolepulse/shared/neo4j:/data
+      - /opt/rolepulse/shared/neo4j-logs:/logs
+  backend:
+    image: rolepulse-backend:${RELEASE_ID:?required}
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    init: true
+    env_file: /opt/rolepulse/shared/backend.env
+    volumes:
+      - /opt/rolepulse/shared/backend-data:/app/backend/data
+      - /opt/rolepulse/shared/resumes:/app/backend/storage/resumes
+      - /opt/rolepulse/shared/Data:/app/Data
+    ports:
+      - 127.0.0.1:5172:5172
+    depends_on:
+      postgres:
+        condition: service_healthy
+  frontend:
+    image: rolepulse-frontend:${RELEASE_ID:?required}
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_USE_MOCK: 'false'
+        VITE_API_BASE_URL: /api/v1
+    restart: unless-stopped
+    ports:
+      - 127.0.0.1:5173:80
+    depends_on:
+      backend:
+        condition: service_healthy

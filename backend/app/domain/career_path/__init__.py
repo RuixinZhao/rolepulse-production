@@ -1,0 +1,1 @@
+"""Career path domain models."""

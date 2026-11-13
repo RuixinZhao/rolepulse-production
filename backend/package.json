@@ -1,0 +1,18 @@
+{
+  "name": "jobgraph-kg-backend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "setup": "python -m pip install -r requirements.txt",
+    "dev": "python -m uvicorn app.main:app --host 0.0.0.0 --port 5172 --reload",
+    "start": "python -m uvicorn app.main:app --host 0.0.0.0 --port 5172",
+    "health": "python -c \"import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:5172/api/v1/health', timeout=5).read().decode())\"",
+    "graph:init": "python -m app.commands.init_knowledge_graph",
+    "graph:build-from-governed": "python -m app.commands.build_knowledge_graph_from_governed_jds",
+    "graph:validate": "python -m app.commands.store_knowledge_graph --validate-only",
+    "graph:ingest": "python -m app.commands.store_knowledge_graph",
+    "crawler:ingest-legacy": "python -m app.commands.store_scraped_jobs",
+    "test": "python -m pytest -q",
+    "test:coverage": "python -m pytest -q --cov=app --cov-report=term-missing --cov-fail-under=60"
+  }
+}

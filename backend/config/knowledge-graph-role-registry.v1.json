@@ -1,0 +1,406 @@
+{
+  "version": "2.0",
+  "schema_source": "docs/KNOWLEDGE_GRAPH_SCHEMA.md",
+  "allowed_compliance_statuses": [
+    "public_page_collected"
+  ],
+  "roles": [
+    {
+      "source_title": "数据标注",
+      "graph_id": "data_annotator_v1",
+      "version_meta": {
+        "content_version": 1,
+        "based_on": null,
+        "status": "draft",
+        "created_at": "2026-07-28",
+        "effective_from": null,
+        "change_summary": []
+      },
+      "role": {
+        "id": "role_data_annotator",
+        "type": "role",
+        "name": "数据标注",
+        "definition": "负责依据项目规则完成数据标注、分类与整理，保障数据规范性、可用性、输出质量和交付进度，并参与标注标准优化。",
+        "experience_years_min": null,
+        "experience_years_max": null,
+        "education_min": "associate",
+        "industries": []
+      },
+      "responsibilities": [
+        {
+          "id": "resp_data_annotation_organization",
+          "type": "responsibility",
+          "name": "数据标注、分类与整理",
+          "description": "负责数据的标注、分类与整理，确保数据规范性和可用性",
+          "evidence_ids": [
+            "ev_000001"
+          ]
+        },
+        {
+          "id": "resp_annotation_task_delivery",
+          "type": "responsibility",
+          "name": "完成数据标注任务并保障质量",
+          "description": "根据项目要求完成指定数据标注任务，保障输出质量",
+          "evidence_ids": [
+            "ev_000002"
+          ]
+        },
+        {
+          "id": "resp_annotation_progress_delivery",
+          "type": "responsibility",
+          "name": "推进标注进度并按时交付",
+          "description": "配合团队推进标注进度，按时交付阶段性成果",
+          "evidence_ids": [
+            "ev_000003"
+          ]
+        },
+        {
+          "id": "resp_annotation_standard_optimization",
+          "type": "responsibility",
+          "name": "优化标注标准与处理效率",
+          "description": "参与标注标准的优化，提升数据处理的一致性与效率",
+          "evidence_ids": [
+            "ev_000004"
+          ]
+        }
+      ],
+      "skills": [
+        {
+          "id": "skill_data_annotation",
+          "type": "skill",
+          "name": "数据标注",
+          "aliases": [],
+          "category": "domain"
+        },
+        {
+          "id": "skill_annotation_quality_control",
+          "type": "skill",
+          "name": "标注质量控制",
+          "aliases": [],
+          "category": "domain"
+        },
+        {
+          "id": "skill_task_execution",
+          "type": "skill",
+          "name": "任务执行",
+          "aliases": [],
+          "category": "soft_skill"
+        },
+        {
+          "id": "skill_team_collaboration",
+          "type": "skill",
+          "name": "团队协作",
+          "aliases": [],
+          "category": "soft_skill"
+        },
+        {
+          "id": "skill_learning_agility",
+          "type": "skill",
+          "name": "快速学习",
+          "aliases": [],
+          "category": "soft_skill"
+        },
+        {
+          "id": "skill_annotation_rule_application",
+          "type": "skill",
+          "name": "标注规则应用",
+          "aliases": [],
+          "category": "domain"
+        },
+        {
+          "id": "skill_annotation_tool_use",
+          "type": "skill",
+          "name": "数据标注工具使用",
+          "aliases": [],
+          "category": "tool"
+        },
+        {
+          "id": "skill_attention_to_detail",
+          "type": "skill",
+          "name": "细致与准确性",
+          "aliases": [],
+          "category": "soft_skill"
+        },
+        {
+          "id": "skill_annotation_standard_optimization",
+          "type": "skill",
+          "name": "标注标准优化",
+          "aliases": [],
+          "category": "domain"
+        }
+      ],
+      "requirements": [
+        {
+          "id": "req_data_annotator_data_annotation",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_data_annotation",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 1.0,
+          "evidence_ids": [
+            "ev_000001",
+            "ev_000002"
+          ]
+        },
+        {
+          "id": "req_data_annotator_annotation_quality_control",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_annotation_quality_control",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 0.95,
+          "evidence_ids": [
+            "ev_000001",
+            "ev_000002",
+            "ev_000004",
+            "ev_000008"
+          ]
+        },
+        {
+          "id": "req_data_annotator_task_execution",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_task_execution",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 0.85,
+          "evidence_ids": [
+            "ev_000002",
+            "ev_000003",
+            "ev_000005"
+          ]
+        },
+        {
+          "id": "req_data_annotator_team_collaboration",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_team_collaboration",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 0.7,
+          "evidence_ids": [
+            "ev_000003",
+            "ev_000006"
+          ]
+        },
+        {
+          "id": "req_data_annotator_learning_agility",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_learning_agility",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 0.65,
+          "evidence_ids": [
+            "ev_000007"
+          ]
+        },
+        {
+          "id": "req_data_annotator_annotation_rule_application",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_annotation_rule_application",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 0.85,
+          "evidence_ids": [
+            "ev_000007"
+          ]
+        },
+        {
+          "id": "req_data_annotator_annotation_tool_use",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_annotation_tool_use",
+          "required_level": 1,
+          "requirement_type": "required",
+          "weight": 0.6,
+          "evidence_ids": [
+            "ev_000007"
+          ]
+        },
+        {
+          "id": "req_data_annotator_attention_to_detail",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_attention_to_detail",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 0.9,
+          "evidence_ids": [
+            "ev_000008"
+          ]
+        },
+        {
+          "id": "req_data_annotator_annotation_standard_optimization",
+          "role_id": "role_data_annotator",
+          "skill_id": "skill_annotation_standard_optimization",
+          "required_level": 2,
+          "requirement_type": "required",
+          "weight": 0.7,
+          "evidence_ids": [
+            "ev_000004"
+          ]
+        }
+      ],
+      "prerequisites": [],
+      "responsibility_skills": [
+        {
+          "id": "rs_data_annotation_organization_data_annotation",
+          "responsibility_id": "resp_data_annotation_organization",
+          "skill_id": "skill_data_annotation"
+        },
+        {
+          "id": "rs_data_annotation_organization_annotation_quality_control",
+          "responsibility_id": "resp_data_annotation_organization",
+          "skill_id": "skill_annotation_quality_control"
+        },
+        {
+          "id": "rs_annotation_task_delivery_data_annotation",
+          "responsibility_id": "resp_annotation_task_delivery",
+          "skill_id": "skill_data_annotation"
+        },
+        {
+          "id": "rs_annotation_task_delivery_annotation_quality_control",
+          "responsibility_id": "resp_annotation_task_delivery",
+          "skill_id": "skill_annotation_quality_control"
+        },
+        {
+          "id": "rs_annotation_task_delivery_task_execution",
+          "responsibility_id": "resp_annotation_task_delivery",
+          "skill_id": "skill_task_execution"
+        },
+        {
+          "id": "rs_annotation_task_delivery_annotation_tool_use",
+          "responsibility_id": "resp_annotation_task_delivery",
+          "skill_id": "skill_annotation_tool_use"
+        },
+        {
+          "id": "rs_annotation_task_delivery_attention_to_detail",
+          "responsibility_id": "resp_annotation_task_delivery",
+          "skill_id": "skill_attention_to_detail"
+        },
+        {
+          "id": "rs_annotation_progress_delivery_task_execution",
+          "responsibility_id": "resp_annotation_progress_delivery",
+          "skill_id": "skill_task_execution"
+        },
+        {
+          "id": "rs_annotation_progress_delivery_team_collaboration",
+          "responsibility_id": "resp_annotation_progress_delivery",
+          "skill_id": "skill_team_collaboration"
+        },
+        {
+          "id": "rs_annotation_standard_optimization_annotation_standard_optimization",
+          "responsibility_id": "resp_annotation_standard_optimization",
+          "skill_id": "skill_annotation_standard_optimization"
+        },
+        {
+          "id": "rs_annotation_standard_optimization_annotation_rule_application",
+          "responsibility_id": "resp_annotation_standard_optimization",
+          "skill_id": "skill_annotation_rule_application"
+        },
+        {
+          "id": "rs_annotation_standard_optimization_annotation_quality_control",
+          "responsibility_id": "resp_annotation_standard_optimization",
+          "skill_id": "skill_annotation_quality_control"
+        }
+      ],
+      "related_roles": [],
+      "emerging_metrics": null,
+      "evidence_confidence": {
+        "method": "traceable_public_jd_rule_v1",
+        "value": 0.8,
+        "semantics": "evidence_credibility",
+        "basis": "公开招聘页面具有可回溯 HTTPS URL、明确企业与发布日期，且证据摘录逐字匹配治理记录。",
+        "review_status": "rule_derived_pending_human_review"
+      },
+      "evidence_sources": [
+        {
+          "id": "ev_000001",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "responsibilities",
+          "excerpt": "负责数据的标注、分类与整理，确保数据规范性和可用性"
+        },
+        {
+          "id": "ev_000002",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "responsibilities",
+          "excerpt": "根据项目要求完成指定数据标注任务，保障输出质量"
+        },
+        {
+          "id": "ev_000003",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "responsibilities",
+          "excerpt": "配合团队推进标注进度，按时交付阶段性成果"
+        },
+        {
+          "id": "ev_000004",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "responsibilities",
+          "excerpt": "参与标注标准的优化，提升数据处理的一致性与效率"
+        },
+        {
+          "id": "ev_000005",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "requirements",
+          "excerpt": "具备良好的执行能力，能按时完成分配的工作任务"
+        },
+        {
+          "id": "ev_000006",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "requirements",
+          "excerpt": "有团队协作意识，能够融入集体工作环境"
+        },
+        {
+          "id": "ev_000007",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "requirements",
+          "excerpt": "具备一定的学习能力，能快速掌握标注规则与工具使用"
+        },
+        {
+          "id": "ev_000008",
+          "source_record_id": "doc_0e8fc8dc5b08",
+          "source_collection": "requirements",
+          "excerpt": "工作细致耐心，对数据敏感，注重细节与准确性"
+        }
+      ],
+      "standardization_decisions": [
+        {
+          "field": "role.definition",
+          "decision": "将四条职责归纳为一段岗位定义。",
+          "basis": "岗位定义属于规范化表达，不作为 JD 原文证据。"
+        },
+        {
+          "field": "responsibilities[].name",
+          "decision": "将职责原文压缩为短句名称，description 保留逐句原文。",
+          "basis": "严格区分职责短名与完整说明。"
+        },
+        {
+          "field": "skills/requirements",
+          "decision": "从职责与任职要求中标准化出九项技能，并按显式规则配置等级、类型和权重。",
+          "basis": "所有必需技能均引用至少一条源数据证据；等级和权重为规则推导，待人工复核后才能发布。"
+        },
+        {
+          "field": "responsibility_skills",
+          "decision": "依据职责语义显式配置十二条职责与技能的关联。",
+          "basis": "关系为规则推导且待人工复核；该关系类型在规范中没有 evidence_ids 字段，不向源结构增加字段。"
+        },
+        {
+          "field": "evidences[].confidence",
+          "decision": "按 traceable_public_jd_rule_v1 将证据可信度设为 0.8。",
+          "basis": "评分依据是公开页面可回溯性、企业和发布日期完整性以及摘录逐字匹配；不再复用 quality_score，规则结果待人工复核。"
+        },
+        {
+          "field": "prerequisites/related_roles/emerging_metrics",
+          "decision": "保持空数组或 null。",
+          "basis": "当前单条 JD 没有足够依据，不推断或虚构关系与指标。"
+        }
+      ]
+    }
+  ],
+  "quarantined_titles": {
+    "大模型审核": {
+      "reason": "insufficient_semantic_content",
+      "detail": "职责与要求主要是页面元数据或占位文本，无法形成可审计的完整岗位画像。"
+    },
+    "大气环境研究岗、大数据平台开发岗": {
+      "reason": "multi_role_title_requires_split",
+      "detail": "一个记录混合两个岗位，需先拆分并分别治理后才能生成单岗位图谱。"
+    }
+  }
+}

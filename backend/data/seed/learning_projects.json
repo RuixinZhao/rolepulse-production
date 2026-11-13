@@ -1,0 +1,170 @@
+[
+  {
+    "id": "project_001",
+    "skill_id": "skill_001",
+    "title": "Python能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_002",
+    "skill_id": "skill_002",
+    "title": "C++能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_003",
+    "skill_id": "skill_003",
+    "title": "Java能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_004",
+    "skill_id": "skill_004",
+    "title": "TypeScript能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_005",
+    "skill_id": "skill_005",
+    "title": "Go能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_006",
+    "skill_id": "skill_006",
+    "title": "Rust能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_007",
+    "skill_id": "skill_007",
+    "title": "SQL能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_008",
+    "skill_id": "skill_008",
+    "title": "Linux Shell能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_009",
+    "skill_id": "skill_009",
+    "title": "Git能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_010",
+    "skill_id": "skill_010",
+    "title": "数据结构与算法能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_011",
+    "skill_id": "skill_011",
+    "title": "面向对象设计能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_012",
+    "skill_id": "skill_012",
+    "title": "并发编程能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_013",
+    "skill_id": "skill_013",
+    "title": "网络编程能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_014",
+    "skill_id": "skill_014",
+    "title": "性能优化能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_015",
+    "skill_id": "skill_015",
+    "title": "软件测试能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_016",
+    "skill_id": "skill_016",
+    "title": "PyTorch能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_017",
+    "skill_id": "skill_017",
+    "title": "TensorFlow能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_018",
+    "skill_id": "skill_018",
+    "title": "scikit-learn能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_019",
+    "skill_id": "skill_019",
+    "title": "机器学习基础能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_020",
+    "skill_id": "skill_020",
+    "title": "深度学习能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_021",
+    "skill_id": "skill_021",
+    "title": "特征工程能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_022",
+    "skill_id": "skill_022",
+    "title": "模型训练管线能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_023",
+    "skill_id": "skill_023",
+    "title": "超参数调优能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  },
+  {
+    "id": "project_024",
+    "skill_id": "skill_024",
+    "title": "模型部署能力验证项目",
+    "deliverable": "源代码、README、测试结果和关键设计说明",
+    "evidence_strength": 0.8
+  }
+]

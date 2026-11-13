@@ -1,0 +1,59 @@
+{
+  "schema_version": "2.0",
+  "graph_id": "intelligent_data_engineer_v1",
+  "version_meta": {
+    "content_version": 1,
+    "based_on": null,
+    "status": "published",
+    "created_at": "2025-12-31",
+    "effective_from": "2025-12-31",
+    "change_summary": []
+  },
+  "role": {
+    "id": "role_intelligent_data_engineer",
+    "type": "role",
+    "name": "智能数据工程师",
+    "definition": "面向人工智能训练与评测场景，建设通用数据采集、处理、质量治理、版本管理和数据集评测流程。",
+    "experience_years_min": 2,
+    "experience_years_max": 5,
+    "education_min": "bachelor",
+    "industries": ["人工智能", "数据服务"]
+  },
+  "responsibilities": [
+    {"id": "resp_general_data_collection", "type": "responsibility", "name": "通用数据采集与处理", "description": "建设通用数据采集、清洗与加工流程。", "evidence_ids": ["ev_1"]},
+    {"id": "resp_data_quality_management", "type": "responsibility", "name": "数据质量管理", "description": "建立数据质量规则、版本管理与异常治理机制。", "evidence_ids": ["ev_2"]},
+    {"id": "resp_dataset_evaluation", "type": "responsibility", "name": "训练与评测数据维护", "description": "维护模型训练集和通用评测集并输出质量报告。", "evidence_ids": ["ev_3"]}
+  ],
+  "skills": [
+    {"id": "skill_python", "type": "skill", "name": "Python", "aliases": ["python"], "category": "programming_language"},
+    {"id": "skill_pandas", "type": "skill", "name": "Pandas", "aliases": ["pandas"], "category": "framework"},
+    {"id": "skill_sql", "type": "skill", "name": "SQL", "aliases": ["sql"], "category": "programming_language"},
+    {"id": "skill_data_pipeline", "type": "skill", "name": "数据管道", "aliases": ["ETL", "数据处理管线"], "category": "foundation"},
+    {"id": "skill_data_quality", "type": "skill", "name": "数据质量管理", "aliases": ["数据质量"], "category": "foundation"},
+    {"id": "skill_dataset_evaluation", "type": "skill", "name": "数据集评测", "aliases": ["数据集评价"], "category": "domain"}
+  ],
+  "requirements": [
+    {"id": "req_intelligent_data_engineer_python", "role_id": "role_intelligent_data_engineer", "skill_id": "skill_python", "required_level": 3, "requirement_type": "required", "weight": 0.9, "evidence_ids": ["ev_1"]},
+    {"id": "req_intelligent_data_engineer_pandas", "role_id": "role_intelligent_data_engineer", "skill_id": "skill_pandas", "required_level": 3, "requirement_type": "required", "weight": 0.8, "evidence_ids": ["ev_1"]},
+    {"id": "req_intelligent_data_engineer_sql", "role_id": "role_intelligent_data_engineer", "skill_id": "skill_sql", "required_level": 3, "requirement_type": "required", "weight": 0.9, "evidence_ids": ["ev_1"]},
+    {"id": "req_intelligent_data_engineer_data_pipeline", "role_id": "role_intelligent_data_engineer", "skill_id": "skill_data_pipeline", "required_level": 3, "requirement_type": "required", "weight": 0.9, "evidence_ids": ["ev_1"]},
+    {"id": "req_intelligent_data_engineer_data_quality", "role_id": "role_intelligent_data_engineer", "skill_id": "skill_data_quality", "required_level": 3, "requirement_type": "required", "weight": 0.8, "evidence_ids": ["ev_2"]},
+    {"id": "req_intelligent_data_engineer_dataset_evaluation", "role_id": "role_intelligent_data_engineer", "skill_id": "skill_dataset_evaluation", "required_level": 2, "requirement_type": "required", "weight": 0.7, "evidence_ids": ["ev_3"]}
+  ],
+  "prerequisites": [],
+  "responsibility_skills": [
+    {"id": "rs_general_data_collection_data_pipeline", "responsibility_id": "resp_general_data_collection", "skill_id": "skill_data_pipeline"},
+    {"id": "rs_general_data_collection_python", "responsibility_id": "resp_general_data_collection", "skill_id": "skill_python"},
+    {"id": "rs_general_data_collection_pandas", "responsibility_id": "resp_general_data_collection", "skill_id": "skill_pandas"},
+    {"id": "rs_general_data_collection_sql", "responsibility_id": "resp_general_data_collection", "skill_id": "skill_sql"},
+    {"id": "rs_data_quality_management_data_quality", "responsibility_id": "resp_data_quality_management", "skill_id": "skill_data_quality"},
+    {"id": "rs_dataset_evaluation_dataset_evaluation", "responsibility_id": "resp_dataset_evaluation", "skill_id": "skill_dataset_evaluation"}
+  ],
+  "related_roles": [],
+  "evidences": [
+    {"id": "ev_1", "source_type": "other", "source_ref": "seed://existing-role/intelligent-data-engineer/data-pipeline", "company": null, "observed_at": "2025-12-31", "stance": "support", "excerpt": "既有岗位基线：使用 Python、Pandas、SQL 建设通用数据采集、清洗和处理管道。", "confidence": 0.8},
+    {"id": "ev_2", "source_type": "other", "source_ref": "seed://existing-role/intelligent-data-engineer/data-quality", "company": null, "observed_at": "2025-12-31", "stance": "support", "excerpt": "既有岗位基线：建立数据质量规则、版本管理和异常治理机制。", "confidence": 0.8},
+    {"id": "ev_3", "source_type": "other", "source_ref": "seed://existing-role/intelligent-data-engineer/dataset-evaluation", "company": null, "observed_at": "2025-12-31", "stance": "support", "excerpt": "既有岗位基线：维护模型训练集与通用评测集。", "confidence": 0.8}
+  ],
+  "emerging_metrics": null
+}

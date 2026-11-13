@@ -1,0 +1,71 @@
+{
+  "annotation_notice": "The draft labels are synthetic rule gold. Official competition claims require two independent annotators plus adjudication on the frozen blind set.",
+  "counts": {
+    "job_requirements": 2560,
+    "job_responsibilities": 1280,
+    "jobs": 320,
+    "matching_cases": 32000,
+    "resume_projects": 19800,
+    "resume_skills": 63000,
+    "resumes": 10800,
+    "role_prototypes": 20
+  },
+  "dataset_id": "rolepulse-synth-benchmark-expanded-v1.0",
+  "dataset_sha256": "4ff77318cf62b59392e3a46686f7fee1343126913f67d1918ef4068eb0b77fa6",
+  "dataset_version": "1.0-expanded",
+  "design": {
+    "candidate_count_target": "5000+",
+    "candidate_profiles_per_role_prototype": 540,
+    "candidates_per_job": 100,
+    "job_count_target": "300+",
+    "job_variants_per_role_prototype": 16
+  },
+  "file_sha256": {
+    "jd_cases_320.csv": "712569776f2114f842f3d1efcb3352708a89f1f617f4076151f0a5a6045c3e09",
+    "jd_gold_120.jsonl": "8a9f440523a9d67a31cef75fba31eb13799530a2bbdbd23e64d7ff72bdfdedc0",
+    "jd_inputs_120.jsonl": "a3a208ddcc4c92bcd4d2c1baec68b0c1f12c3827524e93564ec6ccbfbb551041",
+    "matching_cases_32000.csv": "75b195f4c71eb580717c01306718c9ed44bea3cf6338635fa7e96ad563d434a9",
+    "matching_gold_720.jsonl": "d19d26635d10856942194bba0f0b3a154afd74bfcfe65e075dba166dbda135f3",
+    "quality_audits.json": "55703c138fbb5fe5513e43e149f2afcfa50dcdd0954b8cf0258f2070882d5b33",
+    "resume_cases_10800.csv": "a57422956e82c2774bc9c5724e9283fa8157db002b5268b1c989eebf57c12172",
+    "resume_gold_360.jsonl": "515d8aba0e3311c339c7f417ce1b98939ae39464a8106aff1f34a084dc339002",
+    "resume_inputs_360.jsonl": "e7bd4e9b5df8286accaa15f66296eb54c00aa5210e266b278b17a761541216d8",
+    "role_prototypes_20.json": "c1efb01b3723cd28c4cd7d19ff38fc6bbcda86e1fa97d3efb85246d1a0a821b1",
+    "skill_catalog.json": "0caefe5527921dbadeee8ef5f24bbd563f4aabbe4784aa23247afa3517024caa"
+  },
+  "generated_at": "2026-09-01T15:59:39.207552+00:00",
+  "labels": {
+    "high": 10560,
+    "low": 11200,
+    "medium": 10240
+  },
+  "privacy": "100% synthetic; no real candidate personal data",
+  "random_seed": 20260901,
+  "schema_versions": {
+    "dataset_gold": "1.0-expanded",
+    "knowledge_graph_compatible": "2.0",
+    "matching_reference": "expanded-hybrid-match-1.0-compatible"
+  },
+  "source_basis": [
+    "/Users/zhaoruixin/Desktop/graph/outputs/rolepulse_benchmark_20260826/machine_readable/role_prototypes_20.json",
+    "/Users/zhaoruixin/Desktop/graph/outputs/rolepulse_benchmark_20260826/machine_readable/skill_catalog.json",
+    "/Users/zhaoruixin/Desktop/graph/outputs/rolepulse_benchmark_20260826/machine_readable/manifest.json"
+  ],
+  "splits": {
+    "jobs": {
+      "blind_test": 80,
+      "dev": 160,
+      "validation": 80
+    },
+    "matching_cases": {
+      "blind_test": 8000,
+      "dev": 16000,
+      "validation": 8000
+    },
+    "resumes": {
+      "blind_test": 3600,
+      "dev": 3600,
+      "validation": 3600
+    }
+  }
+}

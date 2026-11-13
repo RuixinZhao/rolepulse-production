@@ -1,0 +1,705 @@
+import type {
+  AdjacentRole,
+  EmergingRole,
+  Evidence,
+  EvolutionAiAnalysis,
+  EvolutionDiffItem,
+  EvolutionEvent,
+  EvolutionEventCause,
+  EvolutionLineage,
+  EvolutionReport,
+  EvolutionSegmentComparison,
+  EvolutionSkillTrend,
+  EvolutionTimelinePoint,
+  EvolutionVersion,
+  GraphData,
+  JobDetail,
+  JobSummary,
+  MatchResult,
+  Metric,
+  PathPlanStep,
+  ResumeProfile,
+  SkillSimulation,
+  TaskItem,
+  TrendPoint,
+  VersionComparisonResult,
+} from '@/types/domain'
+
+export const dashboardMetrics: Metric[] = [
+  { label: 'JD 总数', value: 12680, trend: '+18.4%', tone: 'primary' },
+  { label: '有效 JD', value: 8942, trend: '+11.2%', tone: 'success' },
+  { label: '岗位数', value: 156, trend: '+9', tone: 'primary' },
+  { label: '技能数', value: 2187, trend: '+126', tone: 'success' },
+  { label: '新岗位数', value: 12, trend: '+4', tone: 'warning' },
+  { label: '待审核', value: 8, trend: '-2', tone: 'danger' },
+]
+
+export const trends: TrendPoint[] = [
+  { date: '01月', value: 22, series: '新岗位' },
+  { date: '02月', value: 28, series: '新岗位' },
+  { date: '03月', value: 36, series: '新岗位' },
+  { date: '04月', value: 44, series: '新岗位' },
+  { date: '05月', value: 59, series: '新岗位' },
+  { date: '06月', value: 72, series: '新岗位' },
+  { date: '07月', value: 86, series: '新岗位' },
+]
+
+export const evidences: Evidence[] = [
+  { id: 'ev_001', title: '机器人企业连续招聘 VLA 数据闭环岗位', source: '企业官网', company: '智元机器人', date: '2026-07', excerpt: '岗位要求熟悉 ROS2、VLA 数据采集、仿真数据清洗和机器人策略模型评测。', stance: 'support', confidence: 0.94 },
+  { id: 'ev_002', title: '多家自动驾驶公司将 RAG 工程能力纳入算法平台职责', source: '招聘平台', company: 'Momenta', date: '2026-06', excerpt: '候选人需要搭建检索增强知识库，并维护模型评测与线上反馈闭环。', stance: 'support', confidence: 0.89 },
+  { id: 'ev_003', title: '岗位名称相似但职责仍偏传统数据标注管理', source: '猎头访谈', company: '匿名样本', date: '2026-05', excerpt: '部分样本仅改名为具身智能数据工程师，实际职责仍以标注质检为主。', stance: 'conflict', confidence: 0.72 },
+]
+
+export const emergingRoles: EmergingRole[] = [
+  { id: 'role_001', name: '具身智能数据工程师', stage: 'emerging', emergence_index: 82.4, confidence: 0.91, first_seen_at: '2026-01', company_count: 37, source_count: 7, effective_jd_count: 68, growth_rate: 1.45, novelty: 78, core_skills: ['ROS2', 'VLA', 'PyTorch'], most_similar_job: { id: 'role_010', name: '机器人算法工程师', similarity: 0.73 }, audit_status: 'pending' },
+  { id: 'role_002', name: 'AI Agent 编排工程师', stage: 'scaling', emergence_index: 76.8, confidence: 0.88, first_seen_at: '2025-11', company_count: 64, source_count: 9, effective_jd_count: 122, growth_rate: 1.28, novelty: 71, core_skills: ['LangGraph', 'Tool Calling', 'RAG'], most_similar_job: { id: 'role_011', name: '大模型应用工程师', similarity: 0.69 }, audit_status: 'approved' },
+  { id: 'role_003', name: '模型评测运营工程师', stage: 'emerging', emergence_index: 69.2, confidence: 0.82, first_seen_at: '2026-03', company_count: 24, source_count: 5, effective_jd_count: 41, growth_rate: 1.16, novelty: 66, core_skills: ['EvalOps', 'Prompt 测试', '数据标注'], most_similar_job: { id: 'role_012', name: '算法测试工程师', similarity: 0.76 }, audit_status: 'pending' },
+]
+
+export const jobDetail: JobDetail = {
+  id: 'role_001',
+  name: '具身智能数据工程师',
+  status: 'active',
+  stage: 'emerging',
+  confidence: 0.91,
+  first_seen_at: '2026-01',
+  updated_at: '2026-07-14',
+  company_count: 37,
+  jd_count: 68,
+  current_version: 'v2026.07',
+  audit_status: 'pending',
+  definition: '围绕机器人和具身智能模型的数据闭环岗位，负责采集、清洗、标注、仿真和评测数据资产。',
+  responsibilities: ['搭建机器人数据采集和清洗流程', '维护 VLA 训练样本和评测集', '与算法团队共建仿真数据闭环', '追踪线上反馈并更新任务标签体系'],
+  skills: [
+    { id: 'skill_ros2', name: 'ROS2 通信机制', category: '机器人系统', skill_type: 'framework', tech_stack: '机器人中间件', parent_skill: '机器人系统开发', prerequisites: ['Linux', 'Python/C++', '消息队列基础'], related_tools: ['RViz', 'Gazebo'], importance: 0.91, is_must: true, frequency: 0.76, growth_rate: 0.42, confidence: 0.93, evidence_count: 29 },
+    { id: 'skill_vla', name: 'VLA 数据闭环', category: '多模态模型', skill_type: 'skill_point', tech_stack: '具身智能模型', parent_skill: '多模态模型训练', prerequisites: ['视觉语言模型', '数据标注规范'], related_tools: ['LeRobot', 'Weights & Biases'], importance: 0.88, is_must: true, frequency: 0.64, growth_rate: 0.66, confidence: 0.89, evidence_count: 18 },
+    { id: 'skill_pytorch', name: 'PyTorch 训练管线', category: '机器学习', skill_type: 'framework', tech_stack: '深度学习工程', parent_skill: '模型训练', prerequisites: ['Python', '机器学习基础'], related_tools: ['TorchVision', 'TensorBoard'], importance: 0.72, is_must: false, frequency: 0.58, growth_rate: 0.21, confidence: 0.92, evidence_count: 36 },
+    { id: 'skill_sim_clean', name: '仿真数据清洗', category: '数据治理', skill_type: 'skill_point', tech_stack: '机器人数据工程', parent_skill: '训练数据治理', prerequisites: ['数据质量评估', '异常检测'], related_tools: ['Pandas', 'Open3D'], importance: 0.83, is_must: true, frequency: 0.49, growth_rate: 0.58, confidence: 0.86, evidence_count: 16 },
+  ],
+  tech_stacks: [
+    { name: '机器人中间件', coverage: 82, required_count: 4, missing_count: 1, status: 'partial' },
+    { name: '具身智能模型', coverage: 68, required_count: 5, missing_count: 2, status: 'partial' },
+    { name: '机器人数据工程', coverage: 76, required_count: 6, missing_count: 2, status: 'partial' },
+    { name: '深度学习工程', coverage: 91, required_count: 3, missing_count: 0, status: 'complete' },
+  ],
+  evidences,
+}
+
+export const jobSummaries: JobSummary[] = [
+  {
+    id: jobDetail.id,
+    name: jobDetail.name,
+    status: jobDetail.status,
+    stage: jobDetail.stage,
+    confidence: jobDetail.confidence,
+    current_version: jobDetail.current_version,
+    company_count: jobDetail.company_count,
+    jd_count: jobDetail.jd_count,
+    updated_at: jobDetail.updated_at,
+    audit_status: jobDetail.audit_status,
+  },
+  ...[
+    ['role_rank_1', '大模型应用工程师', 'growing', 0.94, 'v2026.07', 86, 214],
+    ['role_rank_2', 'AI Agent 编排工程师', 'emerging', 0.9, 'v2026.07', 51, 137],
+    ['role_rank_3', '模型评测工程师', 'growing', 0.92, 'v2026.06', 68, 186],
+    ['role_rank_5', '知识图谱工程师', 'mature', 0.96, 'v2026.07', 104, 298],
+    ['role_rank_6', '机器人数据工程师', 'emerging', 0.87, 'v2026.07', 35, 82],
+    ['role_007', '智能产品经理', 'growing', 0.89, 'v2026.06', 73, 165],
+    ['role_008', '数据治理工程师', 'mature', 0.95, 'v2026.07', 128, 342],
+  ].map(([id, name, stage, confidence, current_version, company_count, jd_count]) => ({
+    id: String(id),
+    name: String(name),
+    status: 'active',
+    stage: String(stage),
+    confidence: Number(confidence),
+    current_version: String(current_version),
+    company_count: Number(company_count),
+    jd_count: Number(jd_count),
+    updated_at: '2026-07',
+    audit_status: 'approved',
+  })),
+]
+
+export const graphData: GraphData = {
+  nodes: [
+    { id: 'domain_ai', name: '人工智能', type: 'domain', layer: 'market', confidence: 0.96, importance: 0.9, evidence_count: 1280 },
+    { id: 'industry_robotics', name: '机器人', type: 'industry', layer: 'market', confidence: 0.86, importance: 0.74, evidence_count: 214 },
+    { id: 'family_embodied_ai', name: '具身智能岗位族', type: 'job_family', layer: 'role', confidence: 0.88, importance: 0.82, evidence_count: 96 },
+    { id: 'role_001', name: '具身智能数据工程师', type: 'job', layer: 'role', confidence: 0.91, importance: 0.92, evidence_count: 68 },
+    { id: 'role_001_v202607', name: 'v2026.07', type: 'job_version', layer: 'role', confidence: 0.91, importance: 0.72, evidence_count: 68 },
+    { id: 'resp_data_loop', name: '机器人数据闭环', type: 'responsibility', layer: 'capability', confidence: 0.88, importance: 0.86, evidence_count: 31 },
+    { id: 'stack_robot_middleware', name: '机器人中间件', type: 'skill', layer: 'capability', tech_stack: '机器人中间件', confidence: 0.9, importance: 0.84, level: 'intermediate', evidence_count: 44 },
+    { id: 'stack_embodied_model', name: '具身智能模型栈', type: 'skill', layer: 'capability', tech_stack: '具身智能模型', confidence: 0.87, importance: 0.88, level: 'advanced', evidence_count: 38 },
+    { id: 'skill_ros2', name: 'ROS2 通信机制', type: 'framework', layer: 'capability', tech_stack: '机器人中间件', confidence: 0.93, importance: 0.88, level: 'intermediate', evidence_count: 29 },
+    { id: 'skill_vla', name: 'VLA 数据闭环', type: 'skill_point', layer: 'capability', tech_stack: '具身智能模型', confidence: 0.89, importance: 0.9, level: 'advanced', evidence_count: 18 },
+    { id: 'skill_sim_clean', name: '仿真数据清洗', type: 'skill_point', layer: 'capability', tech_stack: '机器人数据工程', confidence: 0.86, importance: 0.83, level: 'intermediate', evidence_count: 16 },
+    { id: 'tool_rviz', name: 'RViz', type: 'tool', layer: 'capability', tech_stack: '机器人中间件', confidence: 0.84, importance: 0.68, level: 'foundation', evidence_count: 12 },
+    { id: 'tool_lerobot', name: 'LeRobot', type: 'tool', layer: 'capability', tech_stack: '具身智能模型', confidence: 0.74, importance: 0.62, level: 'advanced', evidence_count: 7 },
+    { id: 'course_ros2', name: 'ROS2 实战课程', type: 'course', layer: 'learning', tech_stack: '机器人中间件', confidence: 0.8, importance: 0.58, level: 'foundation', evidence_count: 5 },
+    { id: 'project_vla_eval', name: 'VLA 评测集项目', type: 'project', layer: 'learning', tech_stack: '具身智能模型', confidence: 0.83, importance: 0.7, level: 'advanced', evidence_count: 9 },
+    { id: 'role_002', name: 'AI Agent 编排工程师', type: 'job', layer: 'role', confidence: 0.88, importance: 0.84, evidence_count: 122 },
+    { id: 'skill_rag', name: 'RAG 评测', type: 'skill_point', layer: 'capability', tech_stack: '大模型应用工程', confidence: 0.92, importance: 0.81, level: 'intermediate', evidence_count: 46 },
+    { id: 'event_vla', name: 'VLA 模型扩散', type: 'tech_event', layer: 'market', confidence: 0.8, importance: 0.78, evidence_count: 14 },
+    { id: 'ev_001', name: '招聘证据簇', type: 'evidence', layer: 'evidence', confidence: 0.94, importance: 0.7, evidence_count: 68 },
+  ],
+  edges: [
+    { id: 'edge_domain_industry', source: 'domain_ai', target: 'industry_robotics', type: 'COVERS', confidence: 0.9 },
+    { id: 'edge_industry_family', source: 'industry_robotics', target: 'family_embodied_ai', type: 'HAS_JOB_FAMILY', confidence: 0.86 },
+    { id: 'edge_family_role', source: 'family_embodied_ai', target: 'role_001', type: 'CONTAINS_ROLE', confidence: 0.9 },
+    { id: 'edge_version', source: 'role_001', target: 'role_001_v202607', type: 'HAS_VERSION', confidence: 0.91 },
+    { id: 'edge_resp', source: 'role_001_v202607', target: 'resp_data_loop', type: 'INCLUDES_RESPONSIBILITY', confidence: 0.88 },
+    { id: 'edge_stack_001', source: 'resp_data_loop', target: 'stack_robot_middleware', type: 'REQUIRES_STACK', confidence: 0.88 },
+    { id: 'edge_stack_002', source: 'resp_data_loop', target: 'stack_embodied_model', type: 'REQUIRES_STACK', confidence: 0.86 },
+    { id: 'edge_001', source: 'stack_robot_middleware', target: 'skill_ros2', type: 'HAS_SKILL_POINT', confidence: 0.94 },
+    { id: 'edge_002', source: 'stack_embodied_model', target: 'skill_vla', type: 'HAS_SKILL_POINT', confidence: 0.91 },
+    { id: 'edge_sim_clean', source: 'resp_data_loop', target: 'skill_sim_clean', type: 'REQUIRES_SKILL', confidence: 0.86 },
+    { id: 'edge_tool_001', source: 'skill_ros2', target: 'tool_rviz', type: 'USES_TOOL', confidence: 0.83 },
+    { id: 'edge_tool_002', source: 'skill_vla', target: 'tool_lerobot', type: 'USES_TOOL', confidence: 0.74 },
+    { id: 'edge_course_001', source: 'skill_ros2', target: 'course_ros2', type: 'LEARNED_BY', confidence: 0.78 },
+    { id: 'edge_project_001', source: 'skill_vla', target: 'project_vla_eval', type: 'PROVED_BY_PROJECT', confidence: 0.82 },
+    { id: 'edge_003', source: 'role_002', target: 'skill_rag', type: 'REQUIRES', confidence: 0.92 },
+    { id: 'edge_event_001', source: 'event_vla', target: 'skill_vla', type: 'INFLUENCES', confidence: 0.8 },
+    { id: 'edge_004', source: 'role_001', target: 'industry_robotics', type: 'APPLIES_TO', confidence: 0.87 },
+    { id: 'edge_005', source: 'skill_vla', target: 'ev_001', type: 'SUPPORTED_BY', confidence: 0.94 },
+  ],
+}
+
+export const resumeProfile: ResumeProfile = {
+  id: 'resume_001',
+  name: '示例候选人',
+  title: '大模型应用工程师',
+  parse_progress: 100,
+  confirmed: false,
+  revision: 1,
+  blocks: [
+    { block_id: 'b0001', line: 1, text: '示例候选人', page_index: 0, confidence: null },
+    { block_id: 'b0002', line: 2, text: '求职意向：大模型应用工程师', page_index: 0, confidence: null },
+    { block_id: 'b0003', line: 3, text: '电话：138****8000  邮箱：candidate@example.com', page_index: 0, confidence: null },
+    { block_id: 'b0004', line: 4, text: '教育背景', page_index: 0, confidence: null },
+    { block_id: 'b0005', line: 5, text: '2019.09 - 2023.06  示例大学  计算机科学  本科', page_index: 0, confidence: null },
+    { block_id: 'b0006', line: 6, text: '专业技能', page_index: 0, confidence: null },
+    { block_id: 'b0007', line: 7, text: 'Python、PyTorch、RAG、向量检索、Docker', page_index: 0, confidence: null },
+    { block_id: 'b0008', line: 8, text: '项目经历', page_index: 1, confidence: null },
+    { block_id: 'b0009', line: 9, text: '2024.03 - 2024.09  企业知识库问答系统', page_index: 1, confidence: null },
+    { block_id: 'b0010', line: 10, text: '主要工作：实现向量检索、问答接口和基础评测脚本', page_index: 1, confidence: 0.62 },
+    { block_id: 'b0011', line: 11, text: '2023.10 - 2024.01  视觉模型微调实验', page_index: 1, confidence: null },
+    { block_id: 'b0012', line: 12, text: '使用 PyTorch 完成训练管线和指标记录', page_index: 1, confidence: null },
+    { block_id: 'b0013', line: 13, text: '课程项目：ROS2 通信机制实验，未体现生产链路。', page_index: 1, confidence: null },
+  ],
+  diagnostics: [
+    { code: 'ocr_low_confidence', severity: 'warning', message: '1 行 OCR 识别置信度低于 0.7，建议人工核对', block_ids: ['b0010'] },
+    { code: 'skill_without_project_evidence', severity: 'info', message: '1 项技能只在技能栏出现，缺少项目佐证', block_ids: [] },
+    { code: 'unclassified_blocks', severity: 'info', message: '1 段原文未能归入任何章节，可在页面中手动归入', block_ids: ['b0013'] },
+  ],
+  unclassified: ['b0013'],
+  review_summary: {
+    blocks: 13,
+    items: 7,
+    anchored: 6,
+    unclassified: 1,
+    skills: { total: 4, confirmed: 2, needs_evidence: 1, pending: 1, rejected: 0 },
+    projects: { total: 2, confirmed: 0 },
+    education: { total: 1, confirmed: 0 },
+  },
+  basics: [
+    { key: 'title', label: '目标方向', value: '具身智能数据工程师', status: 'extracted', confidence: 0.88, block_id: 'b0002' },
+    { key: 'education_level', label: '最高学历', value: '本科', status: 'extracted', confidence: 0.78, block_id: 'b0005' },
+    { key: 'phone', label: '电话', value: '138****8000', status: 'extracted', confidence: 0.9, block_id: 'b0003' },
+  ],
+  basic_info: {
+    name: '示例候选人',
+    title: '大模型应用工程师',
+    phone: '138****8000',
+    email: 'candidate@example.com',
+    gender: '无',
+    target_direction: '具身智能数据工程师',
+    years_of_experience: 3,
+    education_level: '本科',
+    graduation_school: '示例大学',
+    _anchors: { name: 'b0001', title: 'b0002', phone: 'b0003', email: 'b0003' },
+  },
+  education: [{
+    school: '示例大学',
+    degree: '本科',
+    major: '计算机科学',
+    start_date: '2019.09',
+    end_date: '2023.06',
+    evidence_refs: ['b0005'],
+    evidence_quote: '2019.09 - 2023.06  示例大学  计算机科学  本科',
+    review_status: 'extracted',
+  }],
+  experience: [{ company: '示例科技公司', title: '大模型应用工程师', years: 3 }],
+  skills: [
+    { id: 'resume_skill_python', skill_id: 'skill_python', category: '\u7f16\u7a0b\u8bed\u8a00\u4e0e\u5f00\u53d1\u57fa\u7840', original_mentions: ['Python'], extraction_source: 'rules', review_status: 'confirmed', level_basis: 'self_reported', name: 'Python', proficiency: 'expert', level: '精通', years: 3, last_used: '2026-06', confidence: 0.94, evidence_strength: 0.88, evidence: '两个模型训练项目', status: 'confirmed', evidence_grade: 'A', verification_status: 'user_confirmed', evidence_refs: ['b0007', 'b0012'] },
+    { id: 'resume_skill_pytorch', skill_id: 'skill_pytorch', category: '\u4eba\u5de5\u667a\u80fd\u4e0e\u7b97\u6cd5', original_mentions: ['PyTorch'], extraction_source: 'rules', review_status: 'confirmed', level_basis: 'self_reported', name: 'PyTorch', proficiency: 'familiar', level: '熟悉', years: 2, last_used: '2026-05', confidence: 0.86, evidence_strength: 0.76, evidence: '视觉模型微调经验', status: 'confirmed', evidence_grade: 'B', verification_status: 'user_confirmed', evidence_refs: ['b0012'] },
+    { id: 'resume_skill_rag', skill_id: 'skill_rag', category: '\u4eba\u5de5\u667a\u80fd\u4e0e\u7b97\u6cd5', original_mentions: ['RAG', '\u77e5\u8bc6\u5e93\u95ee\u7b54'], extraction_source: 'rules', review_status: 'needs_evidence', level_basis: 'evidence_inferred', name: 'RAG', proficiency: 'familiar', level: '熟悉', years: 1, last_used: '2026-04', confidence: 0.82, evidence_strength: 0.68, evidence: '企业知识库项目', status: 'needs_evidence', evidence_grade: 'C', verification_status: 'self_reported', evidence_refs: ['b0009', 'b0010'] },
+    { id: 'resume_skill_ros2', skill_id: 'skill_ros2', category: '\u673a\u5668\u4eba\u4e0e\u5177\u8eab\u667a\u80fd', original_mentions: ['ROS2'], extraction_source: 'rules', review_status: 'pending', level_basis: 'mention_inferred', name: 'ROS2', proficiency: 'aware', level: '了解', years: 0.3, last_used: '2025-12', confidence: 0.46, evidence_strength: 0.34, evidence: '课程项目，缺少企业级项目证据', status: 'low_confidence', evidence_grade: 'D', verification_status: 'self_reported', evidence_refs: ['b0013'] },
+  ],
+  projects: [
+    { id: 'project_knowledge_base', name: '企业知识库问答系统', role: '后端与检索链路开发', evidence: '实现向量检索、问答接口和基础评测脚本', confidence: 0.86, candidate: false, source: 'rules', start_date: '2024.03', end_date: '2024.09', evidence_refs: ['b0009', 'b0010'], evidence_quote: '主要工作：实现向量检索、问答接口和基础评测脚本', review_status: 'extracted' },
+    { id: 'project_vision_finetune', name: '视觉模型微调实验', role: '模型训练与数据整理', evidence: '使用 PyTorch 完成训练管线和指标记录', confidence: 0.78, candidate: false, source: 'rules', start_date: '2023.10', end_date: '2024.01', evidence_refs: ['b0011', 'b0012'], evidence_quote: '使用 PyTorch 完成训练管线和指标记录', review_status: 'extracted' },
+  ],
+  tools: ['Python', 'PyTorch', 'Docker'],
+  certificates: [],
+  industries: ['人工智能'],
+  extraction_method: 'mock',
+  quality: {
+    status: 'complete',
+    degraded: false,
+    unverified_skill_count: 2,
+    skill_count: 4,
+    extraction_method: 'mock',
+  },
+}
+
+export const matchResult: MatchResult = {
+  match_id: 'match_001',
+  score: 68.4,
+  dimensions: {
+    必备技能覆盖: 75,
+    加分技能覆盖: 62,
+    熟练度: 63,
+    项目证据: 82,
+    新鲜度: 76,
+    行业经验: 40,
+    发展潜力: 84,
+  },
+  matched_skills: [
+    { name: 'Python', requirement: 'required', level_required: '熟练', user_level: '高级', evidence: '两个模型训练项目', priority: 'medium', graph_node_id: 'skill_python' },
+    { name: 'PyTorch 训练管线', requirement: 'optional', level_required: '中级', user_level: '中高级', evidence: '视觉模型微调经验', priority: 'medium', graph_node_id: 'skill_pytorch' },
+  ],
+  partial_skills: [
+    { name: 'RAG 评测', requirement: 'optional', level_required: '中级', user_level: '中级', evidence: '有知识库项目，但缺少检索评测和重排序证据', priority: 'medium', graph_node_id: 'skill_rag' },
+    { name: 'ROS2 通信机制', requirement: 'required', level_required: '中级', user_level: '入门', evidence: '仅课程项目，未体现生产链路', priority: 'high', graph_node_id: 'skill_ros2' },
+  ],
+  missing_skills: [
+    { name: 'VLA 数据闭环', requirement: 'required', level_required: '中级', evidence: '简历未出现 VLA 数据采集、清洗、评测闭环', priority: 'high', graph_node_id: 'skill_vla' },
+    { name: '仿真数据清洗', requirement: 'required', level_required: '中级', evidence: '缺少 Gazebo/仿真日志/异常样本清洗证据', priority: 'high', graph_node_id: 'skill_sim_clean' },
+  ],
+  insufficient_evidence_skills: [
+    { name: '机器人项目经验', requirement: 'required', level_required: '真实项目', evidence: '只有课程项目，缺少企业或开源项目证明', priority: 'high', graph_node_id: 'industry_robotics' },
+  ],
+  transferable_skills: [
+    { name: '数据清洗', requirement: 'optional', level_required: '中级', user_level: '中高级', evidence: '可从 RAG 数据处理迁移到机器人数据治理', priority: 'medium', graph_node_id: 'skill_sim_clean' },
+    { name: '模型评测', requirement: 'optional', level_required: '中级', user_level: '中级', evidence: '可从问答评测迁移到 VLA 任务评测', priority: 'medium', graph_node_id: 'project_vla_eval' },
+  ],
+  critical_gaps: ['ROS2 经验证据不足', '机器人行业项目缺口'],
+  risks: ['必备技能 ROS2 仅入门，短期直接投递中高级岗位风险较高', 'VLA 数据闭环暂无项目证据，建议先补可展示作品'],
+  recommendations: ['用 4 周补齐 ROS2 基础与 TF 坐标系统', '完成一个 VLA 数据采集小项目', '将现有 RAG 评测经验迁移到机器人任务评测'],
+}
+
+export const pathPlan: PathPlanStep[] = [
+  { week: '第 1-3 周', goal: '仿真数据清洗', skills: ['仿真数据清洗'], project: '清洗一批仿真轨迹并输出质量报告', impact: 9.2, dependencies: ['Pandas', '数据质量评估'] },
+  { week: '第 4-8 周', goal: 'VLA 数据闭环', skills: ['VLA 数据闭环'], project: '构建 50 条任务样本并形成评测说明', impact: 11.4, dependencies: ['视觉语言模型', 'Prompt 评测'] },
+]
+
+export const skillSimulations: SkillSimulation[] = [
+  { skill_id: 'skill_sim_clean', skill: '仿真数据清洗', before_score: 68.4, after_score: 77.6, delta: 9.2, covered_roles: 6, time_cost: '3 周', difficulty: '中', estimated_hours: 30 },
+  { skill_id: 'skill_vla', skill: 'VLA 数据闭环', before_score: 68.4, after_score: 79.8, delta: 11.4, covered_roles: 4, time_cost: '5 周', difficulty: '高', estimated_hours: 48 },
+]
+
+export const adjacentRoles: AdjacentRole[] = [
+  { id: 'role_010', name: '机器人算法工程师', distance: 0.31, match_score: 72, missing_core_skills: ['运动规划', '机器人控制'], migration_reason: '已有 PyTorch 和数据处理基础，可通过 ROS2 与机器人项目补齐。' },
+  { id: 'role_011', name: '大模型应用工程师', distance: 0.18, match_score: 84, missing_core_skills: ['Agent 编排', 'RAG 评测'], migration_reason: '与当前简历项目最接近，短期迁移成本最低。' },
+  { id: 'role_012', name: '模型评测运营工程师', distance: 0.24, match_score: 79, missing_core_skills: ['评测集设计', '人工标注规范'], migration_reason: '可以复用知识库问答项目经验，补齐评测方法即可转向。' },
+]
+
+export const evolutionVersions: EvolutionVersion[] = [
+  { id: 'role_001_v202604', label: 'v2026.04', period: '2026-04', published_at: '2026-04-18', status: 'retired', confidence: 0.84, evidence_count: 23, active_skill_count: 8, must_skill_count: 3, optional_skill_count: 5 },
+  { id: 'role_001_v202606', label: 'v2026.06', period: '2026-06', published_at: '2026-06-20', status: 'retired', confidence: 0.89, evidence_count: 41, active_skill_count: 10, must_skill_count: 4, optional_skill_count: 6 },
+  { id: 'role_001_v202607', label: 'v2026.07', period: '2026-07', published_at: '2026-07-14', status: 'active', confidence: 0.93, evidence_count: 68, active_skill_count: 12, must_skill_count: 5, optional_skill_count: 7 },
+]
+
+export const evolutionTimeline: EvolutionTimelinePoint[] = [
+  { version_id: 'role_001_v202604', label: 'v2026.04', period: '2026-04', total_score: null, evidence_count: 23, structure_change_index: null, sample_confidence: 0.78, confidence_level: 'high', jd_count: 23, effective_jd_count: 16.4, company_count: 11, source_count: 3, skill_coverage_rate: 0.87, change_count: 6, must_skill_count: 3, optional_skill_count: 5, status_migration_count: 2 },
+  { version_id: 'role_001_v202606', label: 'v2026.06', period: '2026-06', total_score: 0.24, evidence_count: 41, structure_change_index: 0.24, sample_confidence: 0.9, confidence_level: 'high', jd_count: 41, effective_jd_count: 29.7, company_count: 17, source_count: 4, skill_coverage_rate: 0.93, change_count: 8, must_skill_count: 4, optional_skill_count: 6, status_migration_count: 3 },
+  { version_id: 'role_001_v202607', label: 'v2026.07', period: '2026-07', total_score: 0.37, evidence_count: 68, structure_change_index: 0.37, sample_confidence: 0.96, confidence_level: 'high', jd_count: 68, effective_jd_count: 48.4, company_count: 24, source_count: 5, skill_coverage_rate: 0.96, change_count: 11, must_skill_count: 5, optional_skill_count: 7, status_migration_count: 4 },
+]
+
+export const evolutionDiffs: EvolutionDiffItem[] = [
+  {
+    id: 'diff_001',
+    skill: 'ROS2 通信机制',
+    skill_id: 'skill_ros2',
+    change_kind: 'enhance',
+    change_label: '重要性增强',
+    description: '从可选项升级为必备项，成为机器人中间件与数据链路的基础能力。',
+    weight_before: 0.52,
+    weight_after: 0.91,
+    importance_before: 0.58,
+    importance_after: 0.95,
+    evidence_count: 29,
+    confidence: 0.94,
+    evidence_status: 'verified',
+    related_event_id: 'event_001',
+    impact: 'high',
+  },
+  {
+    id: 'diff_002',
+    skill: 'VLA 数据闭环',
+    skill_id: 'skill_vla',
+    change_kind: 'add',
+    change_label: '新增能力',
+    description: '新增为核心能力，负责样本采集、清洗、评测与反馈闭环。',
+    weight_before: 0.0,
+    weight_after: 0.88,
+    importance_before: 0.0,
+    importance_after: 0.92,
+    evidence_count: 18,
+    confidence: 0.91,
+    evidence_status: 'verified',
+    related_event_id: 'event_002',
+    impact: 'high',
+  },
+  {
+    id: 'diff_003',
+    skill: '传统标注管理',
+    skill_id: 'skill_labeling',
+    change_kind: 'remove',
+    change_label: '逐渐退出',
+    description: '传统静态标注职责逐步退出核心岗位定义，被数据闭环和评测职责取代。',
+    weight_before: 0.64,
+    weight_after: 0.31,
+    importance_before: 0.72,
+    importance_after: 0.36,
+    evidence_count: 11,
+    confidence: 0.83,
+    evidence_status: 'inferred',
+    related_event_id: 'event_003',
+    impact: 'medium',
+  },
+  {
+    id: 'diff_004',
+    skill: 'AI Agent 编排',
+    skill_id: 'skill_agent',
+    change_kind: 'migrate',
+    change_label: '技能迁移',
+    description: '从平台工程岗位迁移而来，成为可迁移的辅助能力，但不再是核心定义。',
+    weight_before: 0.48,
+    weight_after: 0.55,
+    importance_before: 0.55,
+    importance_after: 0.61,
+    evidence_count: 14,
+    confidence: 0.79,
+    evidence_status: 'expert',
+    related_event_id: 'event_004',
+    impact: 'medium',
+  },
+]
+
+export const evolutionEvents: EvolutionEvent[] = [
+  {
+    id: 'event_001',
+    title: 'ROS2 升级为必备项',
+    summary: '机器人数据链路和数据采集环节对 ROS2 的依赖提升，导致该技能从可选升级为必备。',
+    category: 'skill_must_change',
+    change_kind: 'enhance',
+    confidence: 0.94,
+    evidence_count: 18,
+    created_at: '2026-07-14 20:30',
+    impact_score: 9.6,
+    status_migration: 'optional -> must',
+    is_inferred: false,
+  },
+  {
+    id: 'event_002',
+    title: 'VLA 数据闭环成为新核心',
+    summary: '多家企业开始要求具身智能岗位覆盖任务样本、评测集和线上反馈闭环。',
+    category: 'skill_addition',
+    change_kind: 'add',
+    confidence: 0.91,
+    evidence_count: 16,
+    created_at: '2026-07-10 11:20',
+    impact_score: 8.8,
+    status_migration: 'new core skill',
+    is_inferred: false,
+  },
+  {
+    id: 'event_003',
+    title: '传统标注职责边缘化',
+    summary: '岗位中的传统标注管理职责持续弱化，被清洗、评测和反馈闭环替代。',
+    category: 'skill_exit',
+    change_kind: 'decrease',
+    confidence: 0.83,
+    evidence_count: 11,
+    created_at: '2026-07-06 09:40',
+    impact_score: 5.9,
+    status_migration: 'active -> exiting',
+    is_inferred: true,
+  },
+  {
+    id: 'event_004',
+    title: 'AI Agent 编排能力迁移',
+    summary: '平台编排能力迁移到岗位辅助能力层，成为可迁移但非核心的补充能力。',
+    category: 'skill_migration',
+    change_kind: 'migrate',
+    confidence: 0.79,
+    evidence_count: 14,
+    created_at: '2026-07-03 16:10',
+    impact_score: 4.8,
+    status_migration: 'core -> transferable',
+    is_inferred: true,
+  },
+]
+
+export const evolutionEventCauses: Record<string, EvolutionEventCause[]> = {
+  event_001: [
+    { id: 'cause_001', kind: 'fact', title: '企业 JD 连续出现 ROS2', description: '多个企业 JD 连续要求 ROS2 节点、话题、TF 及消息链路相关能力。', evidence_count: 12, confidence: 0.96, evidence_ids: ['ev_001'] },
+    { id: 'cause_002', kind: 'expert', title: '专家复核通过', description: '专家审核后确认 ROS2 的权重应从可选项提升到必备项。', evidence_count: 4, confidence: 0.9, evidence_ids: ['ev_001'] },
+  ],
+  event_002: [
+    { id: 'cause_003', kind: 'fact', title: 'VLA 任务样本增长', description: 'VLA 相关任务样本和评测集在最近两个版本内显著增长。', evidence_count: 10, confidence: 0.93, evidence_ids: ['ev_001', 'ev_002'] },
+    { id: 'cause_004', kind: 'inference', title: '系统推断：闭环职责稳定', description: '系统根据多来源样本推断该职责已由试探性要求转为稳定核心能力。', evidence_count: 6, confidence: 0.81, evidence_ids: ['ev_001', 'ev_002'] },
+  ],
+  event_003: [
+    { id: 'cause_005', kind: 'fact', title: '传统标注职责减少', description: 'JD 中的传统标注管理描述持续减少，替换为清洗、评测与反馈闭环。', evidence_count: 8, confidence: 0.88, evidence_ids: ['ev_003'] },
+  ],
+  event_004: [
+    { id: 'cause_006', kind: 'expert', title: '可迁移能力保留', description: '专家认为 Agent 编排能力仍可保留为可迁移能力，但不再作为核心定义。', evidence_count: 5, confidence: 0.76, evidence_ids: ['ev_002'] },
+  ],
+}
+
+export const evolutionSkillTrends: EvolutionSkillTrend[] = [
+  {
+    skill_id: 'skill_ros2',
+    skill: 'ROS2 通信机制',
+    unit: '权重',
+    previous_weight: 0.52,
+    current_weight: 0.91,
+    delta: 0.39,
+    points: [
+      { period: '2026-04', weight: 0.52, evidence_count: 11, note: '开始作为可选技能出现' },
+      { period: '2026-06', weight: 0.73, evidence_count: 19, note: '在机器人岗位中频繁出现' },
+      { period: '2026-07', weight: 0.91, evidence_count: 29, note: '升级为必备能力' },
+    ],
+  },
+  {
+    skill_id: 'skill_vla',
+    skill: 'VLA 数据闭环',
+    unit: '权重',
+    previous_weight: 0.41,
+    current_weight: 0.88,
+    delta: 0.47,
+    points: [
+      { period: '2026-04', weight: 0.41, evidence_count: 7, note: '零星试探性描述' },
+      { period: '2026-06', weight: 0.66, evidence_count: 12, note: '开始形成独立职责' },
+      { period: '2026-07', weight: 0.88, evidence_count: 18, note: '稳定为核心能力' },
+    ],
+  },
+  {
+    skill_id: 'skill_sim_clean',
+    skill: '仿真数据清洗',
+    unit: '权重',
+    previous_weight: 0.54,
+    current_weight: 0.83,
+    delta: 0.29,
+    points: [
+      { period: '2026-04', weight: 0.54, evidence_count: 6 },
+      { period: '2026-06', weight: 0.71, evidence_count: 11 },
+      { period: '2026-07', weight: 0.83, evidence_count: 16 },
+    ],
+  },
+]
+
+export const evolutionLineage: EvolutionLineage = {
+  nodes: [
+    { id: 'role_001_root', label: '具身智能数据工程师', type: 'role', period: '2026-04' },
+    { id: 'role_001_v202604', label: 'v2026.04', type: 'version', period: '2026-04' },
+    { id: 'role_001_v202606', label: 'v2026.06', type: 'version', period: '2026-06' },
+    { id: 'role_001_v202607', label: 'v2026.07', type: 'version', period: '2026-07' },
+  ],
+  edges: [
+    { id: 'lineage_001', source: 'role_001_root', target: 'role_001_v202604', type: 'EVOLVED_FROM', confidence: 0.91 },
+    { id: 'lineage_002', source: 'role_001_v202604', target: 'role_001_v202606', type: 'EVOLVED_FROM', confidence: 0.93 },
+    { id: 'lineage_003', source: 'role_001_v202606', target: 'role_001_v202607', type: 'EVOLVED_FROM', confidence: 0.95 },
+  ],
+}
+
+export const evolutionSegmentComparisons: EvolutionSegmentComparison[] = [
+  {
+    segment: '机器人',
+    region: '上海',
+    industry: '智能制造',
+    previous_period: '2026-06',
+    current_period: '2026-07',
+    growth_rate: 1.42,
+    company_count: 19,
+    evidence_count: 17,
+    highlight: 'ROS2 与仿真数据清洗权重显著上升。',
+  },
+  {
+    segment: '自动驾驶',
+    region: '深圳',
+    industry: '智能驾驶',
+    previous_period: '2026-06',
+    current_period: '2026-07',
+    growth_rate: 1.18,
+    company_count: 12,
+    evidence_count: 11,
+    highlight: 'RAG 评测经验被迁移到评测与反馈闭环。',
+  },
+]
+
+export const evolutionReports: EvolutionReport[] = [
+  {
+    id: 'evo_report_001',
+    title: '具身智能数据工程师动态演化报告',
+    status: 'ready',
+    generated_at: '2026-07-15 10:20',
+    summary: '岗位从数据整理型职责演化为具身智能数据闭环型职责，ROS2 与 VLA 数据闭环成为核心能力；该字段仅作为列表兼容展示，正式报告正文见 sections。',
+    highlights: ['ROS2 已升为必备', 'VLA 数据闭环稳定为核心', '传统标注职责边缘化', '仿真数据清洗进入核心职责', '候选人匹配规则需要重算'],
+    sections: [
+      {
+        id: 'section_scope',
+        title: '一、分析范围与版本口径',
+        content: '本报告围绕“具身智能数据工程师”在 2026-06 至 2026-07 两个版本之间的能力结构变化展开，采用岗位版本、技能权重、变化事件、证据簇、行业地区切片和人岗匹配影响六类数据共同判断。报告不把单条招聘描述直接视为岗位结论，而是要求同一变化同时满足多来源出现、证据置信度达标、版本差异稳定存在三个条件。',
+        bullets: [
+          '对比版本：v2026.06 → v2026.07。',
+          '主要观察窗口：智能制造与机器人相关岗位样本。',
+          '核心证据来源：企业官网、招聘平台、猎头访谈与专家复核记录。',
+        ],
+      },
+      {
+        id: 'section_capability',
+        title: '二、能力结构变化',
+        content: '岗位能力结构出现明显重心迁移：旧版本更偏数据整理、标注管理和基础模型训练支持；新版本则更强调机器人数据链路、VLA 任务样本闭环、仿真数据质量和模型评测反馈。ROS2 的角色从“加分技能”升级为“数据采集与中间件协同的基础能力”，VLA 数据闭环从零散描述变成独立职责，传统标注管理的权重下降。',
+        bullets: [
+          'ROS2 通信机制权重从 0.52 提升到 0.91，已经影响岗位必备项门槛。',
+          'VLA 数据闭环新增为核心能力，覆盖任务样本采集、清洗、评测和反馈回流。',
+          '传统标注管理从核心职责边缘化，后续更适合作为数据治理背景能力保留。',
+        ],
+      },
+      {
+        id: 'section_evidence',
+        title: '三、证据与可信度判断',
+        content: '证据层面支持强弱并不完全一致。ROS2 与 VLA 数据闭环拥有较强的支持证据，且来自多家企业样本；传统标注管理弱化虽然有趋势，但仍存在部分冲突样本，说明市场上仍有企业把旧职责包装成新岗位名称。因此，系统应将“核心能力升级”和“名称迁移”分开处理，避免把换名岗位误判成真正的新能力演化。',
+        bullets: [
+          '支持证据集中在机器人企业 JD 和公开招聘样本。',
+          '冲突证据主要来自职责仍偏传统标注质检的岗位样本。',
+          '低置信度或专家判断类结论应在审核页保留人工复核入口。',
+        ],
+      },
+      {
+        id: 'section_impact',
+        title: '四、对应聘者的适应要求',
+        content: '行业变化会直接改变候选人的竞争方式。旧版本下，候选人具备 PyTorch、数据清洗、模型评测经验就能获得较高基础分；新版本下，如果缺少 ROS2、VLA 数据闭环或机器人仿真数据经验，必备项覆盖率会下降。应聘者需要从“我会哪些工具”转向“我能在什么业务链路中解决什么问题”，并用项目证据证明自己能把采集、清洗、评测、反馈和迭代串起来。',
+        bullets: [
+          '简历中只写“数据标注管理”不足以支撑新版本核心职责，需要写清真实数据链路和评测结果。',
+          '项目证明要包含场景、数据来源、清洗规则、评测指标、异常样本处理和迭代结果。',
+          '建议把成长路径拆成 ROS2 基础、仿真清洗、VLA 数据闭环三个阶段，并形成可复现作品集。',
+        ],
+      },
+      {
+        id: 'section_review',
+        title: '五、企业管理者的眼光变化',
+        content: '企业管理者需要把这次变化理解为岗位能力模型的升级，而不是 JD 文案的升级。招聘不能只看学历、年限、工具清单和关键词命中，而要看候选人是否做过完整任务链路、是否有证据证明结果、是否能从通用机器学习或数据治理经验迁移到机器人数据闭环场景。团队管理上，也要把“外部招聘稀缺能力”和“内部培养流程能力”分开规划。',
+        bullets: [
+          '岗位画像要版本化维护，不能长期沿用同一套必备技能和面试题。',
+          '面试追问要从“是否会 ROS2/VLA”转为“如何在真实任务中采集、治理、评测并反馈”。',
+          '人才盘点要识别可迁移人才：已有数据治理、模型评测、机器人项目经验的人可以通过训练补齐新职责。',
+          '组织投入要从单点招人转向能力建设：岗位版本、培训计划、绩效指标和项目目标要联动。',
+        ],
+      },
+    ],
+    key_findings: ['岗位核心从数据整理转向机器人数据闭环', '应聘者需要用项目证据证明闭环能力', '企业管理者需要从关键词筛选转向任务链路和迁移能力判断', '匹配和学习路径必须使用新版本权重'],
+    evidence_notes: ['68 条岗位相关证据中，支持性证据占主导。', '至少 3 类来源参与判断，避免单平台招聘文本偏差。', '冲突证据保留在审核流中，用于人工确认岗位是否只是更名。'],
+    action_items: ['为应聘者输出项目证据清单和补强路径。', '为企业管理者更新岗位画像、面试题库和人才盘点标准。', '对候选人匹配结果执行版本重算。', '继续收集传统标注职责弱化的独立样本。'],
+    evidence_count: 68,
+    export_status: 'ready',
+  },
+]
+
+export const evolutionAiAnalysis: EvolutionAiAnalysis = {
+  id: 'evo_ai_001',
+  provider: 'mock',
+  model: 'rule-based-evolution-1.0',
+  status: 'ready',
+  generated_at: '2026-07-30 10:12',
+  scope_summary: 'v2026.06 到 v2026.07，智能制造 / 上海，重点观察 ROS2 通信机制、VLA 数据闭环和传统标注管理弱化。',
+  confidence: 0.88,
+  evidence_count: 68,
+  executive_opinion: 'AI 综合判断本轮演化不是单纯岗位名称变化，而是行业正在把“通用数据处理能力”升级为“机器人数据闭环能力”。对应聘者来说，竞争重点从会不会某个工具，转为能否拿出真实或可复现项目证明自己理解采集、清洗、评测、反馈和迭代。对企业管理者来说，判断人才的眼光要从关键词、年限和静态 JD，转向任务链路、证据强度、迁移潜力和组织培养成本。',
+  insights: [
+    {
+      id: 'ai_insight_001',
+      title: '应聘者的核心门槛正在前移',
+      content: 'ROS2 从加分项升级为必备项，说明岗位不再只要求数据清洗能力，而是要求候选人理解机器人中间件、消息链路和真实采集流程。简历和面试中必须提供项目证据，而不是只写“熟悉 ROS2”。',
+      severity: 'critical',
+      evidence_ids: ['ev_001'],
+    },
+    {
+      id: 'ai_insight_002',
+      title: '应聘者要证明自己能做闭环',
+      content: 'VLA 数据闭环的新增意味着岗位需要覆盖任务样本、评测集、反馈回流和再训练数据准备。候选人需要展示从数据问题到模型改进的完整过程，而不是只展示训练脚本。',
+      severity: 'warning',
+      evidence_ids: ['ev_001', 'ev_002'],
+    },
+    {
+      id: 'ai_insight_003',
+      title: '企业管理者要防止换名误判',
+      content: '冲突证据显示部分企业仍把传统标注质检包装为新岗位名称。管理者不能只因为 JD 出现新词就提高薪资或改变编制，需要判断职责是否真的进入机器人数据闭环和模型评测链路。',
+      severity: 'warning',
+      evidence_ids: ['ev_003'],
+    },
+  ],
+  risks: [
+    '应聘者如果只补技能词、不补项目证据，短期可能通过简历筛选但难以通过技术面试。',
+    '企业如果只按新词招聘，可能把传统标注岗位误判为高阶具身智能数据岗位。',
+    '管理者如果不更新培养体系，会导致招聘要求升级但内部人才无法跟上岗位版本。',
+  ],
+  recommendations: [
+    {
+      id: 'ai_rec_001',
+      title: '应聘者补齐项目证据',
+      owner: 'candidate',
+      priority: 'P0',
+      action: '围绕 ROS2 数据采集、仿真数据清洗和 VLA 评测集构建三个方向，各准备一个可复现项目或完整案例。',
+    },
+    {
+      id: 'ai_rec_002',
+      title: '企业管理者更新人才判断标准',
+      owner: 'hr',
+      priority: 'P0',
+      action: '把面试题从工具清单改成场景追问，重点核验候选人是否做过数据闭环、质量评估、失败样本处理和跨团队协作。',
+    },
+    {
+      id: 'ai_rec_003',
+      title: '组织联动岗位版本、培训和绩效',
+      owner: 'hr',
+      priority: 'P1',
+      action: '将岗位版本变化同步到招聘画像、内部训练营、晋升标准和项目目标中，避免只改 JD 不改组织能力。',
+    },
+  ],
+  review_required: true,
+  disclaimer: '由星火大模型兼容接口生成的 AI 辅助意见；所有岗位版本发布仍以证据审计和专家审核为准。',
+}
+
+export const versionComparisonResult: VersionComparisonResult = {
+  comparison_id: 'cmp_001',
+  role_id: 'role_001',
+  previous_version: 'v2026.06',
+  current_version: 'v2026.07',
+  previous_score: 63.7,
+  current_score: 68.4,
+  delta: 4.7,
+  impacted_skills: ['ROS2 通信机制', 'VLA 数据闭环', '仿真数据清洗'],
+  critical_changes: ['ROS2 从可选升级为必备', 'VLA 数据闭环从新兴能力转为核心能力'],
+  suggestions: ['补齐 ROS2 项目证据', '在简历中显式标注 VLA 数据闭环项目', '结合仿真清洗案例强化演化证据'],
+  evidence_count: 29,
+  sample_assessment: {
+    sufficient: true,
+    level: 'high',
+    message: '当前窗口样本覆盖达到趋势判断门槛，可结合变化事件查看技能迁移。',
+    current_to_previous_ratio: 1.25,
+  },
+  previous_sample: { jd_count: 24, effective_jd_count: 18.6, company_count: 8, source_count: 4, period: '2026-04-01~2026-06-30' },
+  current_sample: { jd_count: 30, effective_jd_count: 23.1, company_count: 10, source_count: 5, period: '2026-07-01~2026-09-30' },
+  change_counts: { add: 1, enhance: 2, decrease: 0, remove: 0 },
+  summary: '当前窗口样本充分，新增 1 项能力、增强 2 项能力。',
+}
+
+export const tasks: TaskItem[] = [
+  { id: 'task_001', name: 'JD 清洗与去重', status: 'running', progress: 72, created_at: '2026-07-14 20:30' },
+  { id: 'task_002', name: '新岗位聚类', status: 'success', progress: 100, created_at: '2026-07-14 18:10' },
+  { id: 'task_003', name: '证据审计抽样', status: 'pending', progress: 0, created_at: '2026-07-14 21:02' },
+]

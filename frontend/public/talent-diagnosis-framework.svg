@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="900" viewBox="0 0 1400 900">
+ <defs><style>
+ .t{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#173b8f}.h{font-weight:700;font-size:25px}.b{font-weight:700;font-size:20px}.s{font-size:16px;fill:#243b64}.n{font-weight:700;font-size:20px;fill:#fff}.box{fill:#fff;stroke:#2f73e8;stroke-width:2}.mini{fill:#f7fbff;stroke:#65a0f2;stroke-width:1.5}.arrow{stroke:#2d6edb;stroke-width:2.5;fill:none;marker-end:url(#m)}
+ </style><marker id="m" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6z" fill="#2d6edb"/></marker></defs>
+ <rect width="1400" height="900" fill="#fff"/><rect x="16" y="16" width="1368" height="868" rx="18" fill="#fbfdff" stroke="#2f73e8" stroke-width="3"/>
+ <text x="700" y="58" text-anchor="middle" class="t h" font-size="32">简历分析 · 人岗匹配 · 职业成长整体框架</text>
+
+ <!-- support layer -->
+ <rect x="55" y="92" width="1290" height="145" rx="12" class="box"/><text x="75" y="124" class="t h">① 数据与知识底座</text>
+ <rect x="78" y="143" width="245" height="70" rx="8" class="mini"/><text x="200" y="171" text-anchor="middle" class="t b">简历原文与项目证据</text><text x="200" y="195" text-anchor="middle" class="s">PDF / DOCX · 行号定位</text>
+ <rect x="350" y="143" width="245" height="70" rx="8" class="mini"/><text x="472" y="171" text-anchor="middle" class="t b">岗位版本与技能词典</text><text x="472" y="195" text-anchor="middle" class="s">必备 / 加分 · 权重</text>
+ <rect x="622" y="143" width="245" height="70" rx="8" class="mini"/><text x="744" y="171" text-anchor="middle" class="t b">时序知识图谱</text><text x="744" y="195" text-anchor="middle" class="s">岗位 · 技能 · 证据 · 演化</text>
+ <rect x="894" y="143" width="245" height="70" rx="8" class="mini"/><text x="1016" y="171" text-anchor="middle" class="t b">规则与评分引擎</text><text x="1016" y="195" text-anchor="middle" class="s">置信度 · 七维评分 · ROI</text>
+ <rect x="1166" y="143" width="150" height="70" rx="8" class="mini"/><text x="1241" y="171" text-anchor="middle" class="t b">API / Mock</text><text x="1241" y="195" text-anchor="middle" class="s">Axios + Pinia</text>
+
+ <!-- three modules -->
+ <rect x="55" y="286" width="395" height="380" rx="12" class="box"/><circle cx="91" cy="322" r="23" fill="#1247b8"/><text x="91" y="330" text-anchor="middle" class="n">②</text><text x="128" y="331" class="t h">简历解析工作台</text>
+ <rect x="82" y="355" width="340" height="55" rx="8" class="mini"/><text x="252" y="379" text-anchor="middle" class="t b">上传与安全校验</text><text x="252" y="399" text-anchor="middle" class="s">类型 / 大小 / 进度 / 取消</text>
+ <path d="M252 410v25" class="arrow"/>
+ <rect x="82" y="441" width="340" height="70" rx="8" class="mini"/><text x="252" y="467" text-anchor="middle" class="t b">文本与结构化解析</text><text x="252" y="490" text-anchor="middle" class="s">字段 · 教育 · 项目 · 工作经历</text>
+ <path d="M252 511v25" class="arrow"/>
+ <rect x="82" y="542" width="340" height="85" rx="8" class="mini"/><text x="252" y="568" text-anchor="middle" class="t b">技能标准化与证据审核</text><text x="252" y="592" text-anchor="middle" class="s">了解 / 熟悉 / 精通</text><text x="252" y="613" text-anchor="middle" class="s">确认 · 证据不足 · 排除误提</text>
+
+ <rect x="502" y="286" width="395" height="380" rx="12" class="box"/><circle cx="538" cy="322" r="23" fill="#4422c7"/><text x="538" y="330" text-anchor="middle" class="n">③</text><text x="575" y="331" class="t h">人岗匹配诊断</text>
+ <rect x="529" y="355" width="340" height="55" rx="8" class="mini"/><text x="699" y="379" text-anchor="middle" class="t b">岗位推荐与自主选岗</text><text x="699" y="399" text-anchor="middle" class="s">前 6 名 · 岗位版本 · 目标级别</text>
+ <path d="M699 410v25" class="arrow"/>
+ <rect x="529" y="441" width="340" height="70" rx="8" class="mini"/><text x="699" y="467" text-anchor="middle" class="t b">七维综合评分</text><text x="699" y="490" text-anchor="middle" class="s">必备技能 · 项目证据 · 新鲜度</text>
+ <path d="M699 511v25" class="arrow"/>
+ <rect x="529" y="542" width="340" height="85" rx="8" class="mini"/><text x="699" y="568" text-anchor="middle" class="t b">差距矩阵与解释</text><text x="699" y="592" text-anchor="middle" class="s">满足 / 部分满足 / 缺失 / 证据不足</text><text x="699" y="613" text-anchor="middle" class="s">硬性门槛 · 风险 · 改进建议</text>
+
+ <rect x="949" y="286" width="395" height="380" rx="12" class="box"/><circle cx="985" cy="322" r="23" fill="#0788b3"/><text x="985" y="330" text-anchor="middle" class="n">④</text><text x="1022" y="331" class="t h">职业成长模拟器</text>
+ <rect x="976" y="355" width="340" height="55" rx="8" class="mini"/><text x="1146" y="379" text-anchor="middle" class="t b">输入约束</text><text x="1146" y="399" text-anchor="middle" class="s">4 / 8 / 12 周 · 每周时间 · 难度</text>
+ <path d="M1146 410v25" class="arrow"/>
+ <rect x="976" y="441" width="340" height="70" rx="8" class="mini"/><text x="1146" y="467" text-anchor="middle" class="t b">学习路径 DAG</text><text x="1146" y="490" text-anchor="middle" class="s">技能 · 阶段 · 前置 · 项目成果</text>
+ <path d="M1146 511v25" class="arrow"/>
+ <rect x="976" y="542" width="340" height="85" rx="8" class="mini"/><text x="1146" y="568" text-anchor="middle" class="t b">预测、ROI 与迁移</text><text x="1146" y="592" text-anchor="middle" class="s">匹配度预测 · A/B 技能反事实</text><text x="1146" y="613" text-anchor="middle" class="s">相邻岗位 · 最短转型路径</text>
+
+ <!-- cross arrows -->
+ <path d="M450 478h45" class="arrow"/><path d="M897 478h45" class="arrow"/>
+ <path d="M1146 666v58H252v-58" class="arrow"/>
+ <rect x="235" y="735" width="930" height="100" rx="12" fill="#fff" stroke="#2945aa" stroke-width="2"/><text x="700" y="775" text-anchor="middle" class="t h" font-size="28">证据可信 → 匹配可解释 → 学习可执行 → 结果可验证</text><text x="700" y="807" text-anchor="middle" class="s" font-size="18">用户确认画像后进入匹配；匹配短板自动驱动成长路径，学习成果反哺人才画像</text>
+</svg>

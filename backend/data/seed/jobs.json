@@ -1,0 +1,1622 @@
+[
+  {
+    "id": "role_001",
+    "name": "具身智能数据工程师",
+    "industry": "智能制造",
+    "description": "面向智能制造场景的具身智能数据工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_001_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_046",
+            "name": "Pandas",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_076",
+            "name": "ROS2 通信机制",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_088",
+            "name": "机器人数据采集",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_089",
+            "name": "仿真数据清洗",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_166",
+            "name": "VLA 数据闭环",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_001_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_046",
+            "name": "Pandas",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_076",
+            "name": "ROS2 通信机制",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_088",
+            "name": "机器人数据采集",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_089",
+            "name": "仿真数据清洗",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_166",
+            "name": "VLA 数据闭环",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_170",
+            "name": "轨迹数据治理",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_090",
+            "name": "机器人任务评测",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_002",
+    "name": "AI Agent 编排工程师",
+    "industry": "人工智能",
+    "description": "面向人工智能场景的AI Agent 编排工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_002_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_032",
+            "name": "Prompt 工程",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_033",
+            "name": "RAG",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_040",
+            "name": "Agent 编排",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_041",
+            "name": "Tool Calling",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_042",
+            "name": "LangGraph",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_002_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_032",
+            "name": "Prompt 工程",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_033",
+            "name": "RAG",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_040",
+            "name": "Agent 编排",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_041",
+            "name": "Tool Calling",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_042",
+            "name": "LangGraph",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_067",
+            "name": "REST API",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_044",
+            "name": "大模型安全护栏",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_003",
+    "name": "模型评测运营工程师",
+    "industry": "人工智能",
+    "description": "面向人工智能场景的模型评测运营工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_003_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_043",
+            "name": "大模型评测",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_142",
+            "name": "评测集设计",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_143",
+            "name": "数据标注规范",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_147",
+            "name": "Prompt 测试",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_149",
+            "name": "指标体系",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_003_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_043",
+            "name": "大模型评测",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_142",
+            "name": "评测集设计",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_143",
+            "name": "数据标注规范",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_147",
+            "name": "Prompt 测试",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_149",
+            "name": "指标体系",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_150",
+            "name": "错误案例分析",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_146",
+            "name": "评测可观测性",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_004",
+    "name": "大模型应用工程师",
+    "industry": "人工智能",
+    "description": "面向人工智能场景的大模型应用工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_004_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_031",
+            "name": "Transformer",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_033",
+            "name": "RAG",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_034",
+            "name": "向量数据库",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_036",
+            "name": "检索重排序",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_037",
+            "name": "大模型微调",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_004_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_031",
+            "name": "Transformer",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_033",
+            "name": "RAG",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_034",
+            "name": "向量数据库",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_036",
+            "name": "检索重排序",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_037",
+            "name": "大模型微调",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_061",
+            "name": "Docker",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_024",
+            "name": "模型部署",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_005",
+    "name": "机器人算法工程师",
+    "industry": "智能制造",
+    "description": "面向智能制造场景的机器人算法工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_005_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_002",
+            "name": "C++",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_076",
+            "name": "ROS2 通信机制",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_079",
+            "name": "运动规划",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_080",
+            "name": "SLAM",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_081",
+            "name": "传感器融合",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_005_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_002",
+            "name": "C++",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_076",
+            "name": "ROS2 通信机制",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_079",
+            "name": "运动规划",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_080",
+            "name": "SLAM",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_081",
+            "name": "传感器融合",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_082",
+            "name": "机器人控制",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_078",
+            "name": "Gazebo 仿真",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_006",
+    "name": "实时数据平台工程师",
+    "industry": "数字经济",
+    "description": "面向数字经济场景的实时数据平台工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_006_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_003",
+            "name": "Java",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_007",
+            "name": "SQL",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_048",
+            "name": "Apache Flink",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_049",
+            "name": "Kafka",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_058",
+            "name": "实时数据管道",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_055",
+            "name": "数据质量评估",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_006_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_003",
+            "name": "Java",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_007",
+            "name": "SQL",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_048",
+            "name": "Apache Flink",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_049",
+            "name": "Kafka",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_058",
+            "name": "实时数据管道",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_055",
+            "name": "数据质量评估",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_062",
+            "name": "Kubernetes",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_064",
+            "name": "可观测性",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_007",
+    "name": "多模态算法工程师",
+    "industry": "人工智能",
+    "description": "面向人工智能场景的多模态算法工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_007_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_016",
+            "name": "PyTorch",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_098",
+            "name": "视觉语言模型",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_045",
+            "name": "多模态大模型",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_022",
+            "name": "模型训练管线",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_103",
+            "name": "图像数据标注",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_007_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_016",
+            "name": "PyTorch",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_098",
+            "name": "视觉语言模型",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_045",
+            "name": "多模态大模型",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_022",
+            "name": "模型训练管线",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_103",
+            "name": "图像数据标注",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_104",
+            "name": "视觉模型评测",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_024",
+            "name": "模型部署",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_008",
+    "name": "AI 安全评测工程师",
+    "industry": "网络安全",
+    "description": "面向网络安全场景的AI 安全评测工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_008_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_044",
+            "name": "大模型安全护栏",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_148",
+            "name": "模型红队",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_109",
+            "name": "威胁建模",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_120",
+            "name": "数据脱敏",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_142",
+            "name": "评测集设计",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_008_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_044",
+            "name": "大模型安全护栏",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_148",
+            "name": "模型红队",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_109",
+            "name": "威胁建模",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_120",
+            "name": "数据脱敏",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_142",
+            "name": "评测集设计",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_150",
+            "name": "错误案例分析",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_135",
+            "name": "AI 伦理",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_009",
+    "name": "云原生平台工程师",
+    "industry": "云计算",
+    "description": "面向云计算场景的云原生平台工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_009_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_005",
+            "name": "Go",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_008",
+            "name": "Linux Shell",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_061",
+            "name": "Docker",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_062",
+            "name": "Kubernetes",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_063",
+            "name": "CI/CD",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_070",
+            "name": "基础设施即代码",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_009_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_005",
+            "name": "Go",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_008",
+            "name": "Linux Shell",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_061",
+            "name": "Docker",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_062",
+            "name": "Kubernetes",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_063",
+            "name": "CI/CD",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_070",
+            "name": "基础设施即代码",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_071",
+            "name": "Service Mesh",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_074",
+            "name": "高可用设计",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_010",
+    "name": "机器学习平台工程师",
+    "industry": "人工智能",
+    "description": "面向人工智能场景的机器学习平台工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_010_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_016",
+            "name": "PyTorch",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_059",
+            "name": "特征平台",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_022",
+            "name": "模型训练管线",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_024",
+            "name": "模型部署",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_062",
+            "name": "Kubernetes",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_010_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_016",
+            "name": "PyTorch",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_059",
+            "name": "特征平台",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_022",
+            "name": "模型训练管线",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_024",
+            "name": "模型部署",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_062",
+            "name": "Kubernetes",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_064",
+            "name": "可观测性",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_145",
+            "name": "模型漂移监控",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_011",
+    "name": "数据治理工程师",
+    "industry": "数字经济",
+    "description": "面向数字经济场景的数据治理工程师，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_011_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_007",
+            "name": "SQL",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_052",
+            "name": "ETL",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_053",
+            "name": "数据仓库",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_055",
+            "name": "数据质量评估",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_056",
+            "name": "数据治理",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_011_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_007",
+            "name": "SQL",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_001",
+            "name": "Python",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_052",
+            "name": "ETL",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_053",
+            "name": "数据仓库",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_055",
+            "name": "数据质量评估",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_056",
+            "name": "数据治理",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_060",
+            "name": "元数据管理",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_120",
+            "name": "数据脱敏",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "role_012",
+    "name": "智能产品经理",
+    "industry": "人工智能",
+    "description": "面向人工智能场景的智能产品经理，强调可验证项目证据与持续学习能力。",
+    "source_type": "demo_curated",
+    "versions": [
+      {
+        "id": "role_012_v1",
+        "version": "2025.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_121",
+            "name": "需求分析",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.84,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_123",
+            "name": "产品指标设计",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.78,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_125",
+            "name": "用户研究",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.72,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_032",
+            "name": "Prompt 工程",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.66,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_043",
+            "name": "大模型评测",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.6,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_128",
+            "name": "产品路线图",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.54,
+            "hard_gate": false
+          }
+        ]
+      },
+      {
+        "id": "role_012_v2",
+        "version": "2026.1",
+        "target_level": "mid",
+        "requirements": [
+          {
+            "skill_id": "skill_121",
+            "name": "需求分析",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.92,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_123",
+            "name": "产品指标设计",
+            "requirement": "required",
+            "level_required": "advanced",
+            "importance": 0.86,
+            "hard_gate": true
+          },
+          {
+            "skill_id": "skill_125",
+            "name": "用户研究",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.8,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_032",
+            "name": "Prompt 工程",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.74,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_043",
+            "name": "大模型评测",
+            "requirement": "required",
+            "level_required": "intermediate",
+            "importance": 0.68,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_128",
+            "name": "产品路线图",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.62,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_129",
+            "name": "风险管理",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.56,
+            "hard_gate": false
+          },
+          {
+            "skill_id": "skill_135",
+            "name": "AI 伦理",
+            "requirement": "optional",
+            "level_required": "intermediate",
+            "importance": 0.5,
+            "hard_gate": false
+          }
+        ]
+      }
+    ]
+  }
+]

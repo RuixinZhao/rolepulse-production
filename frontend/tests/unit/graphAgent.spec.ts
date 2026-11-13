@@ -1,0 +1,77 @@
+import { flushPromises, mount } from '@vue/test-utils'
+import ElementPlus from 'element-plus'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import GraphAgentView from '@/views/graph-agent/GraphAgentView.vue'
+import { knowledgeGraphData } from '@/mocks/knowledgeGraph'
+
+const api = vi.hoisted(() => ({
+  listKnowledgeGraphs: vi.fn(), getKnowledgeGraph: vi.fn(), searchKnowledgeGraph: vi.fn(),
+  createKnowledgeGraphItem: vi.fn(), createKnowledgeGraphSyncTask: vi.fn(),
+  deleteKnowledgeGraphNode: vi.fn(), getKnowledgeGraphSyncTask: vi.fn(), updateKnowledgeGraphNode: vi.fn(),
+  planGraphAgent: vi.fn(), executeGraphAgent: vi.fn(),
+}))
+vi.mock('@/api/graph', () => api)
+vi.mock('@/stores/app', () => ({ useAppStore: () => ({ activeRole: 'admin' }) }))
+
+describe('graph agent workspace', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    api.listKnowledgeGraphs.mockResolvedValue({ items: [{ graph_id: knowledgeGraphData.graph_id, role_name: knowledgeGraphData.role.name, status: 'draft', content_version: 1 }] })
+    api.getKnowledgeGraph.mockResolvedValue(knowledgeGraphData)
+  })
+
+  it('searches through the graph service and opens the associated graph', async () => {
+    api.searchKnowledgeGraph.mockResolvedValue({ matches: [{ node_id: 'projection', label: '测试技能', kind: 'skill', graph_ids: [knowledgeGraphData.graph_id], source_ids: [knowledgeGraphData.skills[0].id], meta: '技能' }] })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-search-input"]').setValue('测试')
+    await wrapper.get('[data-testid="agent-search"]').trigger('click')
+    await flushPromises()
+    expect(api.searchKnowledgeGraph).toHaveBeenCalledWith('测试')
+    await wrapper.get('.matches button').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="agent-result"]').text()).toContain(knowledgeGraphData.graph_id)
+    expect(wrapper.text()).toContain('关联证据')
+    wrapper.unmount()
+  })
+
+  it('shows service errors rather than claiming the construction succeeded', async () => {
+    api.createKnowledgeGraphSyncTask.mockRejectedValue(new Error('尚未配置模型凭据'))
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-sync"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="agent-error"]').text()).toContain('尚未配置模型凭据')
+    expect(wrapper.find('[data-testid="agent-result"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('previews a natural-language plan and executes only after confirmation', async () => {
+    api.planGraphAgent.mockResolvedValue({ description: '为后端工程师新增技能', details: ['生成草稿'], source: '规则识别', token: 'signed-plan' })
+    api.executeGraphAgent.mockResolvedValue({ graph_id: 'backend_engineer_v2', previous_graph_id: 'backend_engineer_v1', status: 'draft', warnings: [] })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-prompt"]').setValue('给后端工程师增加 Python 技能')
+    await wrapper.get('[data-testid="agent-plan"]').trigger('click')
+    await flushPromises()
+    expect(api.executeGraphAgent).not.toHaveBeenCalled()
+    expect(wrapper.get('[data-testid="agent-plan-preview"]').text()).toContain('为后端工程师新增技能')
+    await wrapper.get('[data-testid="agent-execute"]').trigger('click')
+    await flushPromises()
+    expect(api.executeGraphAgent).toHaveBeenCalledWith('signed-plan')
+    expect(wrapper.get('[data-testid="agent-result"]').text()).toContain('backend_engineer_v2')
+    wrapper.unmount()
+  })
+
+  it('shows read-only query results without an execute button', async () => {
+    api.planGraphAgent.mockResolvedValue({ kind: 'query', description: '岗位技能', details: ['Python · 必备'], source: '规则识别', token: null })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-prompt"]').setValue('查询后端工程师有哪些技能')
+    await wrapper.get('[data-testid="agent-plan"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('[data-testid="agent-plan-preview"]').text()).toContain('Python · 必备')
+    expect(wrapper.find('[data-testid="agent-execute"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})

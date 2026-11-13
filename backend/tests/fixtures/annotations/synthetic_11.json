@@ -1,0 +1,17 @@
+{
+  "fixture": "synthetic_11.docx",
+  "basic_info": {
+    "name": "合成候选人11",
+    "title": "数据治理工程师"
+  },
+  "skills": [
+    "SQL",
+    "ETL",
+    "数据质量评估",
+    "元数据管理"
+  ],
+  "projects": [
+    "负责使用 SQL / ETL / 数据质量评估 / 元数据管理 完成系统开发与测试。"
+  ],
+  "privacy": "synthetic"
+}

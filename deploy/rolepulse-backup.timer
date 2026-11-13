@@ -1,0 +1,10 @@
+[Unit]
+Description=RolePulse daily backup
+
+[Timer]
+OnCalendar=*-*-* 04:15:00 Asia/Shanghai
+Persistent=true
+RandomizedDelaySec=60
+
+[Install]
+WantedBy=timers.target

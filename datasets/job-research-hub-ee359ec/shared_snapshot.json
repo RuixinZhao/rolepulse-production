@@ -1,0 +1,30 @@
+{
+  "source_base_commit": "353ee88",
+  "dataset_commit": "ee359ec",
+  "schema_head": "20261111_02",
+  "base_jds": 839,
+  "added_jds": 59162,
+  "counts": {
+    "jd_total": 60001,
+    "valid_latest_jds": 59622,
+    "roles": 313,
+    "assignments": 6358,
+    "jobresearchhub_jds": 59162,
+    "schema_head": "20261111_02"
+  },
+  "archive_files": 1261,
+  "files": {
+    "quickstart/data/postgres-jobgraph-kg.dump": {
+      "bytes": 221148772,
+      "sha256": "3c2531c8edb595fdcb5788c7d582d2aa0423e5840531df5b298eb9c632f39ac5"
+    },
+    "Storage/snapshot/database.dump": {
+      "bytes": 221148772,
+      "sha256": "3c2531c8edb595fdcb5788c7d582d2aa0423e5840531df5b298eb9c632f39ac5"
+    },
+    "Storage/snapshot/Data.zip": {
+      "bytes": 467620069,
+      "sha256": "44f147fd72bdba59bcddec23d20ff664fb3503a28410f391d7467be7231c942f"
+    }
+  }
+}

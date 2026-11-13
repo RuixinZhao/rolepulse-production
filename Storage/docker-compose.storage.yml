@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: jobgraph-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-jobgraph_kg}
+      POSTGRES_USER: ${POSTGRES_USER:-jobgraph}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jobgraph_dev_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - jobgraph_postgres_data:/var/lib/postgresql/data
+      - ../Data:/app/Data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-jobgraph} -d ${POSTGRES_DB:-jobgraph_kg}"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+
+volumes:
+  jobgraph_postgres_data:

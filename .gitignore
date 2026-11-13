@@ -1,0 +1,155 @@
+# ===========================
+# Python
+# ===========================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+coverage.json
+*.cover
+
+# ===========================
+# 虚拟环境
+# ===========================
+.venv/
+venv/
+env/
+ENV/
+
+# ===========================
+# 环境变量（包含密钥，绝对不能提交）
+# ===========================
+.env
+!.env.example
+
+# ===========================
+# 数据目录（本地缓存、向量库、SQLite）
+# ===========================
+data/chroma/
+data/uploads/
+data/demo_result.json
+data/*.db
+data/*.sqlite
+data/raw/
+data/cache/
+Data/
+!backend/data/
+!backend/data/seed/
+!backend/data/seed/learning_blueprint_catalog.json
+logs/
+backend/data/*.db
+backend/data/*.sqlite
+backend/storage/resumes/
+backend/storage/*.db
+backend/storage/*.db-shm
+backend/storage/*.db-wal
+backend/server.*.log
+frontend/dev-server.*.log
+Storage/snapshot/
+Storage/backups/
+backups/
+backend/data/knowledge-graphs/.sync/
+Storage/historical-jd-import/
+Storage/role-classification/
+backend/tests/.runtime/
+
+# 本地测试与演示文稿产物
+/Test/
+/output/
+
+
+# ===========================
+# Neo4j 本地数据
+# ===========================
+neo4j_data/
+neo4j_logs/
+neo4j_import/
+
+# ===========================
+# macOS
+# ===========================
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+
+# ===========================
+# IDE / 编辑器
+# ===========================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ===========================
+# Jupyter
+# ===========================
+.ipynb_checkpoints/
+*.ipynb
+
+# ===========================
+# 打包与分发
+# ===========================
+*.tar.gz
+*.zip
+quickstart/data/
+docker-packages/*.zip
+Data/**/*.json
+Data/**/*.jsonl
+!quickstart/data/
+!quickstart/data/postgres-jobgraph-kg.dump
+!docker-packages/
+
+# ===========================
+# 文档临时文件
+# ===========================
+~$*
+
+# ===========================
+# Node (前端依赖，如未来引入)
+# ===========================
+node_modules/
+.npm/
+.pnpm-store/
+frontend/test-results/
+frontend/coverage/
+frontend/tsconfig*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+frontend/playwright.config.js
+frontend/playwright.config.d.ts
+
+# 本地运行缓存与临时生成物
+backend/.runtime/
+backend/runtime/
+backend/data/*.db-shm
+backend/data/*.db-wal
+*.bak
+/tmp/
+/tmp_ppt/
+/tmp_ref/
+
+# Production: runtime files are backed up separately, never in Git
+.env.*
+!.env.example
+!frontend/.env.test
+backend/data/knowledge-graphs/
+backend/data/emerging-role-radar/
+*.dump
+*.pem
+*.key
+credentials*
+
+**/._*

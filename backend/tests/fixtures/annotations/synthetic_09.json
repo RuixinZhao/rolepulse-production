@@ -1,0 +1,17 @@
+{
+  "fixture": "synthetic_09.docx",
+  "basic_info": {
+    "name": "合成候选人09",
+    "title": "模型评测工程师"
+  },
+  "skills": [
+    "Python",
+    "大模型评测",
+    "Prompt 测试",
+    "指标体系"
+  ],
+  "projects": [
+    "负责使用 Python / 大模型评测 / Prompt 测试 / 指标体系 完成系统开发与测试。"
+  ],
+  "privacy": "synthetic"
+}

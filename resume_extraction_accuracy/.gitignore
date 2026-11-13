@@ -1,0 +1,9 @@
+/resumes/*
+!/resumes/.gitkeep
+/gold/*
+!/gold/.gitkeep
+/results/*
+!/results/.gitkeep
+
+/generation_manifest.json
+/robust/

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8fbff"/><stop offset="1" stop-color="#eef4ff"/></linearGradient>
+    <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#edf5ff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="violet" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4efff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eafaff"/><stop offset="1" stop-color="#fff"/></linearGradient>
+    <style>
+      .title{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-weight:700;fill:#fff}
+      .label{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-weight:700}
+      .main{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-weight:700}
+      .sub{font-family:"Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+    </style>
+  </defs>
+  <rect width="1200" height="800" fill="#fff"/>
+  <rect width="1200" height="126" fill="#050505"/>
+  <text x="600" y="83" text-anchor="middle" class="title" font-size="56">技术要点</text>
+
+  <!-- row 1 -->
+  <path d="M48 153 Q48 143 58 143 H1060 L1087 226 L1060 309 H58 Q48 309 48 299 Z" fill="url(#blue)" stroke="#4387f5" stroke-width="2"/>
+  <circle cx="122" cy="226" r="53" fill="#1247b8"/><text x="122" y="246" text-anchor="middle" font-size="43" fill="#fff" class="label">01</text>
+  <line x1="205" y1="169" x2="205" y2="283" stroke="#3157ad" stroke-width="2"/><text x="250" y="239" class="label" font-size="26" fill="#1247b8">简历解析</text>
+  <line x1="470" y1="169" x2="470" y2="283" stroke="#8aa9dd" stroke-width="2"/><text x="510" y="220" class="main" font-size="38" fill="#123d91">规则抽取 · 技能标准化</text><text x="510" y="263" class="sub" font-size="24" fill="#172b4d">原文证据定位 · 三级熟练度 · 置信度审核</text>
+
+  <!-- row 2 -->
+  <path d="M70 333 Q70 323 80 323 H1085 L1112 406 L1085 489 H80 Q70 489 70 479 Z" fill="url(#violet)" stroke="#6652e8" stroke-width="2"/>
+  <circle cx="144" cy="406" r="53" fill="#4422c7"/><text x="144" y="426" text-anchor="middle" font-size="43" fill="#fff" class="label">02</text>
+  <line x1="227" y1="349" x2="227" y2="463" stroke="#695ad0" stroke-width="2"/><text x="272" y="419" class="label" font-size="26" fill="#4422c7">人岗匹配</text>
+  <line x1="500" y1="349" x2="500" y2="463" stroke="#aaa0e4" stroke-width="2"/><text x="540" y="400" class="main" font-size="38" fill="#4020af">七维评分 · 差距诊断</text><text x="540" y="443" class="sub" font-size="24" fill="#172b4d">前 6 名推荐 · 硬性门槛 · 证据化解释</text>
+
+  <!-- row 3 -->
+  <path d="M48 513 Q48 503 58 503 H1060 L1087 586 L1060 669 H58 Q48 669 48 659 Z" fill="url(#cyan)" stroke="#2a9dc5" stroke-width="2"/>
+  <circle cx="122" cy="586" r="53" fill="#0788b3"/><text x="122" y="606" text-anchor="middle" font-size="43" fill="#fff" class="label">03</text>
+  <line x1="205" y1="529" x2="205" y2="643" stroke="#3e9bbc" stroke-width="2"/><text x="250" y="599" class="label" font-size="26" fill="#0788b3">成长路径</text>
+  <line x1="470" y1="529" x2="470" y2="643" stroke="#8cc4d8" stroke-width="2"/><text x="510" y="580" class="main" font-size="38" fill="#087ba3">DAG 规划 · 反事实模拟</text><text x="510" y="623" class="sub" font-size="24" fill="#172b4d">4/8/12 周预测 · 技能 ROI · 相邻岗位迁移</text>
+
+  <!-- connectors -->
+  <path d="M1087 226 C1160 232 1167 285 1125 326" fill="none" stroke="#2d63dc" stroke-width="2" stroke-dasharray="7 7"/><path d="M1125 326 l-14 -8 l3 16z" fill="#2d63dc"/>
+  <path d="M1112 406 C1180 414 1188 470 1140 506" fill="none" stroke="#2d63dc" stroke-width="2" stroke-dasharray="7 7"/><path d="M1140 506 l-14 -8 l3 16z" fill="#2d63dc"/>
+
+  <rect x="38" y="700" width="1124" height="76" rx="8" fill="#fff" stroke="#2945aa" stroke-width="2"/>
+  <text x="600" y="735" text-anchor="middle" class="main" font-size="34" fill="#123d91">事实可验证  →  匹配可解释  →  成长可执行</text>
+  <text x="600" y="761" text-anchor="middle" class="sub" font-size="20" fill="#172b4d">从简历原文证据到岗位能力差距，再到可量化的学习与迁移方案</text>
+</svg>

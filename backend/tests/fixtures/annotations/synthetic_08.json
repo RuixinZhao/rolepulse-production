@@ -1,0 +1,17 @@
+{
+  "fixture": "synthetic_08.pdf",
+  "basic_info": {
+    "name": "合成候选人08",
+    "title": "具身智能数据工程师"
+  },
+  "skills": [
+    "Python",
+    "ROS2",
+    "Pandas",
+    "VLA"
+  ],
+  "projects": [
+    "负责使用 Python / ROS2 / Pandas / VLA 完成系统开发与测试。"
+  ],
+  "privacy": "synthetic"
+}

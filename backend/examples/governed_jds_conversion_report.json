@@ -1,0 +1,119 @@
+{
+  "report_version": "2.0",
+  "schema_source": "docs/KNOWLEDGE_GRAPH_SCHEMA.md",
+  "dataset_id": "dataset_a996ce2d930a",
+  "source_task_id": "llm_update_b05ae4869692",
+  "input_record_count": 5,
+  "generated_graph_count": 1,
+  "generated_graphs": [
+    {
+      "graph_id": "data_annotator_v1",
+      "accepted_record_ids": [
+        "doc_0e8fc8dc5b08"
+      ],
+      "evidence_record_ids": [
+        "doc_0e8fc8dc5b08"
+      ],
+      "source_urls": {
+        "doc_0e8fc8dc5b08": "https://job.ncss.cn/student/jobs/AH5kMXTvrJVezNo72WkRNF/detail.html"
+      },
+      "role_count": 1,
+      "responsibility_count": 4,
+      "skill_count": 9,
+      "requirement_count": 9,
+      "prerequisite_count": 0,
+      "responsibility_skill_count": 12,
+      "related_role_count": 0,
+      "evidence_count": 8,
+      "source_observations": {
+        "education": [
+          "大专"
+        ],
+        "experience_min_years": [],
+        "experience_max_years": [],
+        "industries": []
+      },
+      "evidence_confidence": {
+        "method": "traceable_public_jd_rule_v1",
+        "value": 0.8,
+        "semantics": "evidence_credibility",
+        "basis": "公开招聘页面具有可回溯 HTTPS URL、明确企业与发布日期，且证据摘录逐字匹配治理记录。",
+        "review_status": "rule_derived_pending_human_review"
+      },
+      "standardization_decisions": [
+        {
+          "field": "role.definition",
+          "decision": "将四条职责归纳为一段岗位定义。",
+          "basis": "岗位定义属于规范化表达，不作为 JD 原文证据。"
+        },
+        {
+          "field": "responsibilities[].name",
+          "decision": "将职责原文压缩为短句名称，description 保留逐句原文。",
+          "basis": "严格区分职责短名与完整说明。"
+        },
+        {
+          "field": "skills/requirements",
+          "decision": "从职责与任职要求中标准化出九项技能，并按显式规则配置等级、类型和权重。",
+          "basis": "所有必需技能均引用至少一条源数据证据；等级和权重为规则推导，待人工复核后才能发布。"
+        },
+        {
+          "field": "responsibility_skills",
+          "decision": "依据职责语义显式配置十二条职责与技能的关联。",
+          "basis": "关系为规则推导且待人工复核；该关系类型在规范中没有 evidence_ids 字段，不向源结构增加字段。"
+        },
+        {
+          "field": "evidences[].confidence",
+          "decision": "按 traceable_public_jd_rule_v1 将证据可信度设为 0.8。",
+          "basis": "评分依据是公开页面可回溯性、企业和发布日期完整性以及摘录逐字匹配；不再复用 quality_score，规则结果待人工复核。"
+        },
+        {
+          "field": "prerequisites/related_roles/emerging_metrics",
+          "decision": "保持空数组或 null。",
+          "basis": "当前单条 JD 没有足够依据，不推断或虚构关系与指标。"
+        }
+      ],
+      "validation": {
+        "valid": true,
+        "error_count": 0,
+        "warning_count": 0,
+        "issues": []
+      }
+    }
+  ],
+  "excluded_record_count": 4,
+  "excluded_records": [
+    {
+      "record_id": "doc_2648f29d9af1",
+      "normalized_title": "大模型审核",
+      "reason": "insufficient_semantic_content",
+      "detail": "职责与要求主要是页面元数据或占位文本，无法形成可审计的完整岗位画像。"
+    },
+    {
+      "record_id": "doc_6124b1c8072e",
+      "normalized_title": "数据标注",
+      "reason": "duplicate_non_primary",
+      "detail": "dup_14457df7f958 primary=doc_0e8fc8dc5b08"
+    },
+    {
+      "record_id": "doc_7ae3fe8f9fcc",
+      "normalized_title": "大气环境研究岗、大数据平台开发岗",
+      "reason": "multi_role_title_requires_split",
+      "detail": "一个记录混合两个岗位，需先拆分并分别治理后才能生成单岗位图谱。"
+    },
+    {
+      "record_id": "doc_d8d8fb980635",
+      "normalized_title": "大数据开发实习生",
+      "reason": "cleaning_status_template_jd"
+    }
+  ],
+  "policies": {
+    "schema_priority": "KNOWLEDGE_GRAPH_SCHEMA.md 是唯一最高优先级格式规范",
+    "graph_status": "draft",
+    "curation_boundary": "岗位定义、职责短名、技能、等级、权重和关系来自显式标准化注册表；规则推导内容保持草稿并等待人工复核",
+    "quality_score_usage": "不参与 Evidence.confidence 或其他图谱字段计算",
+    "duplicate_handling": "只保留治理重复组的 primary_record_id",
+    "compliance_gate": [
+      "public_page_collected"
+    ]
+  }
+}

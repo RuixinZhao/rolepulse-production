@@ -1,0 +1,17 @@
+{
+  "fixture": "synthetic_04.pdf",
+  "basic_info": {
+    "name": "合成候选人04",
+    "title": "云原生平台工程师"
+  },
+  "skills": [
+    "Go",
+    "Docker",
+    "Kubernetes",
+    "CI/CD"
+  ],
+  "projects": [
+    "负责使用 Go / Docker / Kubernetes / CI/CD 完成系统开发与测试。"
+  ],
+  "privacy": "synthetic"
+}

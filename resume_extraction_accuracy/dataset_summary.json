@@ -1,0 +1,37 @@
+{
+  "generated_at": "2026-09-03",
+  "count": 100,
+  "formats": {
+    "searchable_pdf": 45,
+    "scanned_pdf": 10,
+    "docx": 30,
+    "legacy_doc": 15
+  },
+  "roles": {
+    "C++ 后端开发工程师": 9,
+    "Java 后端开发工程师": 9,
+    "Go 后端开发工程师": 9,
+    "Python 后端开发工程师": 9,
+    "算法工程师": 8,
+    "数据开发工程师": 8,
+    "前端开发工程师": 8,
+    "测试开发工程师": 8,
+    "嵌入式软件工程师": 8,
+    "DevOps / SRE 工程师": 8,
+    "Android 开发工程师": 8,
+    "数据分析师": 8
+  },
+  "layouts": {
+    "classic": 25,
+    "gray_red": 25,
+    "sidebar": 25,
+    "table": 25
+  },
+  "difficulties": {
+    "standard": 40,
+    "realistic": 35,
+    "challenging": 25
+  },
+  "gold_fact_count": 4700,
+  "privacy": "privacy-safe; no real resumes or contact details"
+}
