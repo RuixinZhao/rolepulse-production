@@ -1,0 +1,108 @@
+from fastapi.testclient import TestClient
+from app.main import app
+from app.db.session import SessionLocal
+from app.domain.auth.models import AuthUser
+from app.domain.matching_diagnosis.models import TalentReport
+from app.services.auth import ROLE_HR, ROLE_ADMIN
+from tests.conftest import register_test_user
+from tests.test_resume_ownership import setup_function, teardown_function
+from tests.test_talent_modules_flow import _confirmed_profile
+
+
+def register(client, label='candidate'):
+    user = register_test_user(client, label)
+    user['cookies'] = dict(client.cookies)
+    return user
+
+
+def login(client, user):
+    client.cookies.clear()
+    # Restore a still-valid session without reusing the deliberately masked account.
+    client.cookies.update(user['cookies'])
+    assert client.get('/api/v1/auth/me').status_code == 200
+
+
+def make_org_user(client, role):
+    client.cookies.clear()
+    user = register(client, role)
+    with SessionLocal() as session:
+        session.get(AuthUser, user['id']).role = role
+        session.commit()
+    return user
+
+
+def test_private_archive_opt_in_revocation_and_delete():
+    with TestClient(app) as client:
+        owner = register(client, 'owner')
+        uploaded = client.post('/api/v1/resumes', files={'file': ('private.pdf', b'%PDF-Python', 'application/pdf')})
+        rid = uploaded.json()['data']['resume_id']
+        assert not uploaded.json()['data']['talent_pool_visible']
+        assert client.post(f'/api/v1/resumes/{rid}/parse').status_code == 202
+        assert client.get(f'/api/v1/resumes/{rid}/file').content == b'%PDF-Python'
+        assert client.get('/api/v1/resumes').json()['data'][0]['original_file_retained']
+        assert client.get('/api/v1/enterprise/talent-pool').status_code == 403
+        assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': 'false'}).status_code == 422
+        orgs = [make_org_user(client, role) for role in (ROLE_HR, ROLE_ADMIN)]
+        for user in orgs:
+            login(client, user)
+            assert client.get('/api/v1/enterprise/talent-pool').json()['data'] == []
+            for suffix in ('', '/file'):
+                assert client.get(f'/api/v1/enterprise/talent-pool/{rid}{suffix}').status_code == 404
+            for suffix in ('', '/file', '/profile'):
+                assert client.get(f'/api/v1/resumes/{rid}{suffix}').status_code == 404
+            assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': True}).status_code == 404
+            assert client.delete(f'/api/v1/resumes/{rid}').status_code == 404
+        login(client, owner)
+        assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': True}).status_code == 200
+        for user in orgs:
+            login(client, user)
+            assert client.get('/api/v1/enterprise/talent-pool').json()['data'][0]['resume_id'] == rid
+            assert client.get(f'/api/v1/enterprise/talent-pool/{rid}').json()['data']['profile'] is not None
+            assert client.get(f'/api/v1/enterprise/talent-pool/{rid}/file').content == b'%PDF-Python'
+        login(client, owner)
+        assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': False}).status_code == 200
+        login(client, orgs[0])
+        assert client.get(f'/api/v1/enterprise/talent-pool/{rid}/file').status_code == 404
+        login(client, owner)
+        assert client.get(f'/api/v1/resumes/{rid}/file').status_code == 200
+        assert client.delete(f'/api/v1/resumes/{rid}').status_code == 200
+        assert client.get('/api/v1/resumes').json()['data'] == []
+        assert client.get(f'/api/v1/resumes/{rid}/file').status_code == 404
+        client.cookies.clear()
+        assert client.get('/api/v1/enterprise/talent-pool').status_code == 401
+
+
+def test_report_ownership_and_withdrawal_remove_stored_candidate_data():
+    with TestClient(app) as client:
+        owner = register(client)
+        rid, _ = _confirmed_profile(client)
+        hr = make_org_user(client, ROLE_HR)
+        report = client.post('/api/v1/enterprise/reports/talent-analysis', json={'job_id': 'role_001'}).json()['data']
+        report_id = report['report_id']
+        assert report['candidate_count'] == 1
+        make_org_user(client, ROLE_ADMIN)
+        assert client.get(f'/api/v1/enterprise/reports/{report_id}').status_code == 404
+        login(client, owner)
+        client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': False})
+        with SessionLocal() as session:
+            assert session.get(TalentReport, report_id).payload['ranking'] == []
+        login(client, hr)
+        filtered = client.get(f'/api/v1/enterprise/reports/{report_id}').json()['data']
+        assert filtered['ranking'] == [] and filtered['candidate_count'] == 0
+        assert client.get('/api/v1/enterprise/candidates/ranking?job_id=role_001').json()['data'] == []
+
+
+def test_migrated_original_download_and_delete_use_current_archive_root():
+    from app.domain.talent_profile.resume import Resume
+    from pathlib import Path
+    with TestClient(app) as client:
+        register(client)
+        rid = client.post('/api/v1/resumes', files={'file': ('old.pdf', b'%PDF-Migrated', 'application/pdf')}).json()['data']['resume_id']
+        with SessionLocal() as session:
+            resume = session.get(Resume, rid)
+            real_path = Path(resume.stored_path)
+            resume.stored_path = f'/old-machine/resumes/{rid}/original.pdf'
+            session.commit()
+        assert client.get(f'/api/v1/resumes/{rid}/file').content == b'%PDF-Migrated'
+        assert client.delete(f'/api/v1/resumes/{rid}').status_code == 200
+        assert not real_path.exists()

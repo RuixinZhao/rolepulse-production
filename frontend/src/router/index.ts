@@ -15,6 +15,7 @@ export const routePermissions: Record<string, UserRole[]> = {
   dashboard: ['enterprise_admin', 'admin'],
   adminWorkspace: ['admin'],
   enterpriseWorkspace: ['enterprise_admin'],
+  talentPool: ['enterprise_admin', 'admin'],
   roleApplications: ['enterprise_admin'],
   dataWorkspace: ['enterprise_admin', 'admin'],
   ingestion: ['enterprise_admin', 'admin'],
@@ -49,6 +50,7 @@ const router = createRouter({
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('@/views/dashboard/DashboardView.vue'), meta: { title: '系统总览', roles: routePermissions.dashboard } },
         { path: 'admin', name: 'adminWorkspace', component: () => import('@/views/admin/AdminWorkspaceView.vue'), meta: { title: '专家治理台', roles: routePermissions.adminWorkspace } },
+        { path: 'talent-pool', name: 'talentPool', component: () => import('@/views/enterprise/TalentPoolView.vue'), meta: { title: '授权人才库', roles: routePermissions.talentPool } },
         { path: 'enterprise', name: 'enterpriseWorkspace', component: () => import('@/views/enterprise/EnterpriseWorkspaceView.vue'), meta: { title: '企业人才工作台', roles: routePermissions.enterpriseWorkspace } },
         { path: 'role-applications', name: 'roleApplications', component: () => import('@/views/role-applications/RoleApplicationsView.vue'), meta: { title: '新增岗位申请', roles: routePermissions.roleApplications } },
         {

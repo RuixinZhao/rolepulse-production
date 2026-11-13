@@ -29,6 +29,7 @@ class SparkClient:
         self,
         *,
         api_password: str,
+        provider: str = "spark",
         base_url: str,
         model: str,
         timeout_seconds: float = 90,
@@ -38,6 +39,8 @@ class SparkClient:
     ) -> None:
         if not api_password.strip():
             raise SparkConfigurationError("尚未配置 SPARK_API_PASSWORD")
+        self._provider = provider
+        self._label = "DeepSeek" if provider == "deepseek" else "星火"
         self._api_password = api_password.strip()
         self._base_url = base_url.rstrip("/")
         self._model = model
@@ -109,6 +112,13 @@ class SparkClient:
                     "tool_calls_switch": True,
                 }
             )
+        if self._provider == "deepseek":
+            request_payload.pop("top_k", None)
+            request_payload.pop("tool_calls_switch", None)
+            if response_schema is not None:
+                request_payload["tool_choice"] = {
+                    "type": "function", "function": {"name": "emit_role_graph_draft"},
+                }
         headers = {
             "Authorization": f"Bearer {self._api_password}",
             "Content-Type": "application/json",
@@ -127,7 +137,7 @@ class SparkClient:
                     500 <= response.status_code < 600
                 ):
                     raise httpx.HTTPStatusError(
-                        "星火服务暂时不可用",
+                        f"{self._label} 服务暂时不可用",
                         request=response.request,
                         response=response,
                     )
@@ -155,18 +165,18 @@ class SparkClient:
                     break
                 await asyncio.sleep(0.4 * (2**attempt))
             except (KeyError, TypeError, ValueError, json.JSONDecodeError) as error:
-                raise SparkApiError("星火返回内容不是有效 JSON 对象") from error
+                raise SparkApiError(f"{self._label} 返回内容不是有效 JSON 对象") from error
 
         if isinstance(last_error, httpx.HTTPStatusError):
             status_code = last_error.response.status_code
             if status_code in {401, 403}:
                 raise SparkApiError(
-                    "星火 API 鉴权失败，请检查 HTTP APIPassword 和模型权限"
+                    f"{self._label} API 鉴权失败，请检查服务端密钥和模型权限"
                 ) from last_error
             raise SparkApiError(
-                f"星火 API 请求失败（HTTP {status_code}）"
+                f"{self._label} API 请求失败（HTTP {status_code}）"
             ) from last_error
-        raise SparkApiError("连接星火 API 失败或请求超时") from last_error
+        raise SparkApiError(f"连接{self._label} API 失败或请求超时") from last_error
 
     @staticmethod
     def _extract_json_object(payload: Any) -> dict[str, Any]:

@@ -48,7 +48,7 @@ export async function uploadResume(
       created_at: new Date().toISOString(),
       storage_policy: storagePolicy,
       talent_pool_visible: storagePolicy === 'talent_pool',
-      original_file_retained: storagePolicy === 'talent_pool',
+      original_file_retained: true,
     }
   }, async () => {
     const formData = new FormData()
@@ -176,4 +176,11 @@ export async function deleteResume(resumeId: string): Promise<ResumeDeleteResult
     async () => ({ resume_id: resumeId, deleted: true }),
     async () => apiDelete<ResumeDeleteResult>(`/resumes/${resumeId}`),
   )
+}
+
+
+export async function setResumeVisibility(resumeId: string, visible: boolean): Promise<ResumeUploadResult> {
+  return mockOrRequest<ResumeUploadResult>(async () => ({ resume_id: resumeId, filename: '示例简历', created_at: new Date().toISOString(),
+    talent_pool_visible: visible, storage_policy: visible ? 'talent_pool' : 'private', original_file_retained: true }),
+  () => apiPut<ResumeUploadResult>(`/resumes/${encodeURIComponent(resumeId)}/visibility`, { talent_pool_visible: visible }))
 }

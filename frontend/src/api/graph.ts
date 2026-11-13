@@ -582,6 +582,11 @@ export async function rollbackKnowledgeGraph(
   ))
 }
 
+export async function listKnowledgeGraphSyncTasks(): Promise<{ items: KnowledgeGraphSyncTask[] }> {
+  return mockOrRequest(async () => ({ items: mockSyncTask ? [mockSyncTask] : [] }),
+    () => apiGet<{ items: KnowledgeGraphSyncTask[] }>('/graph/knowledge-graphs/sync-tasks'))
+}
+
 export async function createKnowledgeGraphSyncTask(): Promise<KnowledgeGraphSyncTask> {
   return mockOrRequest(async () => {
     await wait(240)

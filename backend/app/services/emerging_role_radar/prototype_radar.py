@@ -683,7 +683,7 @@ class RolePrototypeRadar:
             raise ValueError("有效独立 Evidence 少于 2 条，停止岗位雏形推断")
         client = build_spark_client(self._settings)
         if client is None:
-            raise RuntimeError("尚未配置星火大模型 Spark 凭据，岗位雏形不启用规则猜测")
+            raise RuntimeError("尚未配置大模型凭据，岗位雏形不启用规则猜测")
         prompt_documents = _prompt_documents(documents)
         prompt = {
             "task": (
@@ -812,7 +812,7 @@ class RolePrototypeRadar:
                     "evidences": evidence,
                     "rag_analysis": analysis,
                     "why_prototype": (
-                        "至少两条独立社区原文支持同一工作分工，且星火大模型三维 RAG 对比"
+                        "至少两条独立社区原文支持同一工作分工，且大模型三维 RAG 对比"
                         "判定职责或能力组合存在实质变化；仍需人工审核，不能视为企业招聘岗位。"
                     ),
                 }
@@ -830,7 +830,7 @@ class RolePrototypeRadar:
                 "rejected_count": len(rejected),
                 "rejected": rejected,
                 "prompt_sha256": prompt_hash,
-                "model": self._settings.spark_model,
+                "model": self._settings.generation_model,
                 "extraction_mode": extraction_mode,
                 "policy": (
                     "外部内容只作岗位雏形弱信号；Spark 引用无法逐字通过时，仅允许从"

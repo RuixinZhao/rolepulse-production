@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+import json
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -264,9 +265,22 @@ class Neo4jKnowledgeGraphRepository:
         if root is None:
             raise RuntimeError("Neo4j did not return the knowledge graph root")
         if root["content_hash"] != graph.content_hash:
-            raise KnowledgeGraphConflictError(
-                f"graph_id {graph.graph_id!r} is already bound to different content"
-            )
+            stored_json = Neo4jKnowledgeGraphRepository._get_payload_transaction(transaction, graph.graph_id)
+            old = json.loads(stored_json) if stored_json else {}
+            incoming = json.loads(graph.payload_json)
+            promotable = old.get("version_meta", {}).get("status") == "draft" and incoming["version_meta"]["status"] == "published"
+            if promotable:
+                old["version_meta"]["status"] = "published"
+            if not promotable or old != incoming:
+                raise KnowledgeGraphConflictError(
+                    f"graph_id {graph.graph_id!r} is already bound to different content"
+                )
+            # The root MERGE above holds the write lock. Only a status-only
+            # draft -> published transition is allowed; all content stays immutable.
+            _consume(transaction, """
+                MATCH (graph:JobKnowledgeGraph {graph_id: $graph_id})
+                SET graph += $properties
+                """, graph_id=graph.graph_id, properties=graph.graph_properties)
 
         _consume(
             transaction,

@@ -200,6 +200,14 @@ def list_knowledge_graphs() -> KnowledgeGraphCatalog:
     )
 
 
+@router.get("/knowledge-graphs/sync-tasks")
+def list_knowledge_graph_sync_tasks(
+    current_user: AuthUser = Depends(get_current_user),
+) -> dict[str, list[KnowledgeGraphSyncTask]]:
+    require_graph_sync_role(current_user)
+    return {"items": sync_manager.recent_tasks()}
+
+
 @router.post(
     "/knowledge-graphs/sync-tasks",
     response_model=KnowledgeGraphSyncTask,
@@ -212,20 +220,13 @@ def create_knowledge_graph_sync_task(
     """Start a manual model sync using PostgreSQL or an explicit file source."""
 
     require_graph_sync_role(current_user)
-    has_http_credentials = bool(settings.spark_api_password.strip())
-    has_websocket_credentials = all(
-        value.strip()
-        for value in (
-            settings.spark_app_id,
-            settings.spark_api_key,
-            settings.spark_api_secret,
-        )
-    )
-    if not has_http_credentials and not has_websocket_credentials:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="尚未配置星火 HTTP 或 WebSocket 认证信息",
-        )
+    from app.integrations.spark_factory import build_spark_client
+    from app.integrations.spark import SparkConfigurationError
+    try:
+        if build_spark_client(settings) is None:
+            raise SparkConfigurationError("尚未配置模型认证信息")
+    except SparkConfigurationError as error:
+        raise HTTPException(status_code=503, detail=str(error)) from error
     if sync_manager.source == "file" and not settings.governed_jds_path.is_file():
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

@@ -158,7 +158,7 @@ export interface EmergingRoleAgentAnalysis {
   generated_at: string
   agent: {
     name: string
-    provider: 'iflytek_spark'
+    provider: 'iflytek_spark' | 'deepseek'
     model: string
     mode: 'spark_similarity' | 'deterministic_fallback'
     prompt_sha256: string
@@ -1014,7 +1014,7 @@ export interface EvolutionAiRecommendation {
 
 export interface EvolutionAiAnalysis {
   id: string
-  provider: 'spark' | 'mock'
+  provider: 'spark' | 'deepseek' | 'mock'
   model: string
   status: 'ready' | 'failed'
   generated_at: string
@@ -1389,7 +1389,7 @@ export interface CandidateRanking {
   evidence_strength: number
   critical_gaps: string[]
   transferable_skills: string[]
-  privacy_status: '已脱敏' | '企业内部'
+  privacy_status: '已脱敏' | '企业内部' | '本人已授权人才库'
 }
 
 export interface EnterpriseCapabilityModel {

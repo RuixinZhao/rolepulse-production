@@ -88,38 +88,12 @@ class KnowledgeGraphSyncManager:
         return source
 
     def _default_client(self) -> JsonGeneratingClient:
-        transport = self._settings.spark_transport.strip().lower()
-        if transport not in {"auto", "http", "websocket"}:
-            raise ValueError(
-                "SPARK_TRANSPORT 只能是 auto、http 或 websocket"
-            )
-        if transport in {"auto", "http"} and (
-            self._settings.spark_api_password.strip()
-        ):
-            return SparkClient(
-                api_password=self._settings.spark_api_password,
-                base_url=self._settings.spark_api_base_url,
-                model=self._settings.spark_model,
-                timeout_seconds=self._settings.spark_timeout_seconds,
-                max_tokens=self._settings.spark_max_tokens,
-                max_retries=self._settings.spark_max_retries,
-            )
-        if transport == "http":
-            return SparkClient(
-                api_password=self._settings.spark_api_password,
-                base_url=self._settings.spark_api_base_url,
-                model=self._settings.spark_model,
-            )
-        return SparkWebSocketClient(
-            app_id=self._settings.spark_app_id,
-            api_key=self._settings.spark_api_key,
-            api_secret=self._settings.spark_api_secret,
-            ws_url=self._settings.spark_ws_url,
-            domain=self._settings.spark_ws_domain,
-            timeout_seconds=self._settings.spark_timeout_seconds,
-            max_tokens=self._settings.spark_max_tokens,
-            max_retries=self._settings.spark_max_retries,
-        )
+        from app.integrations.spark_factory import build_spark_client
+        from app.integrations.spark import SparkConfigurationError
+        client = build_spark_client(self._settings)
+        if client is None:
+            raise SparkConfigurationError("尚未配置模型服务端认证信息")
+        return client
 
     def create_task(self) -> KnowledgeGraphSyncTask:
         with self._lock:
@@ -176,6 +150,21 @@ class KnowledgeGraphSyncManager:
                     })
                 return task
             return KnowledgeGraphSyncTask.model_validate(deepcopy(task))
+
+    def recent_tasks(self, limit: int = 20) -> list[KnowledgeGraphSyncTask]:
+        with self._lock:
+            ids = set(self._tasks)
+            root = self._repository.root / ".sync" / "tasks"
+            ids.update(p.stem for p in root.glob("kg_sync_*.json"))
+            tasks = []
+            for task_id in ids:
+                try:
+                    task = self.get_task(task_id)
+                except (ValueError, OSError):
+                    continue
+                if task is not None:
+                    tasks.append(task)
+            return sorted(tasks, key=lambda task: task.created_at, reverse=True)[:limit]
 
     def _update(self, task_id: str, **values: Any) -> None:
         with self._lock:
@@ -263,7 +252,7 @@ class KnowledgeGraphSyncManager:
                 self._update(
                     task_id,
                     current_role=candidate.title,
-                    message=f"星火正在总结岗位：{candidate.title}",
+                    message=f"{self._settings.generation_label}正在总结岗位：{candidate.title}",
                 )
                 try:
                     previous = self._repository.latest_for_source_role(

@@ -542,3 +542,25 @@ test('administrator corrects standardized JD fields and sees the saved data', as
   await page.getByTestId('jd-library-edit-cancel').click()
   await expect(save).toHaveCount(0)
 })
+
+test('personal archive is private and talent pool is restricted to organizations', async ({ page }) => {
+  await loginAs(page, 'candidate')
+  await page.goto('/resumes')
+  await expect(page.getByTestId('resume-archive')).toBeVisible()
+  await expect(page.getByTestId('resume-archive')).toContainText('仅本人可见')
+  await expect(page.getByTestId('archive-new')).toBeVisible()
+  await page.goto('/talent-pool')
+  await expect(page).toHaveURL(/\/resumes/)
+})
+
+test('HR and expert have a consent-only talent pool entry', async ({ page }) => {
+  for (const role of ['enterprise', 'admin'] as const) {
+    await page.context().clearCookies()
+    await page.goto('/login?mode=login')
+    await page.evaluate(() => { localStorage.clear(); sessionStorage.clear() })
+    await loginAs(page, role)
+    await page.goto('/talent-pool')
+    await expect(page.getByTestId('talent-pool')).toBeVisible()
+    await expect(page.getByTestId('talent-pool')).toContainText('仅展示本人主动授权的简历')
+  }
+})

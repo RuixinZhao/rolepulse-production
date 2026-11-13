@@ -35,7 +35,7 @@ export const taskLabels: Record<TaskKind, string> = {
 }
 export const taskRoutes: Record<TaskKind, string> = {
   upload: '/data/ingestion', crawl: '/data/llm-update', evidence: '/data/llm-update',
-  prototype: '/emerging-roles', graph: '/graph', resume: '/resumes',
+  prototype: '/emerging-roles', graph: '/graph-agent', resume: '/resumes',
 }
 export const canCancelTask = (kind: TaskKind) => ['upload', 'resume', 'prototype'].includes(kind)
 export const taskIsActive = (status?: string) => !status || ['pending', 'queued', 'running'].includes(status)

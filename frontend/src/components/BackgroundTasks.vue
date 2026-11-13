@@ -6,7 +6,7 @@ const store = useBackgroundTaskStore()
 const open = ref(false)
 const entries = computed(() => [...store.entries].reverse())
 const pausedCount = computed(() => entries.value.filter(entry => entry.paused).length)
-const statuses: Record<string, string> = { pending: '等待中', queued: '排队中', running: '运行中', success: '已完成', partial: '部分完成', failed: '失败', cancelled: '已取消' }
+const statuses: Record<string, string> = { pending: '等待中', queued: '排队中', running: '运行中', success: '已完成', succeeded: '已完成', partial: '部分完成', failed: '失败', cancelled: '已取消' }
 async function endTask(key: string) {
   try { await store.cancel(key) }
   catch (error) { ElMessage.error(error instanceof Error ? error.message : '结束任务失败，请重试') }

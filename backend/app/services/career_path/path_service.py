@@ -238,8 +238,8 @@ class CareerPathService:
         return {
             "skill": str(item["skill"]),
             "skill_id": str(item["skill_id"]),
-            "provider": "spark",
-            "model": settings.spark_model,
+            "provider": settings.llm_provider,
+            "model": settings.generation_model,
             "total_hours": expected_hours,
             "learning_goal": goal.strip(),
             "stages": stages,
@@ -269,7 +269,7 @@ class CareerPathService:
         cached_guides = plan.payload.get("learning_guides", {})
         if isinstance(cached_guides, dict):
             cached = cached_guides.get(cache_key)
-            if isinstance(cached, dict) and cached.get("provider") == "spark":
+            if isinstance(cached, dict) and cached.get("provider") in {"spark", "deepseek"}:
                 return cached
 
         matching_step = next((

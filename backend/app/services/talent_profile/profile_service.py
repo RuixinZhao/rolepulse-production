@@ -1298,9 +1298,7 @@ def run_parse_task(task_id: str) -> None:
             profile.unclassified_blocks = unclassified
             session.add(profile)
             resume.status = "parsed"
-            if resume.storage_policy == "private" and resume.original_file_retained:
-                _delete_original_resume_file(resume.stored_path)
-                resume.original_file_retained = False
+            # Private originals remain archived until the owner explicitly deletes them.
             completed = session.execute(
                 update(ResumeParseTask)
                 .where(ResumeParseTask.id == task_id, ResumeParseTask.status == "running")
@@ -1425,7 +1423,9 @@ class ProfileService:
 
     def delete_resume(self, resume_id: str) -> Path:
         resume = self._resume(resume_id)
-        path = Path(resume.stored_path)
+        from app.services.talent_profile.resume_privacy import remove_from_reports, archive_path
+        remove_from_reports(self.session, resume_id)
+        path = archive_path(resume)
         plan_ids = list(self.session.scalars(select(PathPlan.id).where(PathPlan.resume_id == resume_id)))
         if plan_ids:
             self.session.execute(delete(PathSimulation).where(PathSimulation.plan_id.in_(plan_ids)))

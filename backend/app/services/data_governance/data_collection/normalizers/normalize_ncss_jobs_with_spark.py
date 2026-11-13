@@ -180,6 +180,8 @@ def main() -> int:
 
 
 def read_spark_api_password() -> str:
+    if os.getenv("BACKEND_LLM_PROVIDER", "spark").strip().lower() == "deepseek":
+        return os.getenv("BACKEND_RESUME_LLM_API_KEY", "").strip()
     api_password = os.getenv("SPARK_API_PASSWORD", "").strip().strip("\"'")
     api_key = os.getenv("SPARK_API_KEY", "").strip().strip("\"'")
     api_secret = os.getenv("SPARK_API_SECRET", "").strip().strip("\"'")
@@ -202,7 +204,7 @@ def write_output(
     output_path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "source": "ncss.cn",
-        "normalizer": "spark_x2",
+        "normalizer": "deepseek" if os.getenv("BACKEND_LLM_PROVIDER") == "deepseek" else "spark_x2",
         "model": args.model,
         "input_format": args.input_format,
         "normalized_at": datetime.now(timezone.utc).isoformat(),

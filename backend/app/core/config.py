@@ -72,6 +72,7 @@ class Settings:
     neo4j_user: str = os.getenv("NEO4J_USER", "neo4j")
     neo4j_password: str = os.getenv("NEO4J_PASSWORD", "")
     neo4j_database: str = os.getenv("NEO4J_DATABASE", "neo4j")
+    llm_provider: str = os.getenv("BACKEND_LLM_PROVIDER", "spark").strip().lower()
     spark_api_base_url: str = os.getenv(
         "SPARK_API_BASE_URL",
         "https://maas-api.cn-huabei-1.xf-yun.com/v2",
@@ -259,6 +260,15 @@ class Settings:
             "http://localhost:5173,http://127.0.0.1:5173",
         )
     )
+
+
+    @property
+    def generation_model(self) -> str:
+        return self.resume_llm_model if self.llm_provider == "deepseek" else self.spark_model
+
+    @property
+    def generation_label(self) -> str:
+        return "DeepSeek" if self.llm_provider == "deepseek" else "星火"
 
 
 settings = Settings()

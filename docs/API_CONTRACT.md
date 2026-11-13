@@ -895,8 +895,8 @@ field: storage_policy = private | talent_pool
 
 `storage_policy` 规则：
 
-- `private`：默认值。原始简历文件只用于解析，解析成功后自动从服务端文件存储删除；结构化画像仅当前用户可见，可用于本人匹配和成长路径，企业 HR 候选榜不可见。
-- `talent_pool`：保存到人才库。原始简历文件和结构化画像长期保留；用户确认画像后，脱敏候选画像可被企业 HR 候选榜读取。用户删除简历时，原始文件、画像、匹配结果和成长路径一并删除。
+- `private`：默认值。原文件与解析画像归档保存，仅本人可见；HR、专家、其他个人用户均不能通过文件或画像接口读取。历史已删除的原文件不会自动恢复。
+- `talent_pool`：本人明确授权后，HR 和专家可查看该份简历的原文件、联系方式和解析画像；确认后的画像可进入候选榜。本人可撤回授权或删除，后续所有人才库读取重新检查可见性；已存人才报告同步移除对应候选条目。删除会清除在线原文件、画像、匹配结果和成长路径。
 
 技能：
 
@@ -1325,3 +1325,16 @@ explicit_interval_hints仅从原文明示日期区间计算包含首尾月的长
 岗位目录及详情、演化查询只读取已有归属，不在 GET 中重新分类全库未归属 JD。
 新 JD 的归属仍由数据接入链路和管理员显式治理操作建立；未审核或未归属记录不进入演化。
 同步数据库和演化计算接口使用 FastAPI 工作线程，避免占用异步事件循环。
+
+
+### 2026-11-14：档案授权、全局任务与模型提供方
+
+- `GET /resumes`：本人全部简历档案；`GET /resumes/{id}/file`：本人下载原文件。
+- `PUT /resumes/{id}/visibility`：本人提交 `{ "talent_pool_visible": true|false }`；严格布尔，不接受字符串。不存在或他人简历返回 404。
+- `GET /enterprise/talent-pool`、`GET /enterprise/talent-pool/{id}`、`GET /enterprise/talent-pool/{id}/file`：仅 HR、专家、管理员；仅授权简历。详情返回 `{resume, profile}`，未解析时 profile 为 null。撤回后详情和下载返回 404。
+- Enterprise 全部接口要求组织角色；历史报告仅创建者读取，且读取时按当前授权再次过滤，避免旧报告绕过撤回。
+- 文件下载使用附件响应、`Cache-Control: private, no-store` 和 `nosniff`；原文件未留存返回 404104。
+- `GET /graph/knowledge-graphs/sync-tasks`：组织用户读取最近 20 项服务器图谱任务；重启中断的任务显示失败，不自动再次调用模型。
+- 图谱 Agent 创建任务后立即进入全局后台任务 Store；切换页面继续轮询，刷新恢复任务 ID。`succeeded` 显示“已完成”。
+- `BACKEND_LLM_PROVIDER=spark|deepseek` 指定默认模型，默认 spark 保持兼容。deepseek 复用现有 `BACKEND_RESUME_LLM_BASE_URL/API_KEY/MODEL`；配置只在服务端保存。图谱同步、学习指南、证据辅助、岗位雏形、演化分析、治理报告与 JD 标准化使用所选提供方；简历专用模型仍由其独立配置控制。
+- DeepSeek 采用 JSON Object 或强制函数工具调用，去除星火专有参数。模型来源元数据记录实际模型名；提供方变更不自动发起任务或重跑全库。

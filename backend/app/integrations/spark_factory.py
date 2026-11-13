@@ -18,6 +18,18 @@ def build_spark_client(
 ) -> SparkClient | SparkWebSocketClient | None:
     """Return an authenticated Spark client, or None when no credentials exist."""
 
+    if settings.llm_provider not in {"spark", "deepseek"}:
+        raise SparkConfigurationError("BACKEND_LLM_PROVIDER 必须是 spark 或 deepseek")
+    if settings.llm_provider == "deepseek":
+        if not settings.resume_llm_api_key.strip():
+            raise SparkConfigurationError("尚未配置 DeepSeek 服务端密钥")
+        return SparkClient(
+            provider="deepseek", api_password=settings.resume_llm_api_key,
+            base_url=settings.resume_llm_base_url, model=settings.resume_llm_model,
+            timeout_seconds=settings.spark_timeout_seconds if timeout_seconds is None else timeout_seconds,
+            max_tokens=min(settings.spark_max_tokens, 8192),
+            max_retries=settings.spark_max_retries if max_retries is None else max_retries,
+        )
     transport = settings.spark_transport.strip().lower()
     if transport not in {"auto", "http", "websocket"}:
         raise SparkConfigurationError(

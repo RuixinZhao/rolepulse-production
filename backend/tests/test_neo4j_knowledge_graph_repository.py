@@ -365,7 +365,8 @@ class Neo4jKnowledgeGraphRepositoryTests(unittest.TestCase):
             Neo4jKnowledgeGraphRepository(driver).store_graph(prepared)
 
         self.assertEqual(driver.session_instance.execute_write_calls, 1)
-        self.assertEqual(len(driver.transaction.calls), 1)
+        self.assertEqual(len(driver.transaction.calls), 2)
+        self.assertIn("RETURN graph.payload_json", driver.transaction.calls[1][0])
 
     def test_same_graph_id_and_hash_is_an_idempotent_retry(self):
         prepared = prepare_knowledge_graph(graph_document())
@@ -454,3 +455,30 @@ class Neo4jKnowledgeGraphRepositoryTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_publish_promotes_only_status_without_overwriting_version_content():
+    document = graph_document()
+    published = prepare_knowledge_graph(document)
+    document['version_meta']['status'] = 'draft'
+    draft_graph = prepare_knowledge_graph(document)
+    transaction = FakeTransaction(existing_hash=draft_graph.content_hash, stored_payload=draft_graph.payload_json)
+    Neo4jKnowledgeGraphRepository._store_graph_transaction(transaction, published, datetime.now(timezone.utc))
+    assert any('SET graph += $properties' in query and 'MERGE' not in query for query, _ in transaction.calls)
+
+
+def test_publish_cannot_change_role_content_or_demote_existing_version():
+    import pytest
+    document = graph_document()
+    published = prepare_knowledge_graph(document)
+    document['version_meta']['status'] = 'draft'
+    draft_graph = prepare_knowledge_graph(document)
+    document['version_meta']['status'] = 'published'
+    document['role']['definition'] = 'Different role content'
+    changed = prepare_knowledge_graph(document)
+    transaction = FakeTransaction(existing_hash=draft_graph.content_hash, stored_payload=draft_graph.payload_json)
+    with pytest.raises(KnowledgeGraphConflictError):
+        Neo4jKnowledgeGraphRepository._store_graph_transaction(transaction, changed, datetime.now(timezone.utc))
+    transaction = FakeTransaction(existing_hash=published.content_hash, stored_payload=published.payload_json)
+    with pytest.raises(KnowledgeGraphConflictError):
+        Neo4jKnowledgeGraphRepository._store_graph_transaction(transaction, draft_graph, datetime.now(timezone.utc))

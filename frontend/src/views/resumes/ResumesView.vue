@@ -2,10 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { UploadFile, UploadInstance } from 'element-plus'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import DataState from '@/components/DataState.vue'
 import ResumeSkillAudit from '@/components/ResumeSkillAudit.vue'
 import ResumeQualityHeader from './ResumeQualityHeader.vue'
+import ResumeArchive from './ResumeArchive.vue'
 import ResumeEvidenceDrawer from './ResumeEvidenceDrawer.vue'
 import ResumeAuditBar from './ResumeAuditBar.vue'
 import { confirmResumeProfile, deleteResume, listResumes, createResumeParseTask, getResumeProfile, updateResumeProfile, uploadResume, type ResumeUploadResult } from '@/api/resumes'
@@ -17,6 +18,7 @@ import { useBackgroundTaskStore, taskIsActive } from '@/stores/backgroundTasks'
 import { useResumeStore } from '@/stores/resume'
 import type { ResumeEducation, ResumeProfile, ResumeProject, ResumeReviewSummary, ResumeSkill, ResumeWorkExperience } from '@/types/domain'
 
+const archiveRefresh = ref(0)
 const appStore = useAppStore()
 const resumeStore = useResumeStore()
 const background = useBackgroundTaskStore()
@@ -304,6 +306,7 @@ function handleFileChange(uploadFile: UploadFile) {
 async function submitUpload() {
   const result = await upload.upload((file, onProgress, signal) => uploadResume(file, onProgress, signal, 'private'))
   if (!result) return
+  archiveRefresh.value += 1
   resumeId.value = result.resume_id
   uploadedFilename.value = result.original_filename ?? result.filename
   resumeStore.setResumeId(result.resume_id)
@@ -389,9 +392,12 @@ async function cancelUpload() {
   }
 
   if (activeStep.value === 2 && resumeId.value) {
+    try { await ElMessageBox.confirm('取消将删除这份已上传的简历档案及关联记录。是否继续？', '删除简历档案', { confirmButtonText: '删除', cancelButtonText: '保留', type: 'warning' }) }
+    catch { return }
     cancelLoading.value = true
     try {
       await deleteResume(resumeId.value)
+      archiveRefresh.value += 1
       clearUploadWorkspace()
       ElMessage.success('已取消上传并删除服务端文件')
     } catch (error) {
@@ -436,6 +442,32 @@ function updateSkills(skills: ResumeSkill[]) {
   resumeStore.setProfile(profile.value)
 }
 
+function archiveDeleted(id: string) {
+  for (const entry of [...background.entries]) {
+    if (entry.kind === 'resume' && entry.resourceId === id) background.remove(entry.key)
+  }
+  if (resumeId.value === id) { clearUploadWorkspace(); matchingStore.clearResumeContext() }
+}
+async function openArchivedResume(item: ResumeUploadResult) {
+  if (upload.state.uploading) { ElMessage.info('请等待当前上传完成'); return }
+  clearUploadWorkspace()
+  matchingStore.clearResumeContext()
+  resumeId.value = item.resume_id
+  uploadedFilename.value = item.original_filename ?? item.filename
+  resumeStore.setResumeId(item.resume_id)
+  if (route.query.task || route.query.resume) await router.replace({ query: {} })
+  activeStep.value = 2
+  if (!['parsed', 'confirmed'].includes(item.status ?? '')) return
+  const id = item.resume_id
+  const restored = await run(() => getResumeProfile(id))
+  if (!restored || resumeId.value !== id) return
+  profile.value = restored
+  hydrateReviewState(restored)
+  resumeStore.setProfile(restored)
+  activeStep.value = restored.confirmed ? 4 : 3
+  activeBlockId.value = restored.blocks?.[0]?.block_id ?? null
+}
+
 onMounted(async () => {
   if (!resumeId.value) {
     try {
@@ -462,7 +494,7 @@ onMounted(async () => {
   const restored = await run(() => getResumeProfile(resumeId.value))
   if (!restored) {
     if (errorText.value.toLowerCase().includes('resume not found')) clearStaleResumeSession()
-    else await submitParse(resumeId.value)
+    else { status.value = 'idle'; errorText.value = ''; activeStep.value = 2 }
     return
   }
   profile.value = restored
@@ -476,6 +508,7 @@ onMounted(async () => {
 
 <template>
   <div class="resume-page">
+    <ResumeArchive :active-id="resumeId" :refresh-key="archiveRefresh" @select="openArchivedResume" @deleted="archiveDeleted" @create="startAnotherResume" />
     <section v-if="!profile" class="panel resume-progress-panel">
       <div class="progress-heading">
         <div>

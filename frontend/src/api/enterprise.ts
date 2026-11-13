@@ -1,4 +1,6 @@
 import { apiGet, apiPost, apiPut, mockOrRequest, wait } from './client'
+import type { ResumeUploadResult } from './resumes'
+import type { ResumeProfile } from '@/types/domain'
 import type { CandidateRanking, EnterpriseCapabilityModel, EnterpriseJdAnalysis, TalentReport } from '@/types/domain'
 
 export async function analyzeEnterpriseJd(_rawJd: string): Promise<EnterpriseJdAnalysis> {
@@ -70,4 +72,12 @@ export async function generateTalentReport(): Promise<TalentReport> {
     sections: ['岗位能力画像', '候选人排序', '能力差距矩阵', '技术栈覆盖', '招聘建议'],
     }
   }, async () => apiPost<TalentReport>('/enterprise/reports/talent-analysis'))
+}
+
+
+export async function listTalentPool(): Promise<ResumeUploadResult[]> {
+  return mockOrRequest(async () => [], () => apiGet<ResumeUploadResult[]>('/enterprise/talent-pool'))
+}
+export async function getTalentPoolResume(id: string): Promise<{ resume: ResumeUploadResult; profile: ResumeProfile | null }> {
+  return apiGet(`/enterprise/talent-pool/${encodeURIComponent(id)}`)
 }

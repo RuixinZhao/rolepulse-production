@@ -285,6 +285,14 @@ class LlmUpdateService:
         )
 
     def create_task(self, payload: dict[str, Any]) -> dict[str, Any]:
+        # Keep provider endpoint, model and credential from the same server config.
+        # Browser defaults must not redirect a server credential to another host.
+        payload = dict(payload)
+        if settings.llm_provider == "deepseek":
+            payload.update(model=settings.resume_llm_model, base_url=settings.resume_llm_base_url)
+            payload["max_tokens"] = min(int(payload.get("max_tokens", 6000)), 8192)
+        else:
+            payload.update(model=settings.spark_model, base_url=settings.spark_api_base_url)
         task_id = self._new_id("llm_update")
         now = self._now()
         task_dir = self._prepare_task_workspace(task_id)

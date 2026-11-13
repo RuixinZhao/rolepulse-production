@@ -1119,8 +1119,8 @@ class RoleEvolutionService:
 
         return {
             "id": f"evo_spark_{payload.get('job_id')}_{int(datetime.now(timezone.utc).timestamp())}",
-            "provider": "spark",
-            "model": settings.spark_model,
+            "provider": settings.llm_provider,
+            "model": settings.generation_model,
             "status": "ready",
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "scope_summary": str(generated.get("scope_summary") or f"岗位 {payload.get('job_id')} 的版本变化分析"),
@@ -1131,7 +1131,7 @@ class RoleEvolutionService:
             "risks": self._list_of_strings(generated.get("risks")) or fallback["risks"],
             "recommendations": recommendations or fallback["recommendations"],
             "review_required": True,
-            "disclaimer": "由星火大模型生成的 AI 辅助意见；岗位版本发布仍以证据审计和专家审核为准。",
+            "disclaimer": f"由{settings.generation_label}大模型生成的 AI 辅助意见；岗位版本发布仍以证据审计和专家审核为准。",
         }
 
     async def ai_analysis(self, payload: dict[str, Any]) -> dict[str, Any]:
@@ -1178,7 +1178,7 @@ class RoleEvolutionService:
             )
         except (SparkApiError, SparkConfigurationError, OSError) as error:
             raise RoleEvolutionServiceError(
-                "星火 AI 分析暂时不可用，请检查模型权限或稍后重试。",
+                f"{settings.generation_label} AI 分析暂时不可用，请检查模型权限或稍后重试。",
                 502901,
                 502,
             ) from error

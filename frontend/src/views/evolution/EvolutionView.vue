@@ -929,7 +929,7 @@ onMounted(async () => {
                 type="success"
                 effect="dark"
               >
-                {{ aiAnalysis.provider === 'spark' ? '星火大模型' : '规则预览' }} · {{ Math.round(aiAnalysis.confidence * 100) }}%
+                {{ aiAnalysis.provider === 'deepseek' ? 'DeepSeek' : aiAnalysis.provider === 'spark' ? '星火大模型' : '规则预览' }} · {{ Math.round(aiAnalysis.confidence * 100) }}%
               </el-tag>
             </div>
             <div

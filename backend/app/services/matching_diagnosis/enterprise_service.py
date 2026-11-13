@@ -80,7 +80,7 @@ class EnterpriseService:
                 "evidence_strength": result["dimensions"]["project_evidence"],
                 "critical_gaps": result["critical_gaps"],
                 "transferable_skills": [item["name"] for item in result["transferable_skills"]],
-                "privacy_status": "已脱敏",
+                "privacy_status": "本人已授权人才库",
             })
         return sorted(ranking, key=lambda item: item["match_score"], reverse=True)
 
@@ -132,6 +132,6 @@ class EnterpriseService:
 
     def get_report(self, report_id: str) -> TalentReport:
         report = self.session.get(TalentReport, report_id)
-        if report is None:
+        if report is None or report.owner_id != self.owner_id:
             raise MatchServiceError("Talent report not found", 404205, 404)
         return report

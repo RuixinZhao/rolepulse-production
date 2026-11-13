@@ -1,3 +1,5 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { useBackgroundTaskStore } from '@/stores/backgroundTasks'
 import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -5,19 +7,54 @@ import GraphAgentView from '@/views/graph-agent/GraphAgentView.vue'
 import { knowledgeGraphData } from '@/mocks/knowledgeGraph'
 
 const api = vi.hoisted(() => ({
-  listKnowledgeGraphs: vi.fn(), getKnowledgeGraph: vi.fn(), searchKnowledgeGraph: vi.fn(),
+  listKnowledgeGraphSyncTasks: vi.fn(), listKnowledgeGraphs: vi.fn(), getKnowledgeGraph: vi.fn(), searchKnowledgeGraph: vi.fn(),
   createKnowledgeGraphItem: vi.fn(), createKnowledgeGraphSyncTask: vi.fn(),
   deleteKnowledgeGraphNode: vi.fn(), getKnowledgeGraphSyncTask: vi.fn(), updateKnowledgeGraphNode: vi.fn(),
   planGraphAgent: vi.fn(), executeGraphAgent: vi.fn(),
 }))
 vi.mock('@/api/graph', () => api)
+vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ replace: vi.fn() }) }))
 vi.mock('@/stores/app', () => ({ useAppStore: () => ({ activeRole: 'admin' }) }))
 
 describe('graph agent workspace', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    sessionStorage.clear()
+    setActivePinia(createPinia())
+    useBackgroundTaskStore().setOwner('test-owner')
+    api.listKnowledgeGraphSyncTasks.mockResolvedValue({ items: [] })
     api.listKnowledgeGraphs.mockResolvedValue({ items: [{ graph_id: knowledgeGraphData.graph_id, role_name: knowledgeGraphData.role.name, status: 'draft', content_version: 1 }] })
     api.getKnowledgeGraph.mockResolvedValue(knowledgeGraphData)
+  })
+
+  it('registers graph-agent jobs globally and continues polling after navigation', async () => {
+    const running = { task_id: 'kg_sync_unit', status: 'running', progress: 8, message: '正在生成', role_errors: {} }
+    api.createKnowledgeGraphSyncTask.mockResolvedValue(running)
+    let complete!: (value: unknown) => void
+    api.getKnowledgeGraphSyncTask.mockImplementation(() => new Promise(resolve => { complete = resolve }))
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-sync"]').trigger('click')
+    await flushPromises()
+    const store = useBackgroundTaskStore()
+    expect(store.activeCount).toBe(1)
+    expect(store.entries[0]?.id).toBe('kg_sync_unit')
+    wrapper.unmount()
+    complete({ ...running, status: 'succeeded', progress: 100 })
+    await flushPromises()
+    expect(store.latest('graph')?.progress).toBe(100)
+    expect(store.activeCount).toBe(0)
+    store.$dispose()
+  })
+
+  it('recovers an existing server task without starting another model task', async () => {
+    const done = { task_id: 'kg_sync_saved', status: 'succeeded', progress: 100, role_errors: {} }
+    api.listKnowledgeGraphSyncTasks.mockResolvedValue({ items: [done] })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(useBackgroundTaskStore().entries[0]?.id).toBe('kg_sync_saved')
+    expect(api.createKnowledgeGraphSyncTask).not.toHaveBeenCalled()
+    wrapper.unmount()
   })
 
   it('searches through the graph service and opens the associated graph', async () => {

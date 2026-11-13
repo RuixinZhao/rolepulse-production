@@ -189,6 +189,13 @@ def test_resume_matching_ranking_flow() -> None:
 def test_enterprise_endpoints_reuse_confirmed_profiles() -> None:
     with TestClient(app) as client:
         _confirmed_profile(client)
+        from app.db.session import SessionLocal
+        from app.domain.auth.models import AuthUser
+        from app.services.auth import ROLE_HR
+        user_id = client.get("/api/v1/auth/me").json()["data"]["id"]
+        with SessionLocal() as session:
+            session.get(AuthUser, user_id).role = ROLE_HR
+            session.commit()
         analysis = client.post(
             "/api/v1/enterprise/jd/analyze",
             json={

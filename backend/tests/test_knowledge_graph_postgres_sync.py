@@ -294,3 +294,17 @@ def test_sync_requires_spark_credentials_but_does_not_delete_saved_graphs(tmp_pa
             endpoint.create_knowledge_graph_sync_task(BackgroundTasks(), SimpleNamespace(role="ROLE_HR"))
     assert error.value.status_code == 503
     assert sync.repository.all_versions() == saved
+
+
+def test_recent_tasks_restore_terminal_state_after_restart(tmp_path):
+    sync = manager(tmp_path)
+    queued = sync.create_task()
+    assert sync.recent_tasks()[0].status == 'queued'
+    restarted = manager(tmp_path)
+    recent = restarted.recent_tasks()
+    assert recent[0].task_id == queued.task_id
+    assert recent[0].status == 'failed'
+    assert '已保存的图谱版本保留' in recent[0].message
+    corrupt = restarted.repository.root / '.sync' / 'tasks' / 'kg_sync_broken.json'
+    corrupt.write_text('not json')
+    assert len(restarted.recent_tasks()) == 1

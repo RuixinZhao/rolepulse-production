@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import {
   createKnowledgeGraphItem, createKnowledgeGraphSyncTask, deleteKnowledgeGraphNode,
-  getKnowledgeGraph, getKnowledgeGraphSyncTask, listKnowledgeGraphs,
+  getKnowledgeGraph, listKnowledgeGraphs, listKnowledgeGraphSyncTasks,
   searchKnowledgeGraph, updateKnowledgeGraphNode,
   executeGraphAgent, planGraphAgent, type GraphAgentPlan,
 } from '@/api/graph'
 import { useAppStore } from '@/stores/app'
-import type { JobKnowledgeGraph, KnowledgeGraphSearchMatch, KnowledgeGraphSummary, KnowledgeGraphSyncTask, SkillCategory } from '@/types/knowledgeGraph'
+import { useBackgroundTask, useTaskSubmission } from '@/composables/useBackgroundTask'
+import { useBackgroundTaskStore, taskIsActive } from '@/stores/backgroundTasks'
+import type { JobKnowledgeGraph, KnowledgeGraphSearchMatch, KnowledgeGraphSummary, SkillCategory } from '@/types/knowledgeGraph'
 
 const appStore = useAppStore()
 const prompt = ref('')
@@ -29,9 +31,10 @@ const loadingCatalog = ref(false)
 const error = ref('')
 const result = ref('')
 const warnings = ref<string[]>([])
-const task = ref<KnowledgeGraphSyncTask | null>(null)
-let timer: ReturnType<typeof setTimeout> | undefined
-let disposed = false
+const background = useBackgroundTaskStore()
+const submitTask = useTaskSubmission()
+const task = useBackgroundTask('graph')
+const syncing = computed(() => Boolean(background.submitting.graph) || Boolean(task.value && taskIsActive(task.value.status)))
 
 const nodes = computed(() => graph.value ? [
   { id: graph.value.role.id, name: graph.value.role.name, kind: '岗位' },
@@ -82,8 +85,19 @@ async function confirmAgent() {
     try { await loadCatalog(changed.graph_id) } catch { warnings.value.push('草稿已保存，但列表刷新失败，请刷新页面。') }
   })
 }
-onMounted(() => { void run(() => loadCatalog()) })
-onBeforeUnmount(() => { disposed = true; if (timer) clearTimeout(timer) })
+onMounted(() => { void run(async () => {
+  await loadCatalog()
+  // Recover the server's graph jobs even when this browser did not create them.
+  const owner = background.owner
+  const recent = await listKnowledgeGraphSyncTasks()
+  if (background.owner !== owner) return
+  for (const item of [...recent.items].reverse()) background.track('graph', item)
+}) })
+watch(() => task.value?.status, (status, previous) => {
+  if (status && previous && !taskIsActive(status) && taskIsActive(previous)) {
+    void run(() => loadCatalog(graphId.value))
+  }
+})
 async function selectGraph(id: string) {
   await run(async () => { graph.value = await getKnowledgeGraph(id); selectedNode.value = ''; newName.value = '' })
 }
@@ -103,9 +117,8 @@ async function openMatch(item: KnowledgeGraphSearchMatch) {
 }
 async function startSync() {
   await run(async () => {
-    task.value = await createKnowledgeGraphSyncTask()
-    result.value = '已启动治理数据图谱构建任务。'
-    schedulePoll(task.value.task_id)
+    const created = await submitTask('graph', () => createKnowledgeGraphSyncTask())
+    if (created) result.value = '已启动治理数据图谱构建任务，可在后台任务中持续查看。'
   })
 }
 async function showMutation(changed: Awaited<ReturnType<typeof updateKnowledgeGraphNode>>) {
@@ -117,20 +130,6 @@ async function showMutation(changed: Awaited<ReturnType<typeof updateKnowledgeGr
   } catch {
     warnings.value = [...warnings.value, '草稿已保存，但图谱列表刷新失败，请稍后刷新页面。']
   }
-}
-function schedulePoll(id: string) {
-  if (timer) clearTimeout(timer)
-  timer = setTimeout(async () => {
-    try {
-      const next = await getKnowledgeGraphSyncTask(id)
-      if (disposed) return
-      task.value = next
-      if (next.status === 'queued' || next.status === 'running') schedulePoll(id)
-      else await loadCatalog(graphId.value)
-    } catch (reason) {
-      if (!disposed) error.value = reason instanceof Error ? reason.message : '任务进度获取失败'
-    }
-  }, 2000)
 }
 async function renameNode() {
   if (!graph.value || !selected.value || !newName.value.trim()) { error.value = '请选择节点并填写新名称'; return }
@@ -181,7 +180,7 @@ async function addSkill() {
     <el-alert v-for="warning in warnings" :key="warning" :title="warning" type="warning" :closable="false" />
     <div class="grid">
       <section class="panel"><div class="heading"><span>01</span><div><h3>构建与更新</h3><p>从治理数据生成图谱草稿</p></div></div>
-        <el-button type="primary" :loading="busy" :disabled="task?.status === 'queued' || task?.status === 'running'" data-testid="agent-sync" @click="startSync">启动图谱构建</el-button>
+        <el-button type="primary" :loading="busy" :disabled="syncing" data-testid="agent-sync" @click="startSync">启动图谱构建</el-button>
         <div v-if="task" class="task" data-testid="agent-task"><strong>{{ task.message }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" /><small>状态 {{ task.status }} · 候选 {{ task.candidate_role_count }} · 生成 {{ task.generated_count }} · 未变化 {{ task.unchanged_count }}</small><p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p></div>
       </section>
       <section class="panel"><div class="heading"><span>02</span><div><h3>查询图谱</h3><p>搜索岗位、职责或技能</p></div></div>

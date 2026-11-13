@@ -1,7 +1,8 @@
 from typing import Any
+from pydantic import BaseModel, StrictBool
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
@@ -248,3 +249,42 @@ async def delete_resume(
         return _service_error(error)
     LocalResumeStorage(settings.resume_storage_dir, settings.max_resume_size_bytes).delete(stored_path)
     return api_response({"resume_id": resume_id, "deleted": True}, message="Resume deleted")
+
+
+class ResumeVisibilityRequest(BaseModel):
+    talent_pool_visible: StrictBool
+
+
+@router.put("/{resume_id}/visibility")
+def set_resume_visibility(
+    resume_id: str, payload: ResumeVisibilityRequest,
+    session: Session = Depends(get_db), current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    from app.services.talent_profile.resume_privacy import resume_metadata, remove_from_reports
+    resume = ResumeRepository(session).get_for_owner(resume_id, current_user.id)
+    if resume is None:
+        return JSONResponse(status_code=404, content=api_error_response("Resume not found", 404101))
+    resume.talent_pool_visible = payload.talent_pool_visible
+    resume.storage_policy = "talent_pool" if payload.talent_pool_visible else "private"
+    if not payload.talent_pool_visible:
+        remove_from_reports(session, resume_id)
+    session.commit()
+    session.refresh(resume)
+    return api_response(resume_metadata(resume))
+
+
+@router.get("/{resume_id}/file")
+def download_resume(
+    resume_id: str, session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    from app.services.talent_profile.resume_privacy import original_file
+    resume = ResumeRepository(session).get_for_owner(resume_id, current_user.id)
+    if resume is None:
+        return JSONResponse(status_code=404, content=api_error_response("Resume not found", 404101))
+    try:
+        path = original_file(resume)
+    except ProfileServiceError as error:
+        return _service_error(error)
+    return FileResponse(path, filename=resume.original_filename, media_type="application/octet-stream",
+                        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})

@@ -613,10 +613,10 @@ def _narrative(candidate: dict[str, Any], comparison: dict, facts: list[dict]) -
     return {
         "headline": f"{candidate['name']}：{classification['verdict']}",
         "summary": (
-            f"星火大模型按岗位名称、岗位职责、岗位能力三个维度计算候选相似度，"
+            f"大模型按岗位名称、岗位职责、岗位能力三个维度计算候选相似度，"
             f"并选择{baseline_name}作为对比结果。"
             if baseline
-            else "星火大模型按名称、职责、能力完成候选打分，但没有旧岗位达到相似阈值。"
+            else "大模型按名称、职责、能力完成候选打分，但没有旧岗位达到相似阈值。"
         ),
         "difference_summary": classification["model_judgement"],
         "caveat": "模型相似度只辅助召回与解释；所有候选结论均保留证据引用，需按审核标签处理。",
@@ -713,8 +713,8 @@ class EmergingRoleRadarAgent:
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "agent": {
                 "name": "emerging-role-radar-agent",
-                "provider": "iflytek_spark",
-                "model": self._settings.spark_model,
+                "provider": "deepseek" if self._settings.llm_provider == "deepseek" else "iflytek_spark",
+                "model": self._settings.generation_model,
                 "mode": mode,
                 "prompt_sha256": prompt_hash,
                 "retrieval": {
