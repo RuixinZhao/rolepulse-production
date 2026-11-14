@@ -34,7 +34,7 @@ services:
     init: true
     env_file: /opt/rolepulse/shared/backend.env
     environment:
-      BACKEND_LLM_PROVIDER: spark
+      BACKEND_LLM_PROVIDER: deepseek
       SPARK_MODEL: spark-x2.6
       SPARK_TRANSPORT: http
       BACKEND_RESUME_SEMANTIC_ENRICHMENT: 'true'

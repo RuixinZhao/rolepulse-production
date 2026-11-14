@@ -8,7 +8,7 @@ import {
   type CreatePathPlanPayload,
   type RecalculatePathPlanPayload,
 } from '@/api/pathPlans'
-import type { CareerPathPlan, LearningGuide, SkillSimulation } from '@/types/domain'
+import type { CareerPathPlan, LearningGuide, LearningGuideTarget, SkillSimulation } from '@/types/domain'
 
 export const usePathPlanStore = defineStore('pathPlan', {
   state: () => ({
@@ -64,7 +64,7 @@ export const usePathPlanStore = defineStore('pathPlan', {
         this.simulatingSkill = ''
       }
     },
-    async getLearningGuide(skill: SkillSimulation): Promise<LearningGuide> {
+    async getLearningGuide(skill: LearningGuideTarget): Promise<LearningGuide> {
       if (!this.plan) throw new Error('请先生成成长路径')
       const key = `${this.plan.plan_id}:${skill.skill_id}`
       const existing = this.learningGuideRequests[key]

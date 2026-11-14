@@ -92,7 +92,7 @@ onMounted(loadDashboard)
         <div>
           <span class="eyebrow">TALENT INTELLIGENCE COCKPIT</span>
           <h2>岗位变化正在发生，证据链已同步</h2>
-          <p>从新岗位信号、能力演化到人岗诊断，在同一驾驶舱查看可信结论与待处理事项。</p>
+          <p>简历解析支持科大讯飞星火大模型，当前由 DeepSeek 提取技能与项目证据。</p>
           <div class="hero-signals">
             <span><i class="online-dot" />跨源数据正常</span>
             <span>证据可追溯</span>

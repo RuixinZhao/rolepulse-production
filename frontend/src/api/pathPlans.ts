@@ -1,6 +1,6 @@
 import { apiGet, apiPost, mockOrRequest, wait } from './client'
 import { adjacentRoles, pathPlan, skillSimulations } from '@/mocks/mockData'
-import type { AdjacentRole, CareerPathPlan, LearningGuide, SkillSimulation } from '@/types/domain'
+import type { AdjacentRole, CareerPathPlan, LearningGuide, LearningGuideTarget, SkillSimulation } from '@/types/domain'
 
 export interface CreatePathPlanPayload {
   resume_id: string
@@ -41,7 +41,7 @@ export async function simulateSkill(planId: string, skill: string): Promise<Skil
   }, async () => apiPost<SkillSimulation>(`/path-plans/${planId}/simulate`, { skill }))
 }
 
-export async function getLearningGuide(planId: string, skill: SkillSimulation): Promise<LearningGuide> {
+export async function getLearningGuide(planId: string, skill: LearningGuideTarget): Promise<LearningGuide> {
   return mockOrRequest<LearningGuide>(async () => {
     await wait()
     const totalHours = Math.max(3, skill.estimated_hours || 24)

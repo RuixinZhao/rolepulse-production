@@ -86,7 +86,7 @@ const registerRules: FormRules<RegisterFormModel> = {
 const capabilityItems = [
   { index: '01', kicker: 'DISCOVER', title: '发现岗位的新可能', description: '从真实岗位和技能组合中，发现正在发生的变化。', action: '探索岗位', icon: 'TrendCharts' },
   { index: '02', kicker: 'VERIFY', title: '让结论有据可循', description: '保留来源、时间与原文，让每条岗位判断都能回溯。', action: '查看证据', icon: 'DocumentChecked' },
-  { index: '03', kicker: 'DIAGNOSE', title: '看清自己的能力坐标', description: '连接简历与岗位要求，理解优势，也看见值得补齐的技能。', action: '开始诊断', icon: 'DataAnalysis' },
+  { index: '03', kicker: 'DIAGNOSE', title: '看清自己的能力坐标', description: '支持科大讯飞星火大模型辅助简历解析，当前使用 DeepSeek 提取技能与项目证据。', action: '开始诊断', icon: 'DataAnalysis' },
   { index: '04', kicker: 'GROW', title: '让下一步更清晰', description: '从能力差距出发，把学习、实践和目标岗位连成一条成长路径。', action: '规划成长', icon: 'Guide' },
 ] as const
 

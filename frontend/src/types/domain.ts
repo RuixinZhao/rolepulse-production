@@ -1075,6 +1075,8 @@ export interface PathPlanStep {
   resource_type?: string
 }
 
+export type LearningGuideTarget = Pick<SkillSimulation, 'skill' | 'skill_id' | 'estimated_hours'>
+
 export interface SkillSimulation {
   skill_id?: string
   skill: string
@@ -1141,7 +1143,7 @@ export interface AdjacentRole {
 
 export interface CareerPathPlan {
   role_responsibilities?: string[]
-  skill_assessments?: Array<{ name: string; category: 'missing' | 'partial' | 'matched' | 'insufficient_evidence' }>
+  skill_assessments?: Array<{ name: string; skill_id?: string; category: 'missing' | 'partial' | 'matched' | 'insufficient_evidence' }>
   plan_id: string
   resume_id: string
   job_id: string

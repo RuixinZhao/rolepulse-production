@@ -6,7 +6,7 @@ import { useMatchingStore } from '@/stores/matching'
 import { usePathPlanStore } from '@/stores/pathPlan'
 import { useResumeStore } from '@/stores/resume'
 import { useMock } from '@/api/client'
-import type { LearningGuide, SkillSimulation } from '@/types/domain'
+import type { LearningGuide, LearningGuideTarget, SkillSimulation } from '@/types/domain'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,7 +17,7 @@ const errorText = ref('')
 const targetJobName = ref('目标岗位')
 const learningGuide = ref<LearningGuide | null>(null)
 const guideOpen = ref(false)
-const activeGuideSkill = ref<SkillSimulation | null>(null)
+const activeGuideSkill = ref<LearningGuideTarget | null>(null)
 const guideErrorText = ref('')
 const guideElapsedSeconds = ref(0)
 let guideTimer: number | undefined
@@ -34,6 +34,8 @@ const planConfig = reactive({
 
 const plan = computed(() => pathPlanStore.plan)
 const missingSkills = computed(() => plan.value?.simulations ?? [])
+const improvementSkills = computed(() => plan.value?.skill_assessments?.filter(item =>
+  item.category === 'partial' || item.category === 'insufficient_evidence') ?? [])
 const assessmentLabels = {
   missing: '缺失', partial: '部分满足', matched: '已满足', insufficient_evidence: '证据不足',
 }
@@ -106,7 +108,7 @@ async function generatePlan() {
   }
 }
 
-async function openLearningGuide(skill: SkillSimulation) {
+async function openLearningGuide(skill: LearningGuideTarget) {
   errorText.value = ''
   guideErrorText.value = ''
   learningGuide.value = null
@@ -181,16 +183,24 @@ onBeforeUnmount(stopGuideTimer)
       <section class="panel" data-testid="career-plan-overview">
         <h2>计划目标与岗位职责</h2>
         <p>{{ plan.plan_weeks }} 周 · 每周 {{ plan.hours_per_week }} 小时 · 当前匹配度 {{ plan.current_score }}% · 完成计划后预计 {{ plan.projected_score }}%</p>
-        <ul v-if="plan.role_responsibilities?.length">
+        <details v-if="plan.role_responsibilities?.length" :open="(plan.role_responsibilities?.length ?? 0) <= 4">
+          <summary>岗位职责（{{ plan.role_responsibilities?.length ?? 0 }} 项）</summary>
+          <ul v-if="plan.role_responsibilities?.length">
           <li v-for="duty in plan.role_responsibilities" :key="duty">{{ duty }}</li>
         </ul>
+        </details>
       </section>
-      <section v-if="plan.skill_assessments?.some(item => ['partial', 'insufficient_evidence'].includes(item.category))" class="panel">
+      <section v-if="improvementSkills.length" class="panel">
         <h2>已有技能的提升任务</h2>
-        <p v-for="item in plan.skill_assessments.filter(item => ['partial', 'insufficient_evidence'].includes(item.category))" :key="item.name">
+        <details :open="(improvementSkills.length) <= 4">
+          <summary>提升任务（{{ improvementSkills.length }} 项）</summary>
+          <p v-for="item in improvementSkills" :key="item.name">
           <strong>{{ item.name }} · {{ assessmentLabels[item.category] }}</strong> ·
           {{ item.category === 'partial' ? '选取一项岗位职责，独立完成练习，记录输入、实现步骤和验证结果。' : '在简历项目中补充使用该技能的具体任务、个人贡献和可验证成果。' }}
+          <el-button plain size="small" :loading="pathPlanStore.loadingGuideSkill === item.name"
+            @click="openLearningGuide({ skill: item.name, skill_id: item.skill_id })">查看分阶段建议</el-button>
         </p>
+        </details>
         <el-button plain @click="router.push({ name: 'resumes', query: { resume: plan.resume_id } })">查看简历证据</el-button>
       </section>
       <section class="panel" data-testid="career-missing-skills">
@@ -204,7 +214,10 @@ onBeforeUnmount(stopGuideTimer)
         <div v-if="!missingSkills.length" data-testid="career-path-diagnosis">
           <template v-if="plan.skill_assessments?.length">
             <p>本次评估了 {{ plan.skill_assessments.length }} 项岗位技能。{{ plan.skill_assessments.some(item => item.category === 'missing') ? '缺失技能暂未关联到学习目录。' : '没有技能被判定为缺失。' }}</p>
-            <p v-for="item in plan.skill_assessments" :key="item.name">{{ item.name }} · {{ assessmentLabels[item.category] }}</p>
+            <details :open="plan.skill_assessments.length <= 4">
+              <summary>逐项诊断（{{ plan.skill_assessments.length }} 项）</summary>
+              <p v-for="item in plan.skill_assessments" :key="item.name">{{ item.name }} · {{ assessmentLabels[item.category] }}</p>
+            </details>
           </template>
           <p v-else>{{ plan.skill_assessments ? '当前岗位版本没有可评估的技能要求。' : '这份历史计划没有保存逐项诊断，可重新计算查看。' }}</p>
           <el-button v-if="plan.skill_assessments?.some(item => item.category === 'insufficient_evidence')" type="primary" plain
@@ -212,7 +225,9 @@ onBeforeUnmount(stopGuideTimer)
           <el-button data-testid="refresh-path-diagnosis" @click="refreshDiagnosis">重新计算</el-button>
           <el-button @click="router.push({ name: 'matching' })">返回人岗匹配</el-button>
         </div>
-        <div v-else class="skill-list">
+        <details v-else :open="(missingSkills.length) <= 4">
+          <summary>待补技能（{{ missingSkills.length }} 项）</summary>
+          <div class="skill-list">
           <article v-for="(skill, index) in missingSkills" :key="skill.skill_id || skill.skill" class="skill-item">
             <div class="skill-priority">{{ index + 1 }}</div>
             <div class="skill-copy">
@@ -221,6 +236,7 @@ onBeforeUnmount(stopGuideTimer)
             </div>
           </article>
         </div>
+        </details>
       </section>
 
       <section v-if="missingSkills.length" class="panel" data-testid="career-learning-order">
@@ -231,7 +247,9 @@ onBeforeUnmount(stopGuideTimer)
             <p>已综合技能收益、投入成本和前置关系。</p>
           </div>
         </div>
-        <ol class="learning-timeline">
+        <details :open="(missingSkills.length) <= 4">
+          <summary>学习顺序（{{ missingSkills.length }} 项）</summary>
+          <ol class="learning-timeline">
           <li v-for="(skill, index) in missingSkills" :key="`order-${skill.skill_id || skill.skill}`">
             <span class="timeline-order">{{ index + 1 }}</span>
             <div class="timeline-content">
@@ -246,8 +264,9 @@ onBeforeUnmount(stopGuideTimer)
                 {{ index === 0 ? '建议作为起步技能优先完成' : '建议在完成前序技能后开始' }}
               </p>
             </div>
-            <el-tooltip content="生成 LLM 学习过程" placement="top">
+            <el-tooltip content="查看学习、实践和验收建议" placement="top">
               <el-button
+                aria-label="查看分阶段学习建议"
                 circle
                 type="primary"
                 plain
@@ -260,10 +279,13 @@ onBeforeUnmount(stopGuideTimer)
             </el-tooltip>
           </li>
         </ol>
+        </details>
       </section>
       <section v-if="plan.steps.length" class="panel" data-testid="career-practice-plan">
         <h2>分周实践与交付</h2>
-        <article v-for="step in plan.steps" :key="step.week + step.goal" class="skill-item">
+        <details :open="(plan.steps.length) <= 4">
+          <summary>分周任务（{{ plan.steps.length }} 项）</summary>
+          <article v-for="step in plan.steps" :key="step.week + step.goal" class="week-card">
           <div class="skill-copy">
             <strong>{{ step.week }} · {{ step.goal }}</strong>
             <span v-if="step.estimated_hours">预计投入 {{ step.estimated_hours }} 小时</span>
@@ -271,6 +293,7 @@ onBeforeUnmount(stopGuideTimer)
             <span v-if="step.resource_title && step.resource_type !== 'unavailable'">参考资源 · {{ step.resource_provider }} · {{ step.resource_title }}</span>
           </div>
         </article>
+        </details>
       </section>
     </template>
 
@@ -424,6 +447,9 @@ onBeforeUnmount(stopGuideTimer)
 .skill-list { display: grid; gap: 9px; }
 .skill-item { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface-soft); }
 .skill-priority { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: var(--color-primary); color: #fff; font-size: 12px; font-weight: 800; }
+details > summary { cursor: pointer; padding: 9px 0; font-weight: 600; color: var(--color-primary); }
+.week-card { padding: 14px 16px; margin-top: 8px; border: 1px solid var(--color-border); border-radius: 8px; overflow-wrap: anywhere; }
+.week-card p { margin: 4px 0; }
 .skill-copy { display: grid; gap: 5px; min-width: 0; }
 .skill-copy strong { overflow-wrap: anywhere; font-size: 14px; }
 .skill-copy span { color: var(--color-text-secondary); font-size: 12px; }

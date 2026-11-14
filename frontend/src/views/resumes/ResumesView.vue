@@ -323,7 +323,7 @@ async function submitUpload() {
 
 async function reparseResume() {
   try {
-    await ElMessageBox.confirm('重新提取会替换当前画像，需要重新审核。系统将遮蔽识别出的联系方式后发送给讯飞星火，按模型用量计费。', '重新解析简历')
+    await ElMessageBox.confirm('重新提取会替换当前画像，需要重新审核。系统将遮蔽识别出的联系方式后发送给DeepSeek，按模型用量计费。', '重新解析简历')
   } catch { return }
   await submitParse(resumeId.value, true)
 }
@@ -572,7 +572,7 @@ onMounted(async () => {
         @change="handleFileChange"
       >
         <div class="upload-hint">选择 PDF、DOC 或 DOCX 简历</div>
-        <p>上传后自动调用讯飞星火提取并归类简历。发送前会遮蔽识别出的联系方式，按模型用量计费。</p>
+        <p>上传后自动调用DeepSeek提取并归类简历。发送前会遮蔽识别出的联系方式，按模型用量计费。</p>
       </el-upload>
 
       <el-alert

@@ -257,10 +257,17 @@ class CareerPathService:
         simulations = plan.payload.get("simulations", [])
         item = next((
             value for value in simulations
-            if value.get("skill_id") == request.get("skill_id") or value.get("skill") == request.get("skill")
+            if (request.get("skill_id") and value.get("skill_id") == request["skill_id"]) or value.get("skill") == request.get("skill")
         ), None)
+        if item is None:
+            assessment = next((value for value in plan.payload.get("skill_assessments", [])
+                               if value.get("category") in {"insufficient_evidence", "partial"}
+                               and value.get("name") == request.get("skill")), None)
+            if assessment:
+                item = {"skill": assessment["name"], "skill_id": assessment.get("skill_id") or assessment["name"],
+                        "category": assessment["category"], "estimated_hours": max(3, min(12, plan.hours_per_week))}
         if not isinstance(item, dict):
-            raise PathServiceError("Skill is not part of this plan's missing skill set", 404305, 404)
+            raise PathServiceError("Skill is not part of this plan", 404305, 404)
 
         # Learning guides are deterministic for a plan/skill pair. Persist the
         # normalized result on the plan so reopening the dialog is immediate
@@ -287,7 +294,7 @@ class CareerPathService:
         if client is None:
             raise PathServiceError("AI 学习计划服务尚未配置，请联系管理员后重试。", 503901, 503)
         system_prompt = (
-            "你是职业学习规划助手。只能针对输入中明确缺失的一个岗位技能生成学习建议，"
+            "你是职业学习规划助手。针对输入技能和岗位职责设计三个循序渐进的阶段。缺失项安排入门、实践、综合交付；部分满足项安排进阶练习和自测；证据不足项安排作品整理、可复现验证和成果展示。"
             "不评价求职者能力，也不能编造课程、认证、链接或岗位事实。必须返回严格 JSON 对象，"
             "字段为 learning_goal、stages、final_deliverables。stages 必须恰好 3 项，且每项必须含 "
             "title、hours、learning_content、practice_task、stage_deliverables、acceptance_criteria。"
@@ -299,6 +306,8 @@ class CareerPathService:
         user_prompt = json.dumps({
             "job_name": plan.payload.get("job_name"),
             "skill": source.get("skill"),
+            "diagnosis": source.get("category", "missing"),
+            "role_responsibilities": plan.payload.get("role_responsibilities", [])[:8],
             "estimated_hours": source.get("estimated_hours"),
             "difficulty": source.get("difficulty"),
             "resource_hint": source.get("resource_title"),
@@ -440,7 +449,7 @@ class CareerPathService:
             "predictions": predictions, "steps": steps, "simulations": simulations,
             "role_responsibilities": [item for item in version.responsibilities or [] if isinstance(item, str)],
             "skill_assessments": [
-                {"name": item["name"], "category": item["category"]}
+                {"name": item["name"], "category": item["category"], "skill_id": item["skill_id"]}
                 for item in current["assessments"]
             ],
             "adjacent_jobs": self._adjacent_roles(profile, job.id),
