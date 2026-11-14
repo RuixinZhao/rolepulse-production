@@ -117,13 +117,14 @@ export interface RecalculatePathPlanPayload {
 
 export async function recalculatePathPlan(
   planId: string,
-  payload: RecalculatePathPlanPayload,
+  payload?: RecalculatePathPlanPayload,
 ): Promise<CareerPathPlan> {
   return mockOrRequest(async () => {
     await wait()
     return createMockPlan({
       resume_id: 'resume_001',
       job_id: 'role_001',
+      plan_weeks: 8, hours_per_week: 8, difficulty_preference: 'balanced',
       ...payload,
     }, planId)
   }, async () => apiPost<CareerPathPlan>(`/path-plans/${planId}/recalculate`, payload))

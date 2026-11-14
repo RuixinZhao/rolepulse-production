@@ -34,6 +34,18 @@ const planConfig = reactive({
 
 const plan = computed(() => pathPlanStore.plan)
 const missingSkills = computed(() => plan.value?.simulations ?? [])
+const assessmentLabels = {
+  missing: '缺失', partial: '部分满足', matched: '已满足', insufficient_evidence: '证据不足',
+}
+async function refreshDiagnosis() {
+  if (!plan.value) return
+  errorText.value = ''
+  try {
+    await pathPlanStore.refreshDiagnosis()
+  } catch (error) {
+    errorText.value = error instanceof Error ? error.message : '重新诊断失败'
+  }
+}
 const canGenerate = computed(() => Boolean(resolveResumeId() && resolveJobId()))
 const guideStatusText = computed(() => {
   if (guideElapsedSeconds.value < 2) return '正在整理岗位要求、技能前置关系和你的学习约束'
@@ -131,7 +143,7 @@ async function initializePlan() {
 }
 
 watch(() => route.query.planId, (nextPlanId, previousPlanId) => {
-  if (nextPlanId && nextPlanId !== previousPlanId) void initializePlan()
+  if (nextPlanId && nextPlanId !== previousPlanId && nextPlanId !== plan.value?.plan_id) void initializePlan()
 })
 
 onMounted(() => {
@@ -165,7 +177,7 @@ onBeforeUnmount(stopGuideTimer)
       </section>
     </div>
 
-    <template v-else-if="plan">
+    <template v-else-if="plan && !errorText">
       <section class="panel" data-testid="career-missing-skills">
         <div class="section-heading">
           <span class="section-index">02</span>
@@ -174,7 +186,17 @@ onBeforeUnmount(stopGuideTimer)
             <p>仅来自本次匹配诊断中的“缺失”能力，不含已掌握、部分满足或证据不足项。</p>
           </div>
         </div>
-        <el-empty v-if="!missingSkills.length" description="当前目标岗位没有待补齐的技能" />
+        <div v-if="!missingSkills.length" data-testid="career-path-diagnosis">
+          <template v-if="plan.skill_assessments?.length">
+            <p>本次评估了 {{ plan.skill_assessments.length }} 项岗位技能。{{ plan.skill_assessments.some(item => item.category === 'missing') ? '缺失技能暂未关联到学习目录。' : '没有技能被判定为缺失。' }}</p>
+            <p v-for="item in plan.skill_assessments" :key="item.name">{{ item.name }} · {{ assessmentLabels[item.category] }}</p>
+          </template>
+          <p v-else>{{ plan.skill_assessments ? '当前岗位版本没有可评估的技能要求。' : '这份历史计划没有保存逐项诊断，可重新计算查看。' }}</p>
+          <el-button v-if="plan.skill_assessments?.some(item => item.category === 'insufficient_evidence')" type="primary" plain
+            @click="router.push({ name: 'resumes', query: { resume: plan.resume_id } })">去简历补充证据</el-button>
+          <el-button data-testid="refresh-path-diagnosis" @click="refreshDiagnosis">重新计算</el-button>
+          <el-button @click="router.push({ name: 'matching' })">返回人岗匹配</el-button>
+        </div>
         <div v-else class="skill-list">
           <article v-for="(skill, index) in missingSkills" :key="skill.skill_id || skill.skill" class="skill-item">
             <div class="skill-priority">{{ index + 1 }}</div>
@@ -186,7 +208,7 @@ onBeforeUnmount(stopGuideTimer)
         </div>
       </section>
 
-      <section class="panel" data-testid="career-learning-order">
+      <section v-if="missingSkills.length" class="panel" data-testid="career-learning-order">
         <div class="section-heading">
           <span class="section-index">03</span>
           <div>
@@ -194,8 +216,7 @@ onBeforeUnmount(stopGuideTimer)
             <p>已综合技能收益、投入成本和前置关系。</p>
           </div>
         </div>
-        <el-empty v-if="!missingSkills.length" description="暂无学习顺序" />
-        <ol v-else class="learning-timeline">
+        <ol class="learning-timeline">
           <li v-for="(skill, index) in missingSkills" :key="`order-${skill.skill_id || skill.skill}`">
             <span class="timeline-order">{{ index + 1 }}</span>
             <div class="timeline-content">
@@ -227,7 +248,7 @@ onBeforeUnmount(stopGuideTimer)
       </section>
     </template>
 
-    <section v-else class="panel" data-testid="career-path-empty">
+    <section v-else-if="!errorText" class="panel" data-testid="career-path-empty">
       <el-empty description="请选择目标岗位后生成成长路径">
         <el-button type="primary" :disabled="!canGenerate" @click="generatePlan">生成缺失技能清单</el-button>
       </el-empty>

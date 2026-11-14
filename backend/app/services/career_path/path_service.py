@@ -438,6 +438,10 @@ class CareerPathService:
             "hours_per_week": request["hours_per_week"], "budget_hours": budget,
             "current_score": current["score"], "projected_score": projected["score"],
             "predictions": predictions, "steps": steps, "simulations": simulations,
+            "skill_assessments": [
+                {"name": item["name"], "category": item["category"]}
+                for item in current["assessments"]
+            ],
             "adjacent_jobs": self._adjacent_roles(profile, job.id),
             "risks": [
                 "学习结果为预测画像，完成项目并确认后才写入正式人才画像"

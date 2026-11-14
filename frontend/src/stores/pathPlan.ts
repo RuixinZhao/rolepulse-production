@@ -37,7 +37,15 @@ export const usePathPlanStore = defineStore('pathPlan', {
         this.loading = false
       }
     },
-    async recalculate(payload: RecalculatePathPlanPayload) {
+    async refreshDiagnosis() {
+      this.loading = true
+      try {
+        return await this.recalculate()
+      } finally {
+        this.loading = false
+      }
+    },
+    async recalculate(payload?: RecalculatePathPlanPayload) {
       if (!this.plan) throw new Error('请先生成成长路径')
       this.loading = true
       try {
