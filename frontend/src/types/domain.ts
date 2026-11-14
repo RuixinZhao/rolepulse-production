@@ -340,6 +340,15 @@ export interface RolePrototypeReport {
   evidence_task_id: string | null
   status: 'empty' | 'ready'
   items: RolePrototype[]
+  observations?: Array<{
+    suggested_name: string
+    stage: 'baseline_gap'
+    origin_count: number
+    responsibilities: RolePrototypeFeature[]
+    capabilities: RolePrototypeFeature[]
+    scenarios: RolePrototypeFeature[]
+    sources: Array<{ title: string; url: string; published_at?: string | null }>
+  }>
   audit: {
     collection: { raw: number; accepted: number; duplicates: number; noise: number }
     extracted_candidate_count: number
@@ -348,7 +357,7 @@ export interface RolePrototypeReport {
     rejected: Array<{ candidate: string; reason: string }>
     prompt_sha256: string | null
     model: string | null
-    extraction_mode?: 'spark' | 'spark_with_verified_cross_source_templates'
+    extraction_mode?: 'spark' | 'spark_with_verified_cross_source_templates' | 'reviewed_issue_and_pr_titles_with_deepseek_rag'
     policy: string
   }
 }

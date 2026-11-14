@@ -301,3 +301,49 @@ def test_keyword_suggestions_are_grounded_and_remove_generic_skills(tmp_path: Pa
     assert result["items"][0]["search_query"] == '"OpenClaw" 团队分工 岗位职责'
     assert result["items"][0]["recent_180d_count"] == 2
     assert result["items"][0]["evidence_ids"] == ["jd_1", "jd_2"]
+
+
+def test_two_threads_from_the_same_repository_are_not_independent() -> None:
+    docs = [
+        _document("src_1", "专人协调机器人数据采集、质检和训练回流，开展机器人数据质量评估", url_suffix="1"),
+        _document("src_2", "负责打通真机数据、仿真数据与评测反馈", url_suffix="2"),
+    ]
+    for doc, suffix in zip(docs, ["issues/1", "pull/2"]):
+        doc["source_url"] = f"https://github.com/org/repo/{suffix}"
+    candidates, rejected = _validate_extraction(_model_payload(), docs)
+    assert not candidates and "同一项目" in rejected[0]["reason"]
+    docs[1]["source_url"] = "https://github.com/other/another/issues/2"
+    valid, _ = _validate_extraction(_model_payload(), docs)
+    assert len(valid) == 1
+
+
+def test_large_batch_keeps_minority_project_in_prompt(tmp_path: Path) -> None:
+    folder = tmp_path / "external_evidence_many" / "processed"
+    folder.mkdir(parents=True)
+    docs = [
+        _document(f"doc_{i}", f"团队负责自动评测、治理和持续监控工作流，需要长时间协调质量问题 {i}", url_suffix=str(i))
+        for i in range(80)
+    ]
+    for i, doc in enumerate(docs):
+        org = "small" if i == 79 else "busy"
+        doc["source_url"] = f"https://github.com/{org}/repo/issues/{i}"
+    (folder / "source_documents.jsonl").write_text("\n".join(map(json.dumps, docs)))
+    _, sampled, audit = load_evidence_documents(tmp_path)
+    assert len(sampled) == 64 and docs[-1] in sampled
+    assert audit["eligible"] == 80 and audit["not_sampled"] == 16
+
+
+def test_missing_baseline_is_an_observation_not_an_admitted_prototype(tmp_path: Path, monkeypatch) -> None:
+    class BaselineGap:
+        async def analyze(self, *args, **kwargs):
+            return {"comparison": {"classification": {"status": "no_similar_role"}}}
+
+    _write_task(tmp_path)
+    settings = Settings(external_evidence_data_dir=tmp_path, role_prototype_output_path=tmp_path / "out.json")
+    monkeypatch.setattr(prototype_radar, "build_spark_client", lambda _: ExtractingSpark())
+    monkeypatch.setattr(prototype_radar, "build_agent", lambda _: BaselineGap())
+    report = asyncio.run(RolePrototypeRadar(settings).discover("external_evidence_test"))
+    assert not report["items"] and report["audit"]["accepted_prototype_count"] == 0
+    observation, = report["observations"]
+    assert observation["stage"] == "baseline_gap"
+    assert len(observation["sources"]) == observation["origin_count"] == 2

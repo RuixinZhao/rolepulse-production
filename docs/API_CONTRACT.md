@@ -358,12 +358,13 @@ GET  /api/v1/role-prototypes/discovery-tasks/{taskId}
 
 `keyword-suggestions` 只依据本地 `governed_jds` 近 180 天有效 JD 中能在原文回查的
 技能生成 Evidence 搜索词，不由模型自由补词。`discovery-tasks` 读取 Evidence 采集任务的
-`processed/source_documents.jsonl`，去除搜索壳、验证码页面和重复内容后调用星火大模型，
-每次最多抽取两个雏形。
+`processed/source_documents.jsonl`，去除搜索壳、验证码页面和重复内容后按来源项目轮流抽样（至多 64 篇），调用已配置的模型，
+每次最多抽取五种不同分工。一个仓库里的多条 issue / PR 只算一个来源；没有足够证据可以为空。未入样的合格条目保留在数据源库。
 
 雏形的每项职责和能力必须附带可在原文逐字匹配的引用，并至少由两条独立文档支持；
 随后复用旧岗位 RAG 的名称、职责、能力三维比较。`rename_only`、
 `similar_existing_role`、`single_dimension_change`、`no_similar_role` 均不进入展示池，
+其中有跨项目逐字证据但没有可比基线的 `no_similar_role` 可在独立的 `observations` 列表显示，不计入雏形数。
 只有 `substantive_change` 可以作为 `pending` 雏形展示。没有 Spark 凭据、没有足够证据
 或没有候选通过门槛时，接口不得使用规则猜测或伪造岗位。
 

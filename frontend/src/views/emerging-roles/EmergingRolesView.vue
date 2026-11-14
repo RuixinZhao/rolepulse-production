@@ -435,7 +435,7 @@ onMounted(async () => {
       <template v-else-if="prototypeReport">
         <div class="prototype-audit">
           <span>Evidence 原始 {{ prototypeReport.audit.collection.raw }} 条</span>
-          <span>治理后 {{ prototypeReport.audit.collection.accepted }} 条</span>
+          <span>本轮阅读 {{ prototypeReport.audit.collection.accepted }} 条</span>
           <span>噪声/重复 {{ prototypeReport.audit.collection.noise + prototypeReport.audit.collection.duplicates }} 条</span>
           <span>RAG 门槛通过 {{ prototypeReport.audit.accepted_prototype_count }} 个</span>
           <small>{{ prototypeReport.audit.policy }}</small>
@@ -505,6 +505,20 @@ onMounted(async () => {
             </details>
           </article>
         </div>
+        <section v-if="prototypeReport.observations?.length" class="prototype-sources" data-testid="prototype-observations">
+          <h3>待验证的分工预测</h3>
+          <p class="muted">这些工作在多个开源项目中反复出现，但还没有找到足够相似的历史岗位作比较，暂不计入雏形池。</p>
+          <details v-for="lead in prototypeReport.observations" :key="lead.suggested_name">
+            <summary>{{ lead.suggested_name }} · {{ lead.origin_count }} 个独立来源</summary>
+            <p><b>可能的职责：</b>{{ lead.responsibilities.map(x => x.text).join('；') }}</p>
+            <p><b>涉及的能力：</b>{{ lead.capabilities.map(x => x.text).join('；') }}</p>
+            <p v-if="lead.scenarios.length"><b>场景：</b>{{ lead.scenarios.map(x => x.text).join('；') }}</p>
+            <div v-for="source in lead.sources" :key="source.url">
+              <a v-if="safePrototypeUrl(source.url)" :href="safePrototypeUrl(source.url)" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+              <small> · {{ source.published_at?.slice(0, 10) }}</small>
+            </div>
+          </details>
+        </section>
       </template>
       <div v-else-if="prototypeLoading" class="prototype-loading"><el-skeleton :rows="3" animated /></div>
       <p v-if="archiveError" class="prototype-archive-note">{{ archiveError }}</p>

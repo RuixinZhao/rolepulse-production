@@ -1,7 +1,7 @@
 """Evidence-grounded role-prototype discovery.
 
 Forum and technology-community content is treated as a weak labour-market
-signal, never as recruitment evidence.  Spark may extract at most two
+signal, never as recruitment evidence.  Spark may extract up to five
 candidate divisions of labour, but deterministic gates verify every quoted
 span and reject candidates that the historical role RAG identifies as a
 rename, a close existing role, or an unresolved knowledge-base gap.
@@ -30,6 +30,7 @@ from app.services.emerging_role_radar.candidate_catalog import load_governed_rec
 
 MIN_QUOTE_CHARS = 8
 MIN_INDEPENDENT_DOCUMENTS = 2
+MAX_PROTOTYPES = 5
 MAX_EVIDENCE_TASKS = 4
 MAX_SOURCE_DOCUMENTS = 64
 MAX_SOURCE_TEXT_CHARS = 1000
@@ -153,6 +154,20 @@ def _role_signal_score(document: dict[str, Any]) -> int:
     return sum(signal in corpus for signal in signals)
 
 
+def _evidence_origin(document: dict[str, Any]) -> str:
+    """Treat issues, PRs and releases of one repository as one origin."""
+    url = urlparse(str(document.get("source_url") or ""))
+    host = (url.hostname or "").casefold()
+    parts = url.path.strip("/").split("/")
+    if host in {"github.com", "gitee.com"} and len(parts) >= 2:
+        return f"{host}/{'/'.join(parts[:2]).casefold()}"
+    if host == "pypi.org" and len(parts) >= 2:
+        return f"{host}/{parts[1].casefold()}"
+    if host == "huggingface.co" and parts:
+        return f"{host}/{parts[0].casefold()}"
+    return f"{host}/{url.path.strip('/').casefold()}"
+
+
 def load_evidence_documents(
     data_root: Path,
     evidence_task_id: str | None = None,
@@ -195,16 +210,31 @@ def load_evidence_documents(
     accepted.sort(
         key=lambda item: (
             _role_signal_score(item),
-            str(item.get("published_at") or item.get("crawled_at") or ""),
+            str(_parse_date(item.get("published_at")) or ""),
         ),
         reverse=True,
     )
+    # Limit the prompt, not the governed corpus. Rotate across projects so
+    # a burst of activity in one repository cannot consume all 64 slots.
+    buckets: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for document in accepted:
+        buckets[_evidence_origin(document)].append(document)
+    sampled: list[dict[str, Any]] = []
+    for depth in range(max((len(group) for group in buckets.values()), default=0)):
+        for group in buckets.values():
+            if depth < len(group):
+                sampled.append(group[depth])
+                if len(sampled) == MAX_SOURCE_DOCUMENTS:
+                    break
+        if len(sampled) == MAX_SOURCE_DOCUMENTS:
+            break
     return (
         task_dirs[0].name,
-        accepted[:MAX_SOURCE_DOCUMENTS],
+        sampled,
         {
             "raw": len(raw),
-            "accepted": min(len(accepted), MAX_SOURCE_DOCUMENTS),
+            "accepted": len(sampled),
+            **({"eligible": len(accepted), "not_sampled": len(accepted) - len(sampled)} if len(sampled) < len(accepted) else {}),
             "duplicates": duplicates,
             "noise": noise,
         },
@@ -347,7 +377,7 @@ def _validate_extraction(
         raise ValueError("Spark 未返回 candidates 数组")
     valid: list[dict[str, Any]] = []
     rejected: list[dict[str, str]] = []
-    for index, value in enumerate(candidates[:2], 1):
+    for index, value in enumerate(candidates[:MAX_PROTOTYPES], 1):
         if not isinstance(value, dict):
             rejected.append({"candidate": str(index), "reason": "候选不是对象"})
             continue
@@ -380,6 +410,13 @@ def _validate_extraction(
             continue
         if len(evidence_ids) < MIN_INDEPENDENT_DOCUMENTS:
             rejected.append({"candidate": name, "reason": "少于 2 条独立原文证据"})
+            continue
+        origins = {_evidence_origin(documents_by_id[key]) for key in evidence_ids}
+        if len(origins) < MIN_INDEPENDENT_DOCUMENTS:
+            rejected.append({"candidate": name, "reason": "证据来自同一项目或同一原文"})
+            continue
+        if any(_normalized_text(prior["suggested_name"]) == _normalized_text(name) for prior in valid):
+            rejected.append({"candidate": name, "reason": "候选名称重复"})
             continue
         if not responsibilities or not capabilities:
             rejected.append({"candidate": name, "reason": "缺少可逐字核验的职责或能力证据"})
@@ -566,7 +603,7 @@ def _verified_recurring_work_candidates(
                 "scenarios": [],
             }
         )
-    return candidates[:2]
+    return candidates[:MAX_PROTOTYPES]
 
 
 def _localize_candidate_display(candidate: dict[str, Any]) -> dict[str, Any]:
@@ -668,6 +705,21 @@ def _candidate_for_rag(
     }
 
 
+def observation(candidate: dict[str, Any], documents: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Expose a traceable forecast separately from admitted prototypes."""
+    evidence = [documents[key] for key in candidate["evidence_ids"]]
+    return {
+        "suggested_name": candidate["suggested_name"],
+        "stage": "baseline_gap",
+        "responsibilities": candidate["responsibilities"],
+        "capabilities": candidate["capabilities"],
+        "scenarios": candidate["scenarios"],
+        "origin_count": len({_evidence_origin(doc) for doc in evidence}),
+        "sources": [{"title": doc.get("job_title"), "url": doc["source_url"],
+                     "published_at": doc.get("published_at")} for doc in evidence],
+    }
+
+
 class RolePrototypeRadar:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
@@ -691,7 +743,7 @@ class RolePrototypeRadar:
                 "重复出现的人工职责与能力组合"
             ),
             "hard_rules": [
-                "最多返回2个候选；没有可靠候选时返回空数组",
+                f"最多返回{MAX_PROTOTYPES}个不同分工，证据不足可少于此数或返回空数组",
                 (
                     "产品、项目、工具、课程和学习问题本身不是岗位；但若至少2个独立来源"
                     "重复描述了围绕编排、评测、治理、安全、质量或交付的人工工作责任，"
@@ -764,10 +816,16 @@ class RolePrototypeRadar:
         }
         agent = build_agent(self._settings)
         items: list[dict[str, Any]] = []
+        observations = []
         for candidate in extracted:
             rag_candidate = _candidate_for_rag(candidate, documents_by_id)
             analysis = await agent.analyze(rag_candidate, client=client)
+            if (analysis.get("agent") or {}).get("hallucination_guard", {}).get("passed") is False:
+                rejected.append({"candidate": candidate["suggested_name"], "reason": "模型未通过历史岗位语义比对校验"})
+                continue
             classification = analysis["comparison"]["classification"]["status"]
+            if classification == "no_similar_role":
+                observations.append(observation(candidate, documents_by_id))
             if classification != "substantive_change":
                 rejected.append(
                     {
@@ -823,6 +881,7 @@ class RolePrototypeRadar:
             "evidence_task_id": task_id,
             "status": "ready",
             "items": items,
+            "observations": observations,
             "audit": {
                 "collection": collection_audit,
                 "extracted_candidate_count": len(extracted),
