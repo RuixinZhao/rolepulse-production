@@ -591,7 +591,9 @@ onMounted(async () => {
           </div>
         </div>
         <template v-if="comparison">
-          <p v-if="workspace && (workspace.current_period !== workspace.calendar_period || workspace.year_only_jd_count || skippedPeriods)" class="coverage-note" data-testid="evolution-history-coverage">
+          <p v-if="workspace && (workspace.recommended_comparison || workspace.shared_evidence || workspace.current_period !== workspace.calendar_period || workspace.year_only_jd_count || skippedPeriods)" class="coverage-note" data-testid="evolution-history-coverage">
+            <span v-if="workspace.recommended_comparison">已选最近可比季度，基准期至少 10 条、分析期至少 20 条含技能的 JD。</span>
+            <span v-if="workspace.shared_evidence">两个「AI产品经理」历史条目共用已去重的 JD。</span>
             <span v-if="workspace.current_period !== workspace.calendar_period">当前自然季度 {{ workspace.calendar_period }} · {{ periods.find(p => p.id === workspace?.calendar_period)?.jd_count ?? 0 }} 条 JD。</span>
             <span v-if="skippedPeriods">两次观测之间相隔 {{ skippedPeriods }} 个季度。</span>
             <span v-if="workspace.year_only_jd_count">另有 {{ workspace.year_only_jd_count }} 条 JD 仅记录年份，可在年度趋势中查看。</span>

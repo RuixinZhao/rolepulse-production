@@ -7,7 +7,7 @@ from datetime import date, datetime, timezone
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.engine import Engine
 
 
@@ -42,18 +42,18 @@ class EvolutionStorageRepository:
             return {row["role_id"]: {key: row[key] for key in ("matched_record_count", "jd_count", "company_count")}
                     for row in rows}
 
-    def fetch_governed_jds(self, role_id: str | None = None) -> list[dict[str, Any]]:
+    def fetch_governed_jds(self, role_id: str | tuple[str, ...] | None = None) -> list[dict[str, Any]]:
         assignment_where = ""
         parameters: dict[str, Any] = {}
-        if role_id:
+        if role_id is not None:
             assignment_where = (
                 "AND EXISTS (SELECT 1 FROM core.jd_role_assignments assignment "
-                "WHERE assignment.record_id=jd.record_id AND assignment.role_id=:role_id "
+                "WHERE assignment.record_id=jd.record_id AND assignment.role_id IN :role_ids "
                 "AND assignment.assignment_type='primary' AND assignment.audit_status='approved')"
             )
-            parameters["role_id"] = role_id
+            parameters["role_ids"] = (role_id,) if isinstance(role_id, str) else role_id
         with self.engine.connect() as connection:
-            rows = connection.execute(text(
+            statement = text(
                 "SELECT jd.record_id, jd.source_document_id, jd.dataset_id, jd.source_name, jd.source_domain, "
                 "jd.source_url, jd.company_name, jd.normalized_company_name, jd.job_title, jd.normalized_title, "
                 "jd.published_at, jd.crawled_at, jd.date_confidence, jd.responsibilities, jd.requirements, "
@@ -62,7 +62,10 @@ class EvolutionStorageRepository:
                 "FROM core.active_normalized_jds jd WHERE jd.cleaning_status = 'valid' "
                 f"AND jd.is_latest_version = true "
                 f"AND (jd.published_at IS NOT NULL OR jd.crawled_at IS NOT NULL) {assignment_where}"
-            ), parameters).mappings()
+            )
+            if role_id is not None:
+                statement = statement.bindparams(bindparam("role_ids", expanding=True))
+            rows = connection.execute(statement, parameters).mappings()
             return [dict(row) for row in rows]
 
     def persist_candidate(

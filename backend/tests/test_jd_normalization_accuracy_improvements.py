@@ -110,3 +110,45 @@ def test_requirement_filter_removes_json_and_privacy_noise() -> None:
     assert not processor._is_candidate_requirement('"locationIds": [')
     assert not processor._is_candidate_requirement("本公司将依法处理求职者个人信息和隐私")
     assert not processor._is_candidate_requirement("岗位职责：")
+
+
+def test_official_publish_time_overrides_invented_quarter_and_preserves_crawl_time() -> None:
+    from datetime import datetime, timezone
+
+    # The UTC timestamp falls on September 30, while the employer published it on October 1 in China.
+    timestamp = int(datetime(2025, 9, 30, 16, 30, tzinfo=timezone.utc).timestamp() * 1000)
+    item = RawJD(1, {"record_type": "enterprise_job_detail_raw", "source_name": "小米",
+                     "crawled_at": "2026-08-11T19:08:30Z", "list_item_raw": {"publish_time": timestamp}}, "JD")
+    model = dict(_model_record(), published_at="2025-09-30", crawled_at="2027-01-01", date_confidence="high")
+    result = finalize_record(model, item, "test")
+    assert result["published_at"] == "2025-10-01"
+    assert result["crawled_at"] == item.metadata["crawled_at"]
+    assert result["date_confidence"] == "high"
+    assert result["company_name"] == "小米"
+
+
+def test_invalid_or_update_only_source_never_creates_a_quarterly_publication() -> None:
+    for field, value in [("publishDate", "2026-02-30"), ("publish_time", 2025), ("publishDate", "2026-12-01"),
+                         ("LastUpdateTime", "2025-12-11"), ("publishDate", "2025")]:
+        item = RawJD(1, {"record_type": "ncss_job_detail_raw", "crawled_at": "2026-08-12",
+                         "list_item_raw": {field: value}}, "招聘2027届，更新日期：2025-12-11")
+        result = finalize_record(dict(_model_record(), published_at="2025-12-11", date_confidence="high"), item, "test")
+        assert result["published_at"] == ""
+        assert result["date_confidence"] == "low"
+
+
+def test_publisher_label_and_manual_source_date_are_preserved() -> None:
+    ncss = RawJD(1, {"record_type": "ncss_job_detail_raw", "list_item_raw": {}}, "发布日期：2025年12月5日")
+    assert finalize_record(_model_record(), ncss, "test")["published_at"] == "2025-12-05"
+    upload = RawJD(1, {"record_type": "manual_upload", "list_item_raw": {"published_at": "2025-10-01"}},
+                   "2026-04-02更新")
+    assert finalize_record(dict(_model_record(), published_at="2026-04-02"), upload, "test")["published_at"] == "2025-10-01"
+
+
+def test_public_platform_is_not_treated_as_employer_and_label_respects_offset() -> None:
+    item = RawJD(1, {"record_type": "enterprise_job_detail_raw", "source_domain": "job.ncss.cn",
+                     "source_name": "国家大学生就业服务平台", "list_item_raw": {}},
+                 "发布时间：2025-09-30T23:59:00Z")
+    result = finalize_record(_model_record(), item, "test")
+    assert result["company_name"] == ""
+    assert result["published_at"] == "2025-10-01"

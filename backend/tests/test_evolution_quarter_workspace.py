@@ -89,3 +89,47 @@ def test_year_only_role_exposes_annual_series_and_no_quarter_claims(monkeypatch)
     assert data["year_only_jd_count"] == 1
     assert not data["skills"] and not data["events"]
     assert [p["weight"] for p in data["annual_trend"]["points"]] == [1, None, None]
+
+
+def test_default_prefers_latest_comparable_pair_regardless_of_skill_direction(monkeypatch):
+    terms = ["Swift", "UIKit", "Python", "Git", "Java"]
+    records = []
+    for period, n, sources, skills in [
+        ("2025-10-03", 15, 2, ["C", "Rust"]),
+        ("2026-01-03", 10, 2, terms), ("2026-04-03", 20, 2, terms),
+        ("2026-07-03", 20, 1, terms), ("2026-10-03", 4, 2, terms),
+    ]:
+        records.extend(record(f"{period}-{i}", period, skills, f"C{i % 3}", str(i % sources)) for i in range(n))
+    svc = service_for(records, monkeypatch)
+    automatic = svc.quarter_workspace("ios")
+    assert (automatic["previous_period"], automatic["current_period"]) == ("2026-Q1", "2026-Q2")
+    assert automatic["recommended_comparison"] and not automatic["diffs"]
+    manual = svc.quarter_workspace("ios", "2026-Q3", "2026-Q4")
+    assert (manual["previous_period"], manual["current_period"]) == ("2026-Q3", "2026-Q4")
+    assert not manual["recommended_comparison"]
+    assert svc.quarter_workspace("ios", current_period="2026-Q4")["current_period"] == "2026-Q4"
+    assert svc.quarter_workspace("ios", previous_period="2025-Q4")["previous_period"] == "2025-Q4"
+
+
+def test_two_verified_product_manager_ids_share_one_evidence_scope(monkeypatch):
+    from app.services.role_evolution.evolution_service import AI_PRODUCT_MANAGER_ROLE_IDS
+
+    first, second = AI_PRODUCT_MANAGER_ROLE_IDS
+    records = [record("jd1", "2026-04-03", ["Python"]), record("jd2", "2026-08-07", ["Python"])]
+    svc = service_for([], monkeypatch)
+    svc._role = lambda key: EvolutionRole(id=key, name="AI产品经理", industry="技术", description="")
+    requested = []
+    def fetch(scope):
+        requested.append(scope)
+        return records if scope == AI_PRODUCT_MANAGER_ROLE_IDS else []
+    svc.evolution_storage = SimpleNamespace(fetch_governed_jds=fetch)
+    for key in (first, second):
+        result = svc.quarter_workspace(key)
+        assert result["job_id"] == key and result["shared_evidence"]
+        assert result["matched_record_count"] == 2
+        skill = result["skills"][0]
+        evidence = svc.quarter_evidences(key, "2026-Q2", "2026-Q3", skill["skill_id"])
+        assert set(row["id"] for row in evidence) == set(skill["previous_evidence_ids"] + skill["current_evidence_ids"])
+    unrelated = svc.quarter_workspace("different-role-with-same-name")
+    assert not unrelated["shared_evidence"] and not unrelated["skills"]
+    assert requested == [AI_PRODUCT_MANAGER_ROLE_IDS] * 4 + ["different-role-with-same-name"]

@@ -23,6 +23,10 @@ from app.services.role_evolution.quarter_report import quarter_report
 from app.services.role_evolution.temporal_analysis import TemporalEvolutionAnalyzer, skill_frequency
 
 
+# These catalog records were reviewed as the same occupation. Scope only quarterly evidence.
+AI_PRODUCT_MANAGER_ROLE_IDS = ("role_4488e3954c850b1fe8e7", "role_a325454f65df8598894c")
+
+
 class RoleEvolutionServiceError(Exception):
     def __init__(self, message: str, code: int, http_status: int = 400) -> None:
         super().__init__(message)
@@ -415,11 +419,12 @@ class RoleEvolutionService:
         except SQLAlchemyError as error:
             raise RoleEvolutionServiceError("PostgreSQL 岗位归属暂时不可用。", 503206, 503) from error
 
-    def _assigned_records(self, job: EvolutionRole, *, prepare_assignments: bool = False) -> list[dict[str, Any]]:
+    def _assigned_records(self, job: EvolutionRole, *, prepare_assignments: bool = False, quarter_scope: bool = False) -> list[dict[str, Any]]:
         try:
             if prepare_assignments:
                 self._prepare_role_assignments()
-            return self.evolution_storage.fetch_governed_jds(job.id) if self.evolution_storage else []
+            scope = AI_PRODUCT_MANAGER_ROLE_IDS if quarter_scope and job.id in AI_PRODUCT_MANAGER_ROLE_IDS else job.id
+            return self.evolution_storage.fetch_governed_jds(scope) if self.evolution_storage else []
         except SQLAlchemyError as error:
             raise RoleEvolutionServiceError(
                 "PostgreSQL 治理 JD 暂时不可用，请检查数据库连接和迁移状态。",
@@ -525,7 +530,7 @@ class RoleEvolutionService:
     def _quarter_analysis(self, job: EvolutionRole, previous_period: str | None, current_period: str | None) -> dict[str, Any]:
         from app.services.role_evolution.quarter_skills import enrich_quarter_skills
 
-        self.temporal = TemporalEvolutionAnalyzer(enrich_quarter_skills(self._assigned_records(job)))
+        self.temporal = TemporalEvolutionAnalyzer(enrich_quarter_skills(self._assigned_records(job, quarter_scope=True)))
         try:
             return self.temporal.quarter_history(previous_period, current_period)
         except ValueError as error:
@@ -592,10 +597,12 @@ class RoleEvolutionService:
             "previous_period": previous["label"], "current_period": current["label"],
             "growth_rate": round((current["effective_jd_count"] - base) / base, 4) if base else None,
             "company_count": current["company_count"], "evidence_count": current["raw_jd_count"],
-            "highlight": "按已审核归属的岗位聚合有效 JD。日期仅精确到年份的记录纳入年度统计。技能提及率按提及该技术的 JD 权重合计除以同期有效 JD 权重合计，同一 JD 内同一技能只计一次。",
+            "highlight": "样本覆盖境内外招聘来源和各工作地点。日期仅精确到年份的记录纳入年度统计。技能提及率按提及该技术的 JD 权重合计除以同期有效 JD 权重合计，同一 JD 内同一技能只计一次。",
         }]
         return {
             "job_id": job.id, "role_name": job.name, "industry": job.industry, "periods": periods,
+            "recommended_comparison": history["recommended_comparison"],
+            "shared_evidence": job.id in AI_PRODUCT_MANAGER_ROLE_IDS,
             "previous_period": previous["id"], "current_period": current["id"],
             "calendar_period": history["calendar_period"], "annual_periods": history["annual_periods"],
             "year_only_jd_count": history["year_only_jd_count"], "matched_record_count": history["matched_record_count"],

@@ -423,6 +423,20 @@ class TemporalEvolutionAnalyzer:
             if period is not None and period not in by_id:
                 raise ValueError("所选季度超出该岗位可选的历史范围")
         observed = [q for q in quarters if q["observable_jd_count"]]
+        recommended_comparison = False
+        if previous_period is None and current_period is None:
+            # Choose by recency and sample quality, independent of measured skill changes.
+            for index in range(len(observed) - 1, 0, -1):
+                current = observed[index]
+                if current["observable_jd_count"] < 20:
+                    continue
+                for previous in reversed(observed[:index]):
+                    if len(previous["skills"].keys() | current["skills"].keys()) >= 5 and sample_assessment(previous, current)["sufficient"]:
+                        previous_period, current_period = previous["id"], current["id"]
+                        recommended_comparison = True
+                        break
+                if recommended_comparison:
+                    break
         if current_period is None:
             candidates = [q for q in observed if previous_period is None or q["id"] > previous_period]
             current_period = (candidates[-1] if candidates else quarters[-1])["id"]
@@ -448,6 +462,7 @@ class TemporalEvolutionAnalyzer:
         ]
         return {
             "quarters": quarters, "years": years, "previous": previous, "current": current, "sample_assessment": assessment,
+            "recommended_comparison": recommended_comparison,
             "changes": changes, "calendar_period": quarters[-1]["id"], "annual_periods": annual_periods,
             "year_only_jd_count": sum(year_only.values()), "observation_date_fallback_count": fallback_count,
             "matched_record_count": len(matched),

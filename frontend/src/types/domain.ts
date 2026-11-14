@@ -946,6 +946,8 @@ export interface QuarterSkillObservation {
 }
 
 export interface EvolutionQuarterWorkspace {
+  recommended_comparison?: boolean
+  shared_evidence?: boolean
   annual_trend: EvolutionSkillTrend
   skill_options: { skill_id: string; skill: string }[]
   calendar_period: string

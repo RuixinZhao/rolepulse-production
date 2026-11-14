@@ -20,7 +20,7 @@ import re
 import sys
 import time
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError, URLError
@@ -589,6 +589,47 @@ def build_raw_fallback_record(item: RawJD) -> dict[str, Any]:
     }
 
 
+# The integrated recruiting portals display Chinese civil dates. Offsets on API
+# timestamps are converted before assigning the posting to a quarter.
+RECRUITMENT_TIMEZONE = timezone(timedelta(hours=8))
+PUBLICATION_KEYS = ("published_at", "publishDate", "publish_time", "publishTime", "firstPostTime",
+                    "formatPublishTime", "datePosted", "publishedAt")
+PUBLICATION_LABEL = re.compile(
+    r"(?:发布日期|发布时间|首发时间|date posted)\s*[:：]\s*"
+    r"(\d{4}[-/]\d{1,2}[-/]\d{1,2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?"
+    r"(?!\d)|\d{4}年\d{1,2}月\d{1,2}日|\d{13}(?!\d))", re.I
+)
+
+
+def recruitment_day(value: Any) -> date | None:
+    source = str(value or "").strip()
+    try:
+        if re.fullmatch(r"[0-9]{10}|[0-9]{13}", source):
+            epoch = int(source) / (1000 if len(source) == 13 else 1)
+            return datetime.fromtimestamp(epoch, RECRUITMENT_TIMEZONE).date()
+        if not re.match(r"^\d{4}[-/年]\d{1,2}[-/月]\d{1,2}", source):
+            return None
+        calendar = re.fullmatch(r"(\d{4})[-/年](\d{1,2})[-/月](\d{1,2})日?", source)
+        if calendar:
+            return date(*map(int, calendar.groups()))
+        stamp = datetime.fromisoformat(source.replace("Z", "+00:00"))
+        return (stamp.astimezone(RECRUITMENT_TIMEZONE) if stamp.tzinfo else stamp).date()
+    except (ValueError, OSError, OverflowError):
+        return None
+
+
+def source_publication_day(item: RawJD) -> date | None:
+    fields = item.metadata.get("list_item_raw") or {}
+    observed = recruitment_day(item.metadata.get("crawled_at"))
+    candidates = [fields.get(key) for key in PUBLICATION_KEYS]
+    candidates.extend(PUBLICATION_LABEL.findall(item.detail_text or ""))
+    for value in candidates:
+        day = recruitment_day(value)
+        if day and (observed is None or day <= observed):
+            return day
+    return None
+
+
 def finalize_record(
     record: dict[str, Any],
     item: RawJD,
@@ -636,7 +677,22 @@ def finalize_record(
         record["normalized_title"] = record["normalized_title"] or record["job_title"]
     record["city"] = record["city"] or str(list_item.get("areaCodeName") or "")
     record["education"] = record["education"] or str(list_item.get("degreeName") or "")
-    record["crawled_at"] = record["crawled_at"] or item.metadata.get("crawled_at", "")
+    record["crawled_at"] = item.metadata.get("crawled_at") or record["crawled_at"]
+    published = source_publication_day(item)
+    if published:
+        record["published_at"] = published.isoformat()
+        record["date_confidence"] = "high"
+    elif item.metadata.get("record_type") in {"enterprise_job_detail_raw", "ncss_job_detail_raw"}:
+        # Model output can mistake a cohort, update or crawl date for publication.
+        record["published_at"] = ""
+        record["date_confidence"] = "low"
+    if (
+        not record["company_name"]
+        and item.metadata.get("record_type") == "enterprise_job_detail_raw"
+        and item.metadata.get("source_domain") != "job.ncss.cn"
+        and metadata_source_name != "国家大学生就业服务平台"
+    ):
+        record["company_name"] = metadata_source_name
     # The uploaded source text is evidence and must not be replaced by a shortened
     # model reconstruction. Keep it byte-for-byte for downstream deterministic recall.
     record["raw_text"] = item.detail_text if is_manual_upload and item.detail_text else (record["raw_text"] or item.detail_text)
