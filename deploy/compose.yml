@@ -33,6 +33,12 @@ services:
     restart: unless-stopped
     init: true
     env_file: /opt/rolepulse/shared/backend.env
+    environment:
+      BACKEND_LLM_PROVIDER: spark
+      SPARK_MODEL: spark-x2.6
+      SPARK_TRANSPORT: http
+      BACKEND_RESUME_SEMANTIC_ENRICHMENT: 'true'
+      BACKEND_RESUME_FULL_CONTEXT_EXTRACTION: 'true'
     volumes:
       - /opt/rolepulse/shared/backend-data:/app/backend/data
       - /opt/rolepulse/shared/resumes:/app/backend/storage/resumes

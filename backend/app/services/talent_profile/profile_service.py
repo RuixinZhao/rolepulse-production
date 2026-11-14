@@ -893,7 +893,7 @@ def _apply_semantic_records(
                 "start_date": fields.get("start_date"),
                 "end_date": fields.get("end_date"),
                 "confidence": confidence,
-                "source": "deepseek_semantic",
+                "source": f"{settings.llm_provider}_semantic",
                 "source_location": location,
                 "evidence": quote,
                 "evidence_refs": references,
@@ -911,7 +911,7 @@ def _apply_semantic_records(
                 **fields,
                 "id": candidate_id,
                 "confidence": confidence,
-                "source": "deepseek_semantic",
+                "source": f"{settings.llm_provider}_semantic",
                 "source_location": location,
                 "evidence": quote,
                 "evidence_refs": references,
@@ -935,7 +935,7 @@ def _apply_semantic_records(
                 "evidence": quote,
                 "confidence": confidence,
                 "candidate": True,
-                "source": "deepseek_semantic",
+                "source": f"{settings.llm_provider}_semantic",
                 "source_section": "项目经历",
                 "source_location": location,
                 "evidence_refs": references,
@@ -966,7 +966,7 @@ def _apply_semantic_records(
                 "name": name,
                 "category": "语义识别候选",
                 "original_mentions": [name],
-                "extraction_source": "deepseek_semantic",
+                "extraction_source": f"{settings.llm_provider}_semantic",
                 "review_status": "pending",
                 "level_basis": "mention_inferred",
                 "proficiency": "aware",
@@ -998,7 +998,7 @@ def _apply_semantic_records(
                 "id": candidate_id,
                 "kind": kind,
                 "confidence": confidence,
-                "source": "deepseek_semantic",
+                "source": f"{settings.llm_provider}_semantic",
                 "source_location": location,
                 "evidence": quote,
                 "evidence_refs": references,
@@ -1197,7 +1197,6 @@ def run_parse_task(task_id: str) -> None:
             if settings.resume_semantic_enrichment and settings.resume_full_context_extraction:
                 from app.services.talent_profile.resume_full_extractor import extract_full_profile
                 full_result = extract_full_profile(blocks, payload, skills)
-                semantic_result = SemanticAssistResult()
                 if full_result.applied:
                     payload = full_result.profile
                     payload["basic_info"]["education_level"] = _highest_education(payload["education"])
@@ -1206,9 +1205,18 @@ def run_parse_task(task_id: str) -> None:
                     _apply_skill_directory(payload)
                 if _is_parse_task_cancelled(session, task, resume):
                     return
-            else:
-                semantic_result = assist_unclassified(blocks, initial_summary["unclassified_blocks"])
-                _apply_semantic_records(payload, semantic_result, blocks)
+                initial_summary = annotate_payload(payload, blocks)
+            remaining = initial_summary["unclassified_blocks"]
+            if remaining and settings.resume_semantic_enrichment:
+                task.stage, task.progress, task.message = "semantic_classification", 91, "正在按语义归类剩余原文"
+                session.commit()
+            from app.services.talent_profile.resume_blocks import classify_by_heading
+            heading_groups = classify_by_heading(blocks, set(remaining))
+            semantic_result = assist_unclassified(blocks, [bid for bid in remaining if bid not in heading_groups])
+            semantic_result.classifications.update(heading_groups)
+            if _is_parse_task_cancelled(session, task, resume):
+                return
+            _apply_semantic_records(payload, semantic_result, blocks)
             if semantic_result.records:
                 # Candidate skills introduced after the first evidence pass
                 # must still receive the same deterministic evidence analysis.
@@ -1271,8 +1279,11 @@ def run_parse_task(task_id: str) -> None:
                     resume_id=resume.id,
                     owner_id=resume.owner_id or settings.demo_user_id,
                 )
-            elif resume.owner_id:
-                profile.owner_id = resume.owner_id
+            else:
+                session.add(ProfileRevision(id=f"revision_{uuid4().hex}", profile_id=profile.id,
+                                            revision=profile.revision, snapshot=_snapshot(profile), change_source="reparse"))
+                profile.revision += 1
+                profile.confirmed = False
             for key, value in payload.items():
                 setattr(profile, key, value)
             profile.extraction_method = f"{extracted.method}+rules+semantic+anchored" if semantic_result.response_received else f"{extracted.method}+rules+anchored"
@@ -1346,10 +1357,11 @@ class ProfileService:
             raise ProfileServiceError("Resume not found", 404101, 404)
         return resume
 
-    def create_parse_task(self, resume_id: str) -> ResumeParseTask:
-        self._resume(resume_id)
+    def create_parse_task(self, resume_id: str, *, reparse: bool = False) -> ResumeParseTask:
+        resume = self._resume(resume_id)
+        self.session.refresh(resume, with_for_update=True)
         existing = self.latest_task(resume_id)
-        if existing is not None and existing.status in {"pending", "running", "success"}:
+        if existing is not None and (existing.status in {"pending", "running"} or existing.status == "success" and not reparse):
             return existing
         task = ResumeParseTask(id=f"task_{uuid4().hex}", resume_id=resume_id)
         self.session.add(task)

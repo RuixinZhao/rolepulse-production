@@ -315,6 +315,7 @@ def assist_unclassified(
                 block is None
                 or block_id not in eligible_ids
                 or not isinstance(category, str)
+                or category == "其他"
                 or category not in CLASSIFICATION_CATEGORIES
                 or confidence is None
                 or not isinstance(quote, str)
@@ -326,7 +327,7 @@ def assist_unclassified(
                 {
                     "category": category,
                     "confidence": confidence,
-                    "source": "deepseek_semantic",
+                    "source": f"{settings.llm_provider}_semantic",
                 },
             )
 
@@ -346,7 +347,7 @@ def assist_unclassified(
                     {
                         "category": category,
                         "confidence": record["confidence"],
-                        "source": "deepseek_semantic",
+                        "source": f"{settings.llm_provider}_semantic",
                     },
                 )
 

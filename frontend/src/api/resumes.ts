@@ -125,11 +125,11 @@ export async function parseResume(
   })
 }
 
-export async function createResumeParseTask(resumeId: string): Promise<ResumeParseTask> {
+export async function createResumeParseTask(resumeId: string, reparse = false): Promise<ResumeParseTask> {
   return mockOrRequest<ResumeParseTask>(async () => ({
     task_id: `mock-parse-${resumeId}`, resume_id: resumeId, status: 'success',
     stage: 'completed', progress: 100, message: '解析完成',
-  }), () => apiPost<ResumeParseTask>(`/resumes/${resumeId}/parse`))
+  }), () => apiPost<ResumeParseTask>(`/resumes/${resumeId}/parse${reparse ? "?reparse=true" : ""}`))
 }
 
 export async function cancelResumeParse(resumeId: string): Promise<ResumeParseTask> {

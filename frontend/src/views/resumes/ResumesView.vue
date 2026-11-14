@@ -9,7 +9,7 @@ import ResumeQualityHeader from './ResumeQualityHeader.vue'
 import ResumeArchive from './ResumeArchive.vue'
 import ResumeEvidenceDrawer from './ResumeEvidenceDrawer.vue'
 import ResumeAuditBar from './ResumeAuditBar.vue'
-import { classifyResumeSegments, confirmResumeProfile, deleteResume, listResumes, createResumeParseTask, getResumeProfile, updateResumeProfile, uploadResume, type ResumeUploadResult } from '@/api/resumes'
+import { confirmResumeProfile, deleteResume, listResumes, createResumeParseTask, getResumeProfile, updateResumeProfile, uploadResume, type ResumeUploadResult } from '@/api/resumes'
 import { useAsync } from '@/composables/useAsync'
 import { useFileUpload } from '@/composables/useFileUpload'
 import { useMatchingStore } from '@/stores/matching'
@@ -134,37 +134,12 @@ function classifyBlock(blockId: string, section: string) {
   ElMessage.success(`已归入「${section}」，保存审核后生效`)
 }
 
-const classifying = ref(false)
-async function classifyRemaining() {
-  if (!profile.value || classifying.value) return
-  const id = resumeId.value
-  classifying.value = true
-  try {
-    const groups = await classifyResumeSegments(id, unclassifiedIds.value.slice(0, 80))
-    if (resumeId.value !== id || !profile.value) return
-    const entries = unclassifiedIds.value.flatMap(block_id => {
-      const block = blockById.value.get(block_id)
-      return groups[block_id] && block ? [{ block_id, section: groups[block_id], text: block.text }] : []
-    })
-    if (!entries.length) { ElMessage.info('没有找到可以可靠归类的段落'); return }
-    const updated = await updateResumeProfile(id, { ...profile.value, basic_info: {
-      ...profile.value.basic_info, _manual_entries: [...manualEntries.value, ...entries],
-      _dismissed_unclassified: [...dismissedBlocks.value, ...entries.map(entry => entry.block_id)],
-    } })
-    if (resumeId.value !== id) return
-    profile.value = updated
-    hydrateReviewState(updated)
-    resumeStore.setProfile(updated)
-    ElMessage.success(`已归类并保存 ${entries.length} 段原文`)
-  } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '归类失败，请重试')
-  } finally {
-    classifying.value = false
-  }
-}
-
 function manualEntriesFor(section: string) {
-  return manualEntries.value.filter((entry) => entry.section === section)
+  const manual = manualEntries.value.filter(entry => entry.section === section)
+  const assigned = new Set(manualEntries.value.map(entry => entry.block_id))
+  return [...manual, ...blockList.value
+    .filter(block => block.semantic_category === section && !assigned.has(block.block_id))
+    .map(block => ({ section, text: block.text, block_id: block.block_id }))]
 }
 
 function dismissBlock(blockId: string) {
@@ -289,7 +264,7 @@ function toggleProjectConfirm(index: number) {
   profile.value.projects[index] = {
     ...project,
     review_status: next,
-    candidate: project.source === 'deepseek_semantic' ? next !== 'confirmed' : project.candidate,
+    candidate: ['deepseek_semantic', 'spark_semantic'].includes(project.source ?? '') ? next !== 'confirmed' : project.candidate,
   }
   void persistProfile()
 }
@@ -299,7 +274,7 @@ function confirmAllProjects() {
   profile.value.projects = profile.value.projects.map((project) => ({
     ...project,
     review_status: 'confirmed',
-    candidate: project.source === 'deepseek_semantic' ? false : project.candidate,
+    candidate: ['deepseek_semantic', 'spark_semantic'].includes(project.source ?? '') ? false : project.candidate,
   }))
   void persistProfile()
 }
@@ -346,14 +321,21 @@ async function submitUpload() {
   await submitParse(result.resume_id)
 }
 
-async function submitParse(id = resumeId.value) {
+async function reparseResume() {
+  try {
+    await ElMessageBox.confirm('重新提取会替换当前画像，需要重新审核。系统将遮蔽识别出的联系方式后发送给讯飞星火，按模型用量计费。', '重新解析简历')
+  } catch { return }
+  await submitParse(resumeId.value, true)
+}
+
+async function submitParse(id = resumeId.value, reparse = false) {
   const targetResumeId = id || resumeId.value
   if (!targetResumeId || isParsing.value) return
   resumeId.value = targetResumeId
   activeStep.value = 2
   status.value = 'loading'
   try {
-    await background.submit('resume', () => createResumeParseTask(targetResumeId), targetResumeId)
+    await background.submit('resume', () => createResumeParseTask(targetResumeId, reparse), targetResumeId)
   } catch (error) {
     status.value = 'error'
     errorText.value = error instanceof Error ? error.message : '简历解析失败'
@@ -590,6 +572,7 @@ onMounted(async () => {
         @change="handleFileChange"
       >
         <div class="upload-hint">选择 PDF、DOC 或 DOCX 简历</div>
+        <p>上传后自动调用讯飞星火提取并归类简历。发送前会遮蔽识别出的联系方式，按模型用量计费。</p>
       </el-upload>
 
       <el-alert
@@ -656,7 +639,7 @@ onMounted(async () => {
         :skills-needing-evidence="skillsNeedingEvidence"
         :low-confidence="lowConfidenceCount"
         :confirmed="profile.confirmed"
-        @reparse="submitParse"
+        @reparse="reparseResume"
         @another="startAnotherResume"
       />
 
@@ -905,9 +888,8 @@ onMounted(async () => {
         <section v-if="unclassifiedIds.length" class="panel task-card" data-testid="resume-unclassified-task">
           <div>
             <strong>未归类原文 {{ unclassifiedIds.length }} 段</strong>
-            <p>点击语义归类会将最多 80 段待处理原文发送给 DeepSeek，按账户用量计费；也可手动处理。</p>
+            <p>这些段落仍需人工判断，可查看原文后选择分类。</p>
           </div>
-          <el-button type="primary" :loading="classifying" data-testid="classify-segments" @click="classifyRemaining">DeepSeek 语义归类</el-button>
           <el-button plain @click="openEvidence()">去处理</el-button>
         </section>
       </div>

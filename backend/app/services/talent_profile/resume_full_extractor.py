@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from app.core.config import settings
+from app.services.talent_profile.layout_normalizer import mask_sensitive_lines
 from app.services.talent_profile.resume_blocks import ResumeTextBlock
 
 VERSION = "full-context-evidence-v1"
@@ -56,9 +57,10 @@ def supported(value: str, source: str, *, date: bool = False) -> bool:
 
 
 def build_prompt(blocks: tuple[ResumeTextBlock, ...], rules: dict) -> str:
-    hints = {"basic_info": {k: rules.get("basic_info", {}).get(k) for k in BASIC_FIELDS}}
-    for group, fields in FIELDS.items():
-        hints[group] = [{k: r.get(k) for k in fields if r.get(k)} for r in rules.get(group, [])]
+    masked = mask_sensitive_lines([block.text for block in blocks])
+    rows = [{"block_id": block.block_id, "text": text} for block, text in zip(blocks, masked)]
+    hints = {group: [row.get("evidence_refs", []) for row in rules.get(group, [])]
+             for group in FIELDS}
     schema = {
         "basic_info": {k: "原文值或空字符串" for k in BASIC_FIELDS},
         "education": [{"school": "", "major": "", "degree_level": "", "start_date": "", "end_date": "", "block_ids": ["b0001"]}],
@@ -83,14 +85,15 @@ def build_prompt(blocks: tuple[ResumeTextBlock, ...], rules: dict) -> str:
         "技能去重；未知值为空，不猜熟练度，不标记人工已验证。\n"
         f"严格返回JSON结构：{json.dumps(schema, ensure_ascii=False)}\n"
         f"规则初步候选：{json.dumps(hints, ensure_ascii=False)}\n"
-        f"完整原文：{json.dumps([{'block_id': b.block_id, 'text': b.text} for b in blocks], ensure_ascii=False)}"
+        f"完整原文：{json.dumps(rows, ensure_ascii=False)}"
     )
 
 
 def default_complete(prompt: str) -> dict | None:
     from urllib import request
     body = {"model": settings.resume_llm_model, "temperature": 0,
-            "response_format": {"type": "json_object"}, "max_tokens": 10000,
+            "response_format": {"type": "json_object"},
+            "max_tokens": min(settings.spark_max_tokens, 10000) if settings.llm_provider == "spark" else 10000,
             "messages": [{"role": "user", "content": prompt}]}
     if "deepseek" in settings.resume_llm_base_url.lower():
         body["thinking"] = {"type": "disabled"}
@@ -142,7 +145,8 @@ def extract_full_profile(blocks: tuple[ResumeTextBlock, ...], rules: dict, catal
         return value.strip()
 
     # Model controls final extraction; no union with erroneous rule predictions.
-    output["basic_info"] = {}
+    output["basic_info"] = {k: v for k, v in rules.get("basic_info", {}).items()
+                            if k in {"name", "phone", "email"} and v}
     for k in BASIC_FIELDS:
         value = check(raw["basic_info"].get(k), k, list(by_id), "basic_info." + k)
         if value:

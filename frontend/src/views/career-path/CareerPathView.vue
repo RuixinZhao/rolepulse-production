@@ -158,8 +158,8 @@ onBeforeUnmount(stopGuideTimer)
     <section class="career-heading">
       <div>
         <span class="section-kicker">CAREER GROWTH PATH</span>
-        <h2>{{ targetJobName }}待补齐技能</h2>
-        <p>只聚焦当前尚未掌握的岗位技能，按推荐顺序逐项补齐。</p>
+        <h2>{{ targetJobName }}成长路径</h2>
+        <p>根据岗位职责、当前匹配结果和每周可投入时间安排练习。</p>
       </div>
     </section>
 
@@ -178,6 +178,21 @@ onBeforeUnmount(stopGuideTimer)
     </div>
 
     <template v-else-if="plan && !errorText">
+      <section class="panel" data-testid="career-plan-overview">
+        <h2>计划目标与岗位职责</h2>
+        <p>{{ plan.plan_weeks }} 周 · 每周 {{ plan.hours_per_week }} 小时 · 当前匹配度 {{ plan.current_score }}% · 完成计划后预计 {{ plan.projected_score }}%</p>
+        <ul v-if="plan.role_responsibilities?.length">
+          <li v-for="duty in plan.role_responsibilities" :key="duty">{{ duty }}</li>
+        </ul>
+      </section>
+      <section v-if="plan.skill_assessments?.some(item => ['partial', 'insufficient_evidence'].includes(item.category))" class="panel">
+        <h2>已有技能的提升任务</h2>
+        <p v-for="item in plan.skill_assessments.filter(item => ['partial', 'insufficient_evidence'].includes(item.category))" :key="item.name">
+          <strong>{{ item.name }} · {{ assessmentLabels[item.category] }}</strong> ·
+          {{ item.category === 'partial' ? '选取一项岗位职责，独立完成练习，记录输入、实现步骤和验证结果。' : '在简历项目中补充使用该技能的具体任务、个人贡献和可验证成果。' }}
+        </p>
+        <el-button plain @click="router.push({ name: 'resumes', query: { resume: plan.resume_id } })">查看简历证据</el-button>
+      </section>
       <section class="panel" data-testid="career-missing-skills">
         <div class="section-heading">
           <span class="section-index">02</span>
@@ -245,6 +260,17 @@ onBeforeUnmount(stopGuideTimer)
             </el-tooltip>
           </li>
         </ol>
+      </section>
+      <section v-if="plan.steps.length" class="panel" data-testid="career-practice-plan">
+        <h2>分周实践与交付</h2>
+        <article v-for="step in plan.steps" :key="step.week + step.goal" class="skill-item">
+          <div class="skill-copy">
+            <strong>{{ step.week }} · {{ step.goal }}</strong>
+            <span v-if="step.estimated_hours">预计投入 {{ step.estimated_hours }} 小时</span>
+            <p>{{ step.project }}</p>
+            <span v-if="step.resource_title && step.resource_type !== 'unavailable'">参考资源 · {{ step.resource_provider }} · {{ step.resource_title }}</span>
+          </div>
+        </article>
       </section>
     </template>
 

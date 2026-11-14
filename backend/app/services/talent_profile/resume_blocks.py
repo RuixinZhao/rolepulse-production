@@ -58,6 +58,27 @@ class ResumeTextBlock:
         }
 
 
+def classify_by_heading(blocks: tuple[ResumeTextBlock, ...], remaining: set[str]) -> dict:
+    sections = {
+        "教育经历": ("教育", "教育背景", "教育经历", "学习经历"),
+        "工作经历": ("工作经历", "实习经历"),
+        "项目经历": ("项目经历", "项目经验", "项目实践", "项目作品"),
+        "技能": ("专业技能", "技能", "技能特长", "技术栈", "核心技能"),
+        "获奖": ("荣誉", "获奖", "获奖情况"),
+        "证书": ("证书",), "自我评价": ("自我评价",),
+    }
+    headings = {heading: category for category, aliases in sections.items() for heading in aliases}
+    category = None
+    classified = {}
+    for block in blocks:
+        heading = block.text.strip().rstrip("：:").strip()
+        if _SECTION_HEADING.fullmatch(block.text.strip()):
+            category = headings.get(heading)
+        elif category and block.block_id in remaining:
+            classified[block.block_id] = {"category": category, "source": "section_heading", "confidence": 1.0}
+    return classified
+
+
 def _normalise(value: object) -> str:
     return re.sub(r"\s+", "", str(value or "")).lower()
 
@@ -330,7 +351,7 @@ def build_diagnostics(
         add(
             "semantic_classification",
             "info",
-            f"大模型基于原文语义归类了 {len(semantic_ids)} 段内容，结构化候选仍需人工确认",
+            f"已根据标题或原文语义归类了 {len(semantic_ids)} 段内容，结构化候选仍需人工确认",
             block_ids=semantic_ids[:20],
         )
 

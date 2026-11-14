@@ -104,12 +104,13 @@ def _service_error(error: ProfileServiceError) -> JSONResponse:
 async def parse_resume(
     resume_id: str,
     background_tasks: BackgroundTasks,
+    reparse: bool = False,
     session: Session = Depends(get_db),
     current_user: AuthUser = Depends(get_current_user),
 ) -> Any:
     service = ProfileService(session, current_user.id)
     try:
-        task = service.create_parse_task(resume_id)
+        task = service.create_parse_task(resume_id, reparse=reparse)
     except ProfileServiceError as error:
         return _service_error(error)
     if task.status == "pending":

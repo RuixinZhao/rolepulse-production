@@ -1140,6 +1140,7 @@ export interface AdjacentRole {
 }
 
 export interface CareerPathPlan {
+  role_responsibilities?: string[]
   skill_assessments?: Array<{ name: string; category: 'missing' | 'partial' | 'matched' | 'insufficient_evidence' }>
   plan_id: string
   resume_id: string

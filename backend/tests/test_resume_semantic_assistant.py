@@ -1,3 +1,4 @@
+from app.core.config import settings
 from app.services.talent_profile.layout_normalizer import mask_sensitive_lines
 from app.services.talent_profile.profile_service import _apply_semantic_records, _extract_name
 from app.services.talent_profile.resume_blocks import ResumeTextBlock, annotate_payload
@@ -75,7 +76,7 @@ def test_semantic_assistant_accepts_only_target_grounded_records() -> None:
     assert payload["experience"][0]["evidence_refs"] == ["b0005"]
     assert "description" not in payload["experience"][0]
     assert summary["unclassified_blocks"] == []
-    assert result.classifications["b0005"]["source"] == "deepseek_semantic"
+    assert result.classifications["b0005"]["source"] == f"{settings.llm_provider}_semantic"
 
 
 def test_semantic_assistant_rejects_unquoted_or_unsupported_fields() -> None:
@@ -105,7 +106,7 @@ def test_semantic_assistant_rejects_unquoted_or_unsupported_fields() -> None:
         },
     )
 
-    assert result.classifications == {"b0005": {"category": "工作经历", "confidence": 0.9, "source": "deepseek_semantic"}}
+    assert result.classifications == {"b0005": {"category": "工作经历", "confidence": 0.9, "source": f"{settings.llm_provider}_semantic"}}
     assert len(result.records) == 1
     assert result.records[0]["fields"] == {"company": "某科技公司"}
 

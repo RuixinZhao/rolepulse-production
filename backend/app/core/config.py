@@ -61,6 +61,7 @@ def _spark_credentials() -> tuple[str, str, str]:
 
 
 SPARK_API_PASSWORD, SPARK_API_KEY, SPARK_API_SECRET = _spark_credentials()
+USE_SPARK_FOR_RESUMES = os.getenv("BACKEND_LLM_PROVIDER", "").strip().lower() == "spark"
 
 
 @dataclass(frozen=True)
@@ -230,11 +231,11 @@ class Settings:
     resume_full_extraction_timeout_seconds: float = float(
         os.getenv("BACKEND_RESUME_FULL_EXTRACTION_TIMEOUT_SECONDS", "120")
     )
-    resume_llm_base_url: str = os.getenv(
+    resume_llm_base_url: str = spark_api_base_url if USE_SPARK_FOR_RESUMES else os.getenv(
         "BACKEND_RESUME_LLM_BASE_URL", ""
     ).strip().rstrip("/")
-    resume_llm_api_key: str = os.getenv("BACKEND_RESUME_LLM_API_KEY", "").strip()
-    resume_llm_model: str = os.getenv(
+    resume_llm_api_key: str = spark_api_password if USE_SPARK_FOR_RESUMES else os.getenv("BACKEND_RESUME_LLM_API_KEY", "").strip()
+    resume_llm_model: str = spark_model if USE_SPARK_FOR_RESUMES else os.getenv(
         "BACKEND_RESUME_LLM_MODEL", "deepseek-chat"
     ).strip()
     ocr_min_text_chars: int = int(os.getenv("BACKEND_OCR_MIN_TEXT_CHARS", "80"))
