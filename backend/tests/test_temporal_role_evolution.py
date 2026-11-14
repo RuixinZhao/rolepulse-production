@@ -30,6 +30,11 @@ def test_temporal_analysis_detects_cross_window_skill_changes() -> None:
         _record("new-1", "2026-07-10", "丙公司", ["Java", "FastAPI"]),
         _record("new-2", "2026-08-01", "丁公司", ["Java", "FastAPI"]),
     ]
+    for period, observed in (("old", "2026-05-10"), ("new", "2026-08-01")):
+        for index in range(8):
+            row = _record(f"{period}-base-{index}", observed, f"企业{index}", ["Java"])
+            row["source_name"] = "招聘平台"
+            records.append(row)
     analyzer = TemporalEvolutionAnalyzer(records, analysis_date=date(2026, 8, 24))
     result = analyzer.analyze(
         "Java开发工程师",
@@ -37,8 +42,8 @@ def test_temporal_analysis_detects_cross_window_skill_changes() -> None:
     )
 
     assert result["available"] is True
-    assert result["previous"]["raw_jd_count"] == 2
-    assert result["current"]["raw_jd_count"] == 2
+    assert result["previous"]["raw_jd_count"] == 10
+    assert result["current"]["raw_jd_count"] == 10
     assert result["window_days"] == 90
     assert len(result["quarterly"]) == 4
     assert [item["label"] for item in result["quarterly"]] == [
@@ -125,3 +130,30 @@ def test_temporal_analysis_uses_crawl_date_when_publication_date_is_missing() ->
     assert result["matched_record_count"] == 1
     assert result["observation_date_fallback_count"] == 1
     assert result["current"]["raw_jd_count"] == 1
+
+def test_absent_or_unusable_quarter_cannot_generate_skill_events():
+    from app.services.role_evolution.temporal_analysis import skill_frequency
+
+    old = [_record(str(i), "2026-08-14", f"企业{i % 11}", ["iOS", "Swift", "算法"]) for i in range(12)]
+    for i, row in enumerate(old):
+        row["source_name"] = f"来源{i % 4}"
+    new = [dict(row, record_id=f"new{i}", published_at="2026-10-10", skills=["iOS"]) for i, row in enumerate(old)]
+
+    def analyze(rows):
+        return TemporalEvolutionAnalyzer(rows, analysis_date=date(2026, 11, 14)).analyze("iOS开发工程师", [], records_are_assigned=True)
+
+    for rows, missing in [(old, "current"), (new, "previous"),
+                          (old + [dict(row, skills=[]) for row in new], "current"),
+                          (old + [dict(row, source_independence_weight=0) for row in new], "current")]:
+        result = analyze(rows)
+        assert result["changes"] == []
+        assert not result["sample_assessment"]["sufficient"]
+        assert skill_frequency(result[missing], "skill_swift") is None
+
+    sparse = analyze(old + new[:2])
+    assert sparse["changes"] == []
+    assert skill_frequency(sparse["current"], "skill_swift") == 0
+    covered = analyze(old + new)
+    assert covered["sample_assessment"]["sufficient"]
+    assert skill_frequency(covered["current"], "skill_swift") == 0
+    assert {item["skill"] for item in covered["changes"] if item["change_kind"] == "remove"} == {"Swift", "算法"}

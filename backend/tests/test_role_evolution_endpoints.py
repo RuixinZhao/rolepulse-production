@@ -112,7 +112,7 @@ def test_real_role_radar_and_evolution_endpoints() -> None:
         lineage = client.get(f"/api/v1/evolution/lineage?job_id={job_id}")
         segments = client.get(f"/api/v1/evolution/segment-comparison?job_id={job_id}")
         assert all(response.status_code == 200 for response in (summary, timeline, diffs, events, lineage, segments))
-        assert summary.json()["data"]["algorithm_version"] == "jd-temporal-evolution-v6"
+        assert summary.json()["data"]["algorithm_version"] == "jd-temporal-evolution-v7"
         timeline_data = timeline.json()["data"]
         assert timeline_data
         assert all(
@@ -141,7 +141,7 @@ def test_real_role_radar_and_evolution_endpoints() -> None:
 
         recompute = client.post("/api/v1/evolution/recompute", json={"job_id": job_id})
         assert recompute.status_code == 200
-        assert recompute.json()["data"]["review_required"] is True
+        assert recompute.json()["data"]["review_required"] == (recompute.json()["data"]["review_pending_count"] > 0)
 
         comparison = client.post("/api/v1/matches/version-comparison", json={
             "role_id": job_id,

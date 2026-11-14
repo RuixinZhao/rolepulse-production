@@ -10,7 +10,7 @@ import unicodedata
 
 
 WINDOW_DAYS = 90
-ALGORITHM_VERSION = "jd-temporal-evolution-v6"
+ALGORITHM_VERSION = "jd-temporal-evolution-v7"
 MIN_TITLE_SCORE = 0.42
 MIN_ROLE_SCORE = 0.45
 
@@ -92,12 +92,49 @@ def _role_score(record: dict[str, Any], role_name: str, role_skills: set[str]) -
 
 def _contribution(record: dict[str, Any], assignment_score: float) -> float:
     freshness = _bounded_float(record.get("freshness_weight"), 0.5)
-    independence = _bounded_float(
-        record.get("source_independence_weight") or record.get("independence_weight"),
-        1.0,
-    )
+    source_weight = record.get("source_independence_weight")
+    independence = _bounded_float(source_weight if source_weight is not None else record.get("independence_weight"), 1.0)
     quality = _bounded_float(record.get("quality_score"), 0.75)
     return freshness * independence * quality * assignment_score
+
+
+def skill_frequency(window: dict[str, Any], skill_id: str) -> float | None:
+    if not window["skills"] or window["effective_jd_count"] <= 0:
+        return None
+    return window["skills"].get(skill_id, {}).get("frequency", 0.0)
+
+
+def sample_assessment(previous: dict[str, Any], current: dict[str, Any]) -> dict[str, Any]:
+    reasons = []
+    for label, window in (("上一窗口", previous), ("当前窗口", current)):
+        if not window["raw_jd_count"]:
+            reasons.append(f"{label}无有效 JD")
+        elif not window["skills"] or window["effective_jd_count"] <= 0:
+            reasons.append(f"{label}缺少可用于计算的技能观测")
+        else:
+            gaps = []
+            if window["observable_jd_count"] < 10:
+                gaps.append("含技能的有效 JD 少于 10 条")
+            if window["observable_company_count"] < 3:
+                gaps.append("独立企业少于 3 家")
+            if window["observable_source_count"] < 2:
+                gaps.append("来源少于 2 个")
+            if gaps:
+                reasons.append(label + "、".join(gaps))
+    baseline = previous["raw_jd_count"]
+    ratio = current["raw_jd_count"] / baseline if baseline else None
+    if current["raw_jd_count"] and ratio is not None and ratio < 0.4:
+        reasons.append("当前窗口样本量不足上一窗口的 40%")
+    sufficient = not reasons
+    level = "low"
+    if sufficient:
+        level = "high" if current["observable_jd_count"] >= 25 and current["observable_company_count"] >= 5 else "medium"
+    return {
+        "sufficient": sufficient,
+        "level": level,
+        "message": "；".join(reasons) + "。暂无法判断技能变化。" if reasons else "两个季度的样本覆盖达到技能变化判断门槛。",
+        "current_to_previous_ratio": round(ratio, 4) if ratio is not None else None,
+    }
 
 
 class TemporalEvolutionAnalyzer:
@@ -231,9 +268,12 @@ class TemporalEvolutionAnalyzer:
             weekly.append(stats)
 
         yearly: list[dict[str, Any]] = []
-        for year in sorted({item["observed"].year for item in matched}):
-            start, end = date(year, 1, 1), date(year, 12, 31)
-            items = [item for item in matched if item["observed"].year == year]
+        items_by_year = defaultdict(list)
+        for item in matched:
+            items_by_year[item["observed"].year].append(item)
+        for year in range(min(items_by_year), anchor.year + 1):
+            start, end = date(year, 1, 1), min(date(year, 12, 31), anchor)
+            items = items_by_year.get(year, [])
             stats = self._window_stats(items, start, end)
             stats["label"] = str(year)
             yearly.append(stats)
@@ -247,7 +287,8 @@ class TemporalEvolutionAnalyzer:
         # adaptive 只负责前端可视化密度。
         current_stats = quarterly[-1]
         previous_stats = quarterly[-2]
-        changes = self._changes(previous_stats, current_stats)
+        assessment = sample_assessment(previous_stats, current_stats)
+        changes = self._changes(previous_stats, current_stats) if assessment["sufficient"] else []
         growth_rate = None
         if previous_stats["effective_jd_count"] > 0:
             growth_rate = round(
@@ -276,6 +317,7 @@ class TemporalEvolutionAnalyzer:
             "quarterly": quarterly,
             "yearly": yearly,
             "growth_rate": growth_rate,
+            "sample_assessment": assessment,
             "changes": changes,
             "metric_note": (
                 f"统计的是标准岗位在所有企业和来源中的整体需求，而非单个招聘链接；当前按{ {'week': '周', 'month': '月', 'year': '年'}[adaptive_granularity] }自适应展示。"
@@ -327,6 +369,7 @@ class TemporalEvolutionAnalyzer:
             "quarterly": [],
             "yearly": [],
             "growth_rate": None,
+            "sample_assessment": sample_assessment(empty, empty),
             "changes": [],
             "metric_note": "治理 JD 中没有足够的同岗位有效日期样本，不生成岗位演化结论。",
         }
@@ -348,21 +391,28 @@ class TemporalEvolutionAnalyzer:
                 "evidence_ids": [],
             }
         )
+        observable_count = 0
+        observable_companies: set[str] = set()
+        observable_sources: set[str] = set()
         for item in items:
             record = item["record"]
             contribution = float(item["contribution"])
+            if contribution <= 0:
+                continue
+            company = _text(record.get("company_name"))
+            source = _text(record.get("source_name") or record.get("source_domain"))
+            seen: set[str] = set()
             requirement_text = " ".join(_strings(record.get("requirements"))).casefold()
             for name in _strings(record.get("skills")):
                 key = _normalized(name)
-                if not key:
+                if not key or key in seen:
                     continue
+                seen.add(key)
                 row = skill_rows[key]
                 row["name"] = name
                 row["weighted_count"] += contribution
                 if name.casefold() in requirement_text:
                     row["required_weighted_count"] += contribution
-                company = _text(record.get("company_name"))
-                source = _text(record.get("source_name") or record.get("source_domain"))
                 if company:
                     row["companies"].add(company)
                 if source:
@@ -370,6 +420,13 @@ class TemporalEvolutionAnalyzer:
                 evidence_id = _evidence_id(_record_id(record))
                 row["evidence_ids"].append(evidence_id)
                 row.setdefault("evidence_record_ids", {})[evidence_id] = _record_id(record)
+
+            if seen:
+                observable_count += 1
+                if company:
+                    observable_companies.add(company)
+                if source:
+                    observable_sources.add(source)
 
         company_total = len({_text(item["record"].get("company_name")) for item in items if _text(item["record"].get("company_name"))})
         records_with_skills = sum(
@@ -401,6 +458,9 @@ class TemporalEvolutionAnalyzer:
             "effective_jd_count": round(total, 3),
             "company_count": company_total,
             "source_count": len({_text(item["record"].get("source_name") or item["record"].get("source_domain")) for item in items if _text(item["record"].get("source_name") or item["record"].get("source_domain"))}),
+            "observable_jd_count": observable_count,
+            "observable_company_count": len(observable_companies),
+            "observable_source_count": len(observable_sources),
             "records_with_skills": records_with_skills,
             "skill_coverage_rate": round(records_with_skills / len(items), 4) if items else 0.0,
             "skills": skills,
@@ -419,7 +479,7 @@ class TemporalEvolutionAnalyzer:
             if old is None and new and new_weight >= 0.15 and new["company_count"] >= 2:
                 kind, label = "add", "新增能力"
             elif new is None and old and old_weight >= 0.15 and old["company_count"] >= 2:
-                kind, label = "remove", "逐渐退出"
+                kind, label = "remove", "本期未检出"
             elif delta >= 0.08:
                 kind, label = "enhance", "重要性增强"
             elif delta <= -0.08:

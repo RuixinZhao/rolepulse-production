@@ -19,7 +19,7 @@ from app.integrations.spark import SparkApiError, SparkConfigurationError
 from app.integrations.spark_factory import build_spark_client
 from app.repositories.data_governance.evolution_storage import EvolutionStorageRepository
 from app.repositories.data_governance.role_normalization import RoleNormalizationRepository
-from app.services.role_evolution.temporal_analysis import TemporalEvolutionAnalyzer
+from app.services.role_evolution.temporal_analysis import TemporalEvolutionAnalyzer, skill_frequency
 
 
 class RoleEvolutionServiceError(Exception):
@@ -332,7 +332,7 @@ def _event(diff: dict[str, Any], index: int) -> dict[str, Any]:
         "evidence_count": diff["evidence_count"],
         "created_at": datetime.now(timezone.utc).isoformat(),
         "impact_score": round(5.5 + (index + 1) * 1.1, 1),
-        "status_migration": "required -> required" if not inferred else "active -> exiting",
+        "status_migration": "required -> required" if not inferred else "本期未检出" if diff["change_kind"] == "remove" else "权重下降",
         "is_inferred": inferred,
     }
 
@@ -432,61 +432,25 @@ class RoleEvolutionService:
             records_are_assigned=True,
         )
 
-    @staticmethod
-    def _sample_assessment(analysis: dict[str, Any]) -> dict[str, Any]:
-        previous = analysis["previous"]
-        current = analysis["current"]
-        previous_count = int(previous["raw_jd_count"])
-        current_count = int(current["raw_jd_count"])
-        ratio = current_count / previous_count if previous_count else None
-        sufficient = (
-            current_count >= 10
-            and int(current["company_count"]) >= 3
-            and int(current["source_count"]) >= 2
-            and (ratio is None or ratio >= 0.4)
-        )
-        if sufficient:
-            level = "high" if current_count >= 25 and int(current["company_count"]) >= 5 else "medium"
-            message = "当前窗口样本覆盖达到趋势判断门槛，可结合变化事件查看技能迁移。"
-        else:
-            level = "low"
-            reasons: list[str] = []
-            if current_count < 10:
-                reasons.append("有效 JD 少于 10 条")
-            if int(current["company_count"]) < 3:
-                reasons.append("独立企业少于 3 家")
-            if int(current["source_count"]) < 2:
-                reasons.append("数据源少于 2 个")
-            if ratio is not None and ratio < 0.4:
-                reasons.append("样本量不足上一窗口的 40%")
-            message = "当前窗口样本不足（" + "、".join(reasons) + "），技能消失仅表示未检出，不代表市场退出。"
-        return {
-            "sufficient": sufficient,
-            "level": level,
-            "message": message,
-            "current_to_previous_ratio": round(ratio, 4) if ratio is not None else None,
-        }
-
     def _temporal_diffs(
         self,
         job: EvolutionRole,
         analysis: dict[str, Any] | None = None,
     ) -> list[dict[str, Any]]:
         analysis = analysis or self._analysis(job)
-        sample = self._sample_assessment(analysis)
+        sample = analysis["sample_assessment"]
         result: list[dict[str, Any]] = []
         for item in analysis["changes"]:
             delta = abs(float(item["weight_after"]) - float(item["weight_before"]))
             change_label = item["change_label"]
-            if item["change_kind"] == "remove" and not sample["sufficient"]:
-                change_label = "当前窗口未检出"
             description = (
                 f"{item['skill']} 的需求强度由 {item['weight_before']:.0%} 变化为 "
                 f"{item['weight_after']:.0%}，由 {item['company_count']} 家独立企业、"
                 f"{item['evidence_count']} 条 JD 支持。"
             )
-            if item["change_kind"] == "remove" and not sample["sufficient"]:
-                description += " 当前窗口样本不足，暂不判断该技能已退出。"
+            if item["change_kind"] == "remove":
+                description = (f"{item['skill']} 上一窗口综合权重为 {item['weight_before']:.0%}，"
+                               f"由 {item['company_count']} 家企业的 {item['evidence_count']} 条 JD 支持。本期样本未检出该技能。")
             result.append({
                 "id": f"diff_{job.id}_{item['skill_id']}",
                 "skill": item["skill"],
@@ -734,7 +698,7 @@ class RoleEvolutionService:
                     503,
                 ) from error
         from app.services.role_evolution.confidence_routing import assess_change, AUTO_CONFIDENCE_THRESHOLD
-        routing_preview = [assess_change(change, summary, self._sample_assessment(summary)) for change in summary["changes"]]
+        routing_preview = [assess_change(change, summary, summary["sample_assessment"]) for change in summary["changes"]]
         from app.services.role_evolution.evolution_review import EvolutionReviewService
         evidence_ids = {evidence_id for change in summary["changes"] for evidence_id in change.get("evidence_ids", [])}
         candidates = EvolutionReviewService(self.session).record(
@@ -803,7 +767,7 @@ class RoleEvolutionService:
             result: list[dict[str, Any]] = []
             previous_observed: dict[str, Any] | None = None
             for index, item in enumerate(windows):
-                has_sample = int(item["raw_jd_count"]) > 0
+                has_sample = bool(item["skills"]) and item["effective_jd_count"] > 0
                 structure_change = (
                     self._skill_structure_change(previous_observed, item)
                     if has_sample and previous_observed is not None
@@ -909,20 +873,19 @@ class RoleEvolutionService:
             points = []
             for window in windows:
                 skill = window["skills"].get(selected_id, {})
-                has_sample = int(window.get("raw_jd_count", 0)) > 0
+                frequency = skill_frequency(window, selected_id)
                 points.append({
                     "period": window.get("label") or f"{window['start']}~{window['end']}",
                     "range": f"{window['start']}~{window['end']}",
-                    "weight": float(skill.get("frequency", 0)) if has_sample else None,
+                    "weight": frequency,
                     "evidence_count": int(skill.get("evidence_count", 0)),
-                    "note": None if has_sample else "当期无有效 JD 样本",
+                    "jd_count": window["raw_jd_count"],
+                    "note": None if frequency is not None else "当期无可用技能观测",
                 })
             series.append({"skill_id": selected_id, "skill": str(metadata["name"]), "points": points})
         primary = series[0] if series else {"skill_id": skill_id, "skill": skill_id, "points": []}
-        previous_skill = analysis["previous"]["skills"].get(primary["skill_id"], {})
-        current_skill = analysis["current"]["skills"].get(primary["skill_id"], {})
-        previous_frequency = float(previous_skill.get("frequency", 0))
-        current_frequency = float(current_skill.get("frequency", 0))
+        previous_frequency = skill_frequency(analysis["previous"], primary["skill_id"])
+        current_frequency = skill_frequency(analysis["current"], primary["skill_id"])
         return {
             "skill_id": skill_id,
             "skill": "全部技能（Top 8）" if skill_id == "all" else primary["skill"],
@@ -930,7 +893,7 @@ class RoleEvolutionService:
             "granularity": analysis.get("adaptive_granularity") if granularity == "auto" else granularity,
             "previous_weight": previous_frequency,
             "current_weight": current_frequency,
-            "delta": current_frequency - previous_frequency,
+            "delta": current_frequency - previous_frequency if current_frequency is not None and previous_frequency is not None else None,
             "points": primary["points"],
             "series": series,
         }
@@ -950,7 +913,7 @@ class RoleEvolutionService:
         changes = self._temporal_diffs(job, analysis)
         nodes.append({
             "id": f"{job.id}_changes", "label": "技能变化结论", "type": "change",
-            "period": f"{len(changes)} 项变化", "description": "；".join(item["title"] if "title" in item else f"{item['skill']}：{item['change_label']}" for item in changes[:4]) or "未发现达到阈值的变化",
+            "period": f"{len(changes)} 项变化", "description": "；".join(item["title"] if "title" in item else f"{item['skill']}：{item['change_label']}" for item in changes[:4]) or (analysis["sample_assessment"]["message"] if not analysis["sample_assessment"]["sufficient"] else "未发现达到阈值的变化"),
         })
         evidence_count = sum(int(item["evidence_count"]) for item in changes)
         nodes.append({
@@ -971,7 +934,7 @@ class RoleEvolutionService:
                 "industry": job.industry,
                 "previous_period": f"{analysis['previous']['start']}~{analysis['previous']['end']}",
                 "current_period": f"{analysis['current']['start']}~{analysis['current']['end']}",
-                "growth_rate": analysis["growth_rate"] or 0.0,
+                "growth_rate": analysis["growth_rate"],
                 "company_count": analysis["current"]["company_count"],
                 "evidence_count": analysis["current"]["raw_jd_count"],
                 "highlight": analysis["metric_note"],
@@ -982,7 +945,7 @@ class RoleEvolutionService:
             "industry": job.industry,
             "previous_period": "—",
             "current_period": "—",
-            "growth_rate": 0.0,
+            "growth_rate": None,
             "company_count": 0,
             "evidence_count": 0,
             "highlight": "当前没有可用于时间窗口计算的 PostgreSQL 治理 JD，不展示 SQLite 演示版本。",
@@ -1012,7 +975,9 @@ class RoleEvolutionService:
 
     def report(self, payload: dict[str, Any]) -> dict[str, Any]:
         job = self._role(str(payload.get("job_id")))
-        diffs = self.diff(job.id)
+        analysis = self._analysis(job)
+        assessment = analysis["sample_assessment"]
+        diffs = self._temporal_diffs(job, analysis)
         evidence_count = len(self.evidences(job.id))
         focus = next((item for item in diffs if item["skill_id"] == payload.get("focus_skill_id")), diffs[0] if diffs else None)
         focus_name = focus["skill"] if focus else "岗位核心能力"
@@ -1022,6 +987,17 @@ class RoleEvolutionService:
             {"id": "candidate", "title": "三、对应聘者的适应要求", "content": f"应聘者需要围绕 {focus_name} 提供场景、过程、指标和结果完整的项目证据。", "bullets": ["把技能清单改写为可验证项目证据。", "优先补齐高影响变化项并形成可复现作品。"]},
             {"id": "manager", "title": "四、企业管理者的眼光变化", "content": "企业需要从静态关键词筛选转向动态能力模型、证据强度和迁移能力判断。", "bullets": ["岗位画像按版本维护。", "面试增加场景追问和证据核验。"]},
         ]
+        if not assessment["sufficient"]:
+            note = assessment["message"]
+            return {"id": f"evo_report_{job.id}_{int(datetime.now(timezone.utc).timestamp())}",
+                    "title": f"{job.name}动态演化报告", "status": "ready",
+                    "generated_at": datetime.now(timezone.utc).isoformat(), "summary": note,
+                    "highlights": [note], "sections": [{"id": "scope", "title": "季度样本覆盖",
+                    "content": note, "bullets": [f"{label}：{analysis[key]['raw_jd_count']} 条 JD"
+                    for key, label in (("previous", "上一窗口"), ("current", "当前窗口"))]}],
+                    "key_findings": [note], "evidence_notes": [note],
+                    "action_items": ["补充对应季度的岗位 JD 后重新比较。"], "evidence_count": evidence_count,
+                    "export_status": "ready", "sample_sufficient": False}
         findings = [item["description"] for item in diffs[:5]] or ["当前版本暂无显著能力变化。"]
         return {"id": f"evo_report_{job.id}_{int(datetime.now(timezone.utc).timestamp())}", "title": f"{job.name}动态演化报告", "status": "ready", "generated_at": datetime.now(timezone.utc).isoformat(), "summary": "岗位变化报告已生成。", "highlights": findings, "sections": sections, "key_findings": findings, "evidence_notes": ["证据来自治理 JD 时间窗口；外部原因仍需 Evidence 交叉验证。", "低置信度结论需要专家复核。"], "action_items": ["将高影响变化提交专家审核。", "按新版本重算匹配结果。"], "evidence_count": evidence_count, "export_status": "ready"}
 
@@ -1136,6 +1112,15 @@ class RoleEvolutionService:
 
     async def ai_analysis(self, payload: dict[str, Any]) -> dict[str, Any]:
         report = self.report(payload)
+        if report.get("sample_sufficient") is False:
+            return {"id": report["id"].replace("evo_report_", "evo_ai_", 1),
+                    "provider": "mock", "model": "rule-based-evolution-1.0", "status": "ready",
+                    "generated_at": report["generated_at"], "scope_summary": report["title"],
+                    "confidence": 0.0, "evidence_count": report["evidence_count"],
+                    "executive_opinion": report["summary"], "insights": [], "risks": report["highlights"],
+                    "recommendations": [{"id": "coverage", "title": "补充季度样本", "owner": "hr",
+                                         "priority": "P0", "action": report["action_items"][0]}],
+                    "review_required": True, "disclaimer": report["summary"]}
         client = build_spark_client(settings)
         if client is None:
             return self._fallback_ai_analysis(payload, report)
@@ -1191,7 +1176,7 @@ class RoleEvolutionService:
         diffs = self._temporal_diffs(job, analysis)
         previous = analysis["previous"]
         current = analysis["current"]
-        sample = self._sample_assessment(analysis)
+        sample = analysis["sample_assessment"]
         change_counts = {kind: sum(item["change_kind"] == kind for item in diffs) for kind in ("add", "enhance", "decrease", "remove")}
         return {
             "comparison_id": f"comparison_{job_id}_jd_windows",

@@ -2,6 +2,9 @@ import { createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as evolutionApi from '@/api/evolution'
+import * as matchingApi from '@/api/matching'
+import { versionComparisonResult } from '@/mocks/mockData'
 import AdminWorkspaceView from '@/views/admin/AdminWorkspaceView.vue'
 import DashboardView from '@/views/dashboard/DashboardView.vue'
 import EmergingRolesView from '@/views/emerging-roles/EmergingRolesView.vue'
@@ -179,6 +182,28 @@ describe('core page smoke tests', () => {
     expect(job.text()).toContain('具身智能数据工程师')
     expect(resumes.text()).toContain('简历解析与证据确认')
     expect(reviews.get('[data-testid="review-workspace"]').text()).toContain('新岗位审核')
+  })
+
+  it('shows missing quarterly comparisons and preserves gaps between observed trend points', async () => {
+    vi.spyOn(matchingApi, 'createVersionComparison').mockResolvedValueOnce({
+      ...versionComparisonResult,
+      sample_assessment: { sufficient: false, level: 'low', message: '当前窗口无有效 JD', current_to_previous_ratio: 0 },
+    })
+    vi.spyOn(evolutionApi, 'getEvolutionEvents').mockResolvedValueOnce([])
+    vi.spyOn(evolutionApi, 'getEvolutionDiff').mockResolvedValueOnce([])
+    vi.spyOn(evolutionApi, 'getEvolutionSkillTrend').mockResolvedValueOnce({
+      skill: 'Swift', skill_id: 'swift', unit: '技能提及率', previous_weight: 1, current_weight: null, delta: null,
+      points: [1, null, 0].map((weight, index) => ({ weight, period: String(index), evidence_count: 0 })),
+    })
+    const view = mountView(EvolutionView)
+    wrappers.push(view)
+    await flushPromises()
+    expect(view.get('[data-testid="evolution-change-counts"]').findAll('strong').map((el) => el.text())).toEqual(['—', '—', '—', '—'])
+    const chart = view.findComponent(ChartPanel)
+    const option = chart.vm.$attrs.option as { series: { data: (number | null)[] }[] }
+    expect(option.series[0].data).toEqual([1, null, 0])
+    expect(view.find('[description="两个季度的样本不足，暂无法判断技能变化"]').exists()).toBe(true)
+    vi.restoreAllMocks()
   })
 
   it('loads evolution, graph, and career planning workspaces', async () => {

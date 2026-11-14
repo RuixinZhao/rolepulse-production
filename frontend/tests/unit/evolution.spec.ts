@@ -24,7 +24,7 @@ describe('evolution APIs', () => {
     const summary = await getEvolutionTemporalSummary('role_001')
     const result = await recomputeEvolution('role_001')
 
-    expect(summary.algorithm_version).toBe('jd-temporal-evolution-v6')
+    expect(summary.algorithm_version).toBe('jd-temporal-evolution-v7')
     expect(summary.source).toBe('postgresql:core.normalized_jds')
     expect(summary.current.raw_jd_count).toBeGreaterThan(0)
     expect(result.review_required).toBe(true)

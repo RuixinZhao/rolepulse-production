@@ -926,9 +926,10 @@ export interface EvolutionEventCause {
 export interface EvolutionSkillTrendPoint {
   period: string
   range?: string
+  jd_count?: number
   weight: number | null
   evidence_count: number
-  note?: string
+  note?: string | null
 }
 
 export interface EvolutionSkillTrendSeries {
@@ -941,9 +942,9 @@ export interface EvolutionSkillTrend {
   skill_id: string
   skill: string
   unit: string
-  previous_weight: number
-  current_weight: number
-  delta: number
+  previous_weight: number | null
+  current_weight: number | null
+  delta: number | null
   points: EvolutionSkillTrendPoint[]
   granularity?: 'auto' | 'week' | 'month' | 'quarter' | 'year'
   series?: EvolutionSkillTrendSeries[]
@@ -977,7 +978,7 @@ export interface EvolutionSegmentComparison {
   industry: string
   previous_period: string
   current_period: string
-  growth_rate: number
+  growth_rate: number | null
   company_count: number
   evidence_count: number
   highlight: string

@@ -37,17 +37,12 @@ type ChangeKindFilter = 'all' | EvolutionDiffItem['change_kind']
 type DetailView = 'segments' | 'reports'
 type TimelineGranularity = 'auto' | 'week' | 'month' | 'quarter' | 'year'
 
-const industryOptions = [
-  { label: '智能制造', value: '智能制造' },
-  { label: '智能驾驶', value: '智能驾驶' },
-]
-
 const changeKindOptions: Array<{ label: string; value: ChangeKindFilter }> = [
   { label: '全部', value: 'all' },
   { label: '新增', value: 'add' },
   { label: '增强', value: 'enhance' },
   { label: '减弱', value: 'decrease' },
-  { label: '移除', value: 'remove' },
+  { label: '本期未检出', value: 'remove' },
   { label: '重命名', value: 'rename' },
   { label: '迁移', value: 'migrate' },
 ]
@@ -73,7 +68,7 @@ const selectedJobId = ref('')
 const selectedPreviousVersionId = ref('')
 const selectedCurrentVersionId = ref('')
 const selectedSkillId = ref('all')
-const selectedIndustry = ref(industryOptions[0].value)
+const scopeIndustry = computed(() => [...new Set(segmentComparisons.value.map((item) => item.industry))].join('、'))
 const selectedChangeKind = ref<ChangeKindFilter>('all')
 const selectedDetailView = ref<DetailView>('segments')
 const selectedTimelineGranularity = ref<TimelineGranularity>('auto')
@@ -113,10 +108,11 @@ function diffForEvent(event: EvolutionEvent): EvolutionDiffItem | null {
 }
 
 function changeKindLabel(kind: EvolutionEvent['change_kind']): string {
-  return kind === 'add' ? '新增' : kind === 'enhance' ? '增强' : kind === 'decrease' ? '减弱' : kind === 'remove' ? '退出' : kind === 'rename' ? '重命名' : '迁移'
+  return kind === 'add' ? '新增' : kind === 'enhance' ? '增强' : kind === 'decrease' ? '减弱' : kind === 'remove' ? '本期未检出' : kind === 'rename' ? '重命名' : '迁移'
 }
 
 function segmentObjectiveSummary(segment: EvolutionSegmentComparison): string {
+  if (segment.growth_rate == null) return `${segment.industry}行业上一窗口缺少有效样本，无法计算样本变化率。当前覆盖 ${segment.company_count} 家企业、${segment.evidence_count} 条 JD。`
   const changePercent = Math.round(Math.abs(segment.growth_rate) * 100)
   const changeText = segment.growth_rate > 0
     ? `增加 ${changePercent}%`
@@ -150,18 +146,7 @@ const versionPairLabel = computed(() => {
   return `${previousVersion.value.label} → ${currentVersion.value.label}`
 })
 
-function carryForwardMissing(values: Array<number | null>): Array<number | null> {
-  let previous: number | null = null
-  let lastObservedIndex = -1
-  values.forEach((value, index) => {
-    if (value != null) lastObservedIndex = index
-  })
-  return values.map((value, index) => {
-    if (value == null) return index < lastObservedIndex ? previous : null
-    previous = value
-    return value
-  })
-}
+const comparisonUnavailable = computed(() => comparison.value?.sample_assessment?.sufficient === false)
 
 const trendSeries = computed(() => skillTrend.value?.series?.length
   ? skillTrend.value.series
@@ -186,25 +171,17 @@ const trendOption = computed<EChartsOption>(() => ({
     trigger: 'axis',
     formatter: (parameters: unknown) => {
       const rows = Array.isArray(parameters)
-        ? parameters as Array<{ axisValue?: string; dataIndex?: number; marker?: string; seriesName?: string; value?: number }>
+        ? parameters as Array<{ axisValue?: string; dataIndex?: number; marker?: string; seriesName?: string }>
         : []
       const label = escapeTooltipText(String(rows[0]?.axisValue ?? ''))
-      const pointIndex = Number(rows[0]?.dataIndex ?? -1)
-      const sample = pointIndex === (displayedTrendSeries.value[0]?.points.length ?? 0) - 1
-        ? comparison.value?.current_sample
-        : pointIndex === (displayedTrendSeries.value[0]?.points.length ?? 0) - 2
-          ? comparison.value?.previous_sample
-          : null
       const lines = rows.map((row) => {
-        const diff = diffs.value.find((item) => item.skill === row.seriesName)
-        const transition = diff
-          ? ` · ${Math.round(diff.weight_before * 100)}% → ${Math.round(diff.weight_after * 100)}%（${diff.weight_after >= diff.weight_before ? '+' : ''}${Math.round((diff.weight_after - diff.weight_before) * 100)}%）`
-          : ''
-        return `${row.marker ?? ''}${escapeTooltipText(row.seriesName ?? '')}　${Math.round(Number(row.value ?? 0) * 100)}%${transition}`
+        const series = displayedTrendSeries.value.find((item) => item.skill === row.seriesName)
+        const point = series?.points[row.dataIndex ?? -1]
+        const value = point?.weight == null ? '无可用技能观测' : `${Math.round(point.weight * 100)}%`
+        return `${row.marker ?? ''}${escapeTooltipText(row.seriesName ?? '')}　${value}`
       })
-      if (sample) {
-        lines.push(`样本　${sample.jd_count} 条 JD · ${sample.company_count} 家企业 · ${sample.source_count} 个来源`)
-      }
+      const sample = displayedTrendSeries.value[0]?.points[rows[0]?.dataIndex ?? -1]
+      if (sample?.jd_count != null) lines.push(`本时段样本　${sample.jd_count} 条 JD`)
       return [label, ...lines].join('<br/>')
     },
   },
@@ -232,7 +209,7 @@ const trendOption = computed<EChartsOption>(() => ({
       smooth: 0.35,
       smoothMonotone: 'x',
       connectNulls: false,
-      data: carryForwardMissing(series.points.map((item) => item.weight)),
+      data: series.points.map((item) => item.weight),
       lineStyle: { color: trendPalette[index % trendPalette.length], width: displayedTrendSeries.value.length > 1 ? 2 : 3 },
       itemStyle: { color: trendPalette[index % trendPalette.length] },
       areaStyle: displayedTrendSeries.value.length === 1 ? { color: 'rgba(171, 102, 255, 0.12)' } : undefined,
@@ -245,7 +222,6 @@ function buildScope(jobId: string): EvolutionScopeQuery {
     granularity: selectedTimelineGranularity.value,
     previous_period: previousVersion.value?.period,
     current_period: currentVersion.value?.period,
-    industry: selectedIndustry.value,
   }
 }
 
@@ -294,7 +270,6 @@ async function loadContext() {
         role_id: nextJobId,
         previous_version_id: selectedPreviousVersionId.value,
         current_version_id: selectedCurrentVersionId.value,
-        industry: selectedIndustry.value,
       }),
     ])
 
@@ -443,7 +418,7 @@ function exportReport(report: EvolutionReport) {
 }
 
 watch(
-  [selectedJobId, selectedPreviousVersionId, selectedCurrentVersionId, selectedSkillId, selectedIndustry, selectedTimelineGranularity],
+  [selectedJobId, selectedPreviousVersionId, selectedCurrentVersionId, selectedSkillId, selectedTimelineGranularity],
   () => {
     if (loadingContext.value || status.value !== 'success') return
     void refreshContext()
@@ -471,7 +446,7 @@ onMounted(async () => {
           <div class="scope-chip-row">
             <span class="scope-chip">版本 {{ versionPairLabel }}</span>
             <span class="scope-chip">技能 {{ selectedSkillId === 'all' ? '全部技能（Top 5）' : selectedSkill?.name ?? '未选择技能' }}</span>
-            <span class="scope-chip">行业 {{ selectedIndustry }}</span>
+            <span v-if="scopeIndustry" class="scope-chip">行业 {{ scopeIndustry }}</span>
           </div>
         </div>
         <div class="toolbar-actions">
@@ -494,7 +469,7 @@ onMounted(async () => {
             <div class="filter-dropdown-panel">
               <div class="filter-panel-heading">
                 <strong>演化范围</strong>
-                <span>地点维度已移除，仅按岗位、版本、技能与行业筛选。</span>
+                <span>行业随所选岗位的统计结果显示。</span>
               </div>
               <div class="filter-field is-full">
                 <label>岗位（共 {{ jobs.length }} 个）</label>
@@ -561,22 +536,6 @@ onMounted(async () => {
                     :key="skill.id"
                     :label="skill.name"
                     :value="skill.id"
-                  />
-                </el-select>
-              </div>
-              <div class="filter-field">
-                <label>行业</label>
-                <el-select
-                  v-model="selectedIndustry"
-                  class="filter-select"
-                  :disabled="loadingContext"
-                  data-testid="evolution-industry-select"
-                >
-                  <el-option
-                    v-for="item in industryOptions"
-                    :key="item.value"
-                    :label="item.label"
-                    :value="item.value"
                   />
                 </el-select>
               </div>
@@ -667,19 +626,19 @@ onMounted(async () => {
             <div class="change-count-grid" data-testid="evolution-change-counts">
               <article class="change-count-card is-add">
                 <span class="change-count-label">新增</span>
-                <strong>{{ comparison.change_counts?.add ?? 0 }}</strong>
+                <strong>{{ comparisonUnavailable ? '—' : comparison.change_counts?.add ?? 0 }}</strong>
               </article>
               <article class="change-count-card is-enhance">
                 <span class="change-count-label">增强</span>
-                <strong>{{ comparison.change_counts?.enhance ?? 0 }}</strong>
+                <strong>{{ comparisonUnavailable ? '—' : comparison.change_counts?.enhance ?? 0 }}</strong>
               </article>
               <article class="change-count-card is-decrease">
                 <span class="change-count-label">减弱</span>
-                <strong>{{ comparison.change_counts?.decrease ?? 0 }}</strong>
+                <strong>{{ comparisonUnavailable ? '—' : comparison.change_counts?.decrease ?? 0 }}</strong>
               </article>
               <article class="change-count-card is-remove">
-                <span class="change-count-label">退出 / 未检出</span>
-                <strong>{{ comparison.change_counts?.remove ?? 0 }}</strong>
+                <span class="change-count-label">本期未检出</span>
+                <strong>{{ comparisonUnavailable ? '—' : comparison.change_counts?.remove ?? 0 }}</strong>
               </article>
             </div>
           </div>
@@ -689,7 +648,7 @@ onMounted(async () => {
 
       <div class="page-grid grid-2">
         <ChartPanel
-          title="技能权重趋势"
+          title="技能提及率趋势"
           :option="trendOption"
           :height="320"
         >
@@ -712,7 +671,7 @@ onMounted(async () => {
         <section class="panel event-panel">
           <div class="panel-header">
             <h2 class="panel-title">
-              主要变化事件
+              季度技能权重变化
             </h2>
             <el-select
               v-model="selectedChangeKind"
@@ -748,14 +707,14 @@ onMounted(async () => {
                 <span>→</span>
                 {{ Math.round((diffForEvent(event)?.weight_after ?? 0) * 100) }}%
                 <b :class="(diffForEvent(event)?.weight_after ?? 0) >= (diffForEvent(event)?.weight_before ?? 0) ? 'success' : 'danger'">
-                  {{ (diffForEvent(event)?.weight_after ?? 0) >= (diffForEvent(event)?.weight_before ?? 0) ? '+' : '' }}{{ Math.round(((diffForEvent(event)?.weight_after ?? 0) - (diffForEvent(event)?.weight_before ?? 0)) * 100) }}%
+                  {{ (diffForEvent(event)?.weight_after ?? 0) >= (diffForEvent(event)?.weight_before ?? 0) ? '+' : '' }}{{ Math.round(((diffForEvent(event)?.weight_after ?? 0) - (diffForEvent(event)?.weight_before ?? 0)) * 100) }} 个百分点
                 </b>
               </span>
               <span class="event-card-meta">
                 {{ comparison?.current_sample?.jd_count ?? 0 }} JD · {{ comparison?.current_sample?.company_count ?? 0 }} 企业 · {{ event.evidence_count }} Evidence
               </span>
             </button>
-            <el-empty v-if="!filteredEvents.length" description="当前筛选下没有变化事件" />
+            <el-empty v-if="!filteredEvents.length" :description="comparisonUnavailable ? '两个季度的样本不足，暂无法判断技能变化' : '当前筛选下没有变化事件'" />
           </div>
           <el-button class="detail-toggle" text type="primary" data-testid="evolution-toggle-skill-details" @click="skillDetailsVisible = !skillDetailsVisible">
             {{ skillDetailsVisible ? '收起技能明细' : '查看全部技能明细' }}
@@ -775,7 +734,7 @@ onMounted(async () => {
           </el-table-column>
           <el-table-column label="上一窗口" width="100"><template #default="{ row }: { row: EvolutionDiffItem }">{{ Math.round(row.weight_before * 100) }}%</template></el-table-column>
           <el-table-column label="当前窗口" width="100"><template #default="{ row }: { row: EvolutionDiffItem }">{{ Math.round(row.weight_after * 100) }}%</template></el-table-column>
-          <el-table-column label="变化" width="90"><template #default="{ row }: { row: EvolutionDiffItem }"><span :class="row.weight_after >= row.weight_before ? 'success' : 'danger'">{{ row.weight_after >= row.weight_before ? '+' : '' }}{{ Math.round((row.weight_after - row.weight_before) * 100) }}%</span></template></el-table-column>
+          <el-table-column label="变化" width="115"><template #default="{ row }: { row: EvolutionDiffItem }"><span :class="row.weight_after >= row.weight_before ? 'success' : 'danger'">{{ row.weight_after >= row.weight_before ? '+' : '' }}{{ Math.round((row.weight_after - row.weight_before) * 100) }} 个百分点</span></template></el-table-column>
           <el-table-column label="可信度" width="100"><template #default="{ row }: { row: EvolutionDiffItem }">{{ Math.round(row.confidence * 100) }}%</template></el-table-column>
           <el-table-column label="Evidence" width="120"><template #default="{ row }: { row: EvolutionDiffItem }"><el-button text type="primary" @click="openDiffEvidence(row)">{{ row.evidence_count }} 条 · 查看</el-button></template></el-table-column>
         </el-table>
@@ -848,9 +807,10 @@ onMounted(async () => {
               min-width="130"
             >
               <template #default="{ row }: { row: EvolutionSegmentComparison }">
-                <span :class="row.growth_rate >= 0 ? 'success' : 'danger'">
+                <span v-if="row.growth_rate != null" :class="row.growth_rate >= 0 ? 'success' : 'danger'">
                   {{ row.growth_rate >= 0 ? '+' : '' }}{{ Math.round(row.growth_rate * 100) }}%
                 </span>
+                <span v-else>—</span>
               </template>
             </el-table-column>
             <el-table-column
@@ -1139,7 +1099,7 @@ onMounted(async () => {
           <el-descriptions-item label="当前窗口权重">{{ Math.round((selectedEventDiff?.weight_after ?? 0) * 100) }}%</el-descriptions-item>
           <el-descriptions-item label="变化幅度">
             <span :class="(selectedEventDiff?.weight_after ?? 0) >= (selectedEventDiff?.weight_before ?? 0) ? 'success' : 'danger'">
-              {{ (selectedEventDiff?.weight_after ?? 0) >= (selectedEventDiff?.weight_before ?? 0) ? '+' : '' }}{{ Math.round(((selectedEventDiff?.weight_after ?? 0) - (selectedEventDiff?.weight_before ?? 0)) * 100) }}%
+              {{ (selectedEventDiff?.weight_after ?? 0) >= (selectedEventDiff?.weight_before ?? 0) ? '+' : '' }}{{ Math.round(((selectedEventDiff?.weight_after ?? 0) - (selectedEventDiff?.weight_before ?? 0)) * 100) }} 个百分点
             </span>
           </el-descriptions-item>
           <el-descriptions-item label="Evidence">{{ selectedEvent.evidence_count }} 条</el-descriptions-item>

@@ -147,7 +147,7 @@ export async function getEvolutionTemporalSummary(jobId: string): Promise<Evolut
     return {
       available: true,
       current_window_available: true,
-      algorithm_version: 'jd-temporal-evolution-v6',
+      algorithm_version: 'jd-temporal-evolution-v7',
       source: 'postgresql:core.normalized_jds',
       role_name: '演示岗位',
       window_days: 90,

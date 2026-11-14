@@ -125,6 +125,7 @@ def test_recompute_routes_high_confidence_to_real_graph(tmp_path, monkeypatch):
     session.commit()
     summary = {
         "algorithm_version": "test-v1", "changes": [change],
+        "sample_assessment": {"sufficient": True},
         "previous": {"start": "2026-01-01", "end": "2026-03-31", "raw_jd_count": 10, "skills": {}},
         "current": {"start": "2026-04-01", "end": "2026-06-30", "raw_jd_count": 10,
                     "company_count": 5, "source_count": 2, "skills": {}},
