@@ -40,13 +40,9 @@ const manualEntries = ref<Array<{ section: string; text: string; block_id: strin
 const evidenceOpen = ref(false)
 const { status, errorText, run, reset: resetAsync } = useAsync()
 
+const resumeExtensions = ['.pdf', '.doc', '.docx', '.txt', '.jpg', '.jpeg', '.png', '.webp']
 const upload = useFileUpload<ResumeUploadResult>({
-  allowedExtensions: ['.pdf', '.doc', '.docx'],
-  allowedMimeTypes: [
-    'application/pdf',
-    'application/msword',
-    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  ],
+  allowedExtensions: resumeExtensions,
   maxSizeMb: 15,
 })
 const canUpload = upload.canUpload
@@ -567,12 +563,12 @@ onMounted(async () => {
         action="#"
         :auto-upload="false"
         :limit="1"
-        accept=".pdf,.doc,.docx"
+        :accept="resumeExtensions.join(',')"
         data-testid="resume-upload"
         @change="handleFileChange"
       >
-        <div class="upload-hint">选择 PDF、DOC 或 DOCX 简历</div>
-        <p>上传后自动调用DeepSeek提取并归类简历。发送前会遮蔽识别出的联系方式，按模型用量计费。</p>
+        <div class="upload-hint">支持 PDF、DOC、DOCX、TXT、图片（JPG、PNG、WebP）等格式</div>
+        <p>支持星火大模型辅助解析。</p>
       </el-upload>
 
       <el-alert

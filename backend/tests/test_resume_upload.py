@@ -64,12 +64,12 @@ def test_upload_rejects_unsupported_extension() -> None:
         register_test_user(client)
         response = client.post(
             "/api/v1/resumes",
-            files={"file": ("candidate.txt", b"resume", "text/plain")},
+            files={"file": ("candidate.exe", b"binary", "application/octet-stream")},
         )
 
     assert response.status_code == 400
     assert response.json()["code"] == 400102
-    assert response.json()["details"]["supported_types"] == ["pdf", "doc", "docx"]
+    assert response.json()["details"]["supported_types"] == ["pdf", "doc", "docx", "txt", "jpg", "jpeg", "png", "webp"]
 
 
 def test_upload_rejects_empty_file() -> None:
@@ -116,3 +116,23 @@ def test_delete_uploaded_resume_removes_database_record_and_file() -> None:
     assert not stored_files[0].exists()
     with SessionLocal() as session:
         assert session.get(Resume, resume_id) is None
+
+
+def test_upload_plain_text_extracts_original_lines() -> None:
+    from app.services.talent_profile.document_parser import extract_document
+
+    with TestClient(app) as client:
+        register_test_user(client)
+        response = client.post("/api/v1/resumes", files={"file": ("test.TXT", "技能：Python".encode("gb18030"), "text/plain")})
+    assert response.status_code == 201
+    document = extract_document(next((TEST_ROOT / "resumes").rglob("original.txt")))
+    assert document.source_lines[0].text == "技能：Python"
+
+
+def test_reject_disguised_image_and_binary_text() -> None:
+    with TestClient(app) as client:
+        register_test_user(client)
+        for name in ("bad.png", "bad.txt"):
+            response = client.post("/api/v1/resumes", files={"file": (name, b"\x00binary", "application/octet-stream")})
+            assert response.status_code == 400
+    assert not list((TEST_ROOT / "resumes").rglob("original.*"))

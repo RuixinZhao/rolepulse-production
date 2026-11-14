@@ -386,8 +386,41 @@ def _extract_legacy_doc(path: Path) -> ExtractedDocument:
             )
 
 
+RESUME_IMAGE_FORMATS = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG", ".webp": "WEBP"}
+RESUME_EXTENSIONS = (".pdf", ".doc", ".docx", ".txt", *RESUME_IMAGE_FORMATS)
+
+
+def read_resume_text(path: Path) -> str:
+    raw = path.read_bytes()
+    for encoding in ("utf-8-sig", "gb18030"):
+        try:
+            text = raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+        if text.strip() and not re.search(r"[\x00-\x08\x0b\x0e-\x1f\x7f]", text):
+            return text
+    raise DocumentSecurityError("TXT must contain readable UTF-8 or GB18030 text")
+
+
+def validate_resume_image(path: Path) -> None:
+    from PIL import Image
+
+    try:
+        with Image.open(path) as image:
+            if image.format != RESUME_IMAGE_FORMATS[path.suffix.lower()] or image.width * image.height > 20_000_000:
+                raise DocumentSecurityError("Invalid image format or image exceeds 20 megapixels")
+            image.verify()
+    except (Image.DecompressionBombError, OSError, SyntaxError) as error:
+        raise DocumentSecurityError("Invalid resume image") from error
+
+
 def extract_document(path: Path) -> ExtractedDocument:
     suffix = path.suffix.lower()
+    if suffix in RESUME_IMAGE_FORMATS:
+        return extract_image(path)
+    if suffix == ".txt":
+        text = read_resume_text(path)
+        return ExtractedDocument(text, "plain-text", tuple(SourceLine(line) for line in text.splitlines() if line.strip()))
     if suffix == ".pdf":
         return _extract_pdf(path)
     if suffix == ".docx":

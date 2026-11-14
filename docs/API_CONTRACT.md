@@ -33,7 +33,7 @@ export interface PageResult<T> {
   "code": 400102,
   "message": "简历文件格式不受支持",
   "details": {
-    "supported_types": ["pdf", "doc", "docx"]
+    "supported_types": ["pdf", "doc", "docx", "txt", "jpg", "jpeg", "png", "webp"]
   },
   "request_id": "req_002"
 }
