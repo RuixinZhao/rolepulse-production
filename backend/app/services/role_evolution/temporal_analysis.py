@@ -149,13 +149,13 @@ class TemporalEvolutionAnalyzer:
         self.records = list(records)
         self.analysis_date = analysis_date or date.today()
 
-    def analyze(
+    def _match_records(
         self,
         role_name: str,
         requirements: Iterable[dict[str, Any]],
         *,
         records_are_assigned: bool = False,
-    ) -> dict[str, Any]:
+    ) -> tuple[list[dict[str, Any]], int, int, int]:
         requirement_items = list(requirements)
         role_skills = {
             _normalized(_text(item.get("name")))
@@ -194,6 +194,18 @@ class TemporalEvolutionAnalyzer:
                 }
             )
 
+        return matched, quarantined, quarantined_future, observation_date_fallback_count
+
+    def analyze(
+        self,
+        role_name: str,
+        requirements: Iterable[dict[str, Any]],
+        *,
+        records_are_assigned: bool = False,
+    ) -> dict[str, Any]:
+        matched, quarantined, quarantined_future, observation_date_fallback_count = self._match_records(
+            role_name, requirements, records_are_assigned=records_are_assigned
+        )
         if not matched:
             return self._empty(
                 role_name,
@@ -335,6 +347,8 @@ class TemporalEvolutionAnalyzer:
         raw_payload = record.get("raw_payload")
         if isinstance(raw_payload, dict):
             precision = _text(raw_payload.get("historical_date_precision")).lower()
+            if precision in {"year", "year_only"}:
+                return "year"
             if precision:
                 return precision
         confidence = _text(record.get("date_confidence")).lower()
@@ -374,11 +388,78 @@ class TemporalEvolutionAnalyzer:
             "metric_note": "治理 JD 中没有足够的同岗位有效日期样本，不生成岗位演化结论。",
         }
 
+    def quarter_history(self, previous_period: str | None, current_period: str | None) -> dict[str, Any]:
+        """Select chronological comparison quarters from one role's approved assignments."""
+        matched, _, _, fallback_count = self._match_records("", [], records_are_assigned=True)
+        anchor = self.analysis_date
+        def number(value: date) -> int:
+            return value.year * 4 + (value.month - 1) // 3
+
+        calendar_number = number(anchor)
+        by_quarter = defaultdict(list)
+        by_year = defaultdict(list)
+        year_only = defaultdict(int)
+        for item in matched:
+            day = item["observed"]
+            by_year[day.year].append(item)
+            if item["date_precision"] == "year":
+                year_only[day.year] += 1
+            else:
+                by_quarter[number(day)].append(item)
+
+        # Include the baseline preceding the first observation, intervening gaps, and today's quarter.
+        first = min(min(by_quarter, default=calendar_number) - 1, calendar_number - 1)
+        quarters = []
+        for index in range(first, calendar_number + 1):
+            year, quarter = divmod(index, 4)
+            start = date(year, quarter * 3 + 1, 1)
+            end = date(year, 12, 31) if quarter == 3 else date(year, quarter * 3 + 4, 1) - timedelta(days=1)
+            stats = self._window_stats(by_quarter[index], start, min(end, anchor), distinct_skill_ids=True)
+            observation_only = sum(_date(item["record"].get("published_at")) is None for item in by_quarter[index])
+            quarters.append(dict(stats, id=f"{year:04d}-Q{quarter + 1}", label=f"{year} Q{quarter + 1}",
+                                 observation_only_count=observation_only, year_only_excluded_count=year_only[year]))
+        by_id = {q["id"]: q for q in quarters}
+        for period in (previous_period, current_period):
+            if period is not None and period not in by_id:
+                raise ValueError("所选季度超出该岗位可选的历史范围")
+        observed = [q for q in quarters if q["observable_jd_count"]]
+        if current_period is None:
+            candidates = [q for q in observed if previous_period is None or q["id"] > previous_period]
+            current_period = (candidates[-1] if candidates else quarters[-1])["id"]
+        if previous_period is None:
+            earlier = [q for q in observed if q["id"] < current_period]
+            if not earlier:
+                earlier = [q for q in quarters if q["id"] < current_period]
+            previous_period = earlier[-1]["id"] if earlier else None
+        if previous_period is not None and previous_period >= current_period:
+            raise ValueError("对照季度须早于分析季度")
+
+        current = by_id[current_period]
+        previous = by_id[previous_period] if previous_period else dict(self._window_stats([], None, None), id=None, label="无较早季度")
+        assessment = sample_assessment(previous, current)
+        changes = self._changes(previous, current, metric="frequency") if assessment["sufficient"] else []
+        years = []
+        for year in range(min(by_year, default=anchor.year), anchor.year + 1):
+            stats = self._window_stats(by_year.get(year, []), date(year, 1, 1), min(date(year, 12, 31), anchor), distinct_skill_ids=True)
+            years.append(dict(stats, label=str(year)))
+        annual_periods = [
+            {"year": year, "jd_count": len(items), "year_only_jd_count": year_only[year]}
+            for year, items in sorted(by_year.items())
+        ]
+        return {
+            "quarters": quarters, "years": years, "previous": previous, "current": current, "sample_assessment": assessment,
+            "changes": changes, "calendar_period": quarters[-1]["id"], "annual_periods": annual_periods,
+            "year_only_jd_count": sum(year_only.values()), "observation_date_fallback_count": fallback_count,
+            "matched_record_count": len(matched),
+        }
+
     def _window_stats(
         self,
         items: list[dict[str, Any]],
         start: date | None,
         end: date | None,
+        *,
+        distinct_skill_ids: bool = False,
     ) -> dict[str, Any]:
         total = sum(float(item["contribution"]) for item in items)
         skill_rows: dict[str, dict[str, Any]] = defaultdict(
@@ -404,7 +485,7 @@ class TemporalEvolutionAnalyzer:
             seen: set[str] = set()
             requirement_text = " ".join(_strings(record.get("requirements"))).casefold()
             for name in _strings(record.get("skills")):
-                key = _normalized(name)
+                key = unicodedata.normalize("NFKC", name).casefold().strip() if distinct_skill_ids else _normalized(name)
                 if not key or key in seen:
                     continue
                 seen.add(key)
@@ -440,6 +521,10 @@ class TemporalEvolutionAnalyzer:
             source_diversity = min(len(row["sources"]) / 3, 1.0)
             weight = 0.45 * frequency + 0.25 * company_coverage + 0.2 * required_ratio + 0.1 * source_diversity
             skill_id = _skill_id(row["name"])
+            if distinct_skill_ids:
+                # Plain identifiers stay readable; punctuation and non-Latin characters are significant.
+                skill_id = f"skill_{key}" if re.fullmatch(r"[a-z0-9]+", key) else f"skill_x_{hashlib.sha256(key.encode()).hexdigest()[:16]}"
+
             skills[skill_id] = {
                 "skill_id": skill_id,
                 "name": row["name"],
@@ -466,23 +551,23 @@ class TemporalEvolutionAnalyzer:
             "skills": skills,
         }
 
-    def _changes(self, previous: dict[str, Any], current: dict[str, Any]) -> list[dict[str, Any]]:
+    def _changes(self, previous: dict[str, Any], current: dict[str, Any], *, metric: str = "weight") -> list[dict[str, Any]]:
         before = previous["skills"]
         after = current["skills"]
         changes: list[dict[str, Any]] = []
         for skill_id in sorted(set(before) | set(after)):
             old = before.get(skill_id)
             new = after.get(skill_id)
-            old_weight = float((old or {}).get("weight", 0.0))
-            new_weight = float((new or {}).get("weight", 0.0))
+            old_weight = float((old or {}).get(metric, 0.0))
+            new_weight = float((new or {}).get(metric, 0.0))
             delta = new_weight - old_weight
             if old is None and new and new_weight >= 0.15 and new["company_count"] >= 2:
                 kind, label = "add", "新增能力"
             elif new is None and old and old_weight >= 0.15 and old["company_count"] >= 2:
                 kind, label = "remove", "本期未检出"
-            elif delta >= 0.08:
+            elif delta >= 0.08 and (metric == "weight" or (old and new)):
                 kind, label = "enhance", "重要性增强"
-            elif delta <= -0.08:
+            elif delta <= -0.08 and (metric == "weight" or (old and new)):
                 kind, label = "decrease", "重要性减弱"
             else:
                 continue
@@ -508,13 +593,14 @@ class TemporalEvolutionAnalyzer:
                     "confidence": round(confidence, 4),
                 }
             )
-        return sorted(
+        ranked = sorted(
             changes,
             key=lambda item: abs(item["weight_after"] - item["weight_before"]),
             reverse=True,
-        )[:30]
+        )
+        return ranked[:30] if metric == "weight" else ranked
 
-    def evidences(self, evidence_ids: set[str], *, include_raw: bool = False) -> list[dict[str, Any]]:
+    def evidences(self, evidence_ids: set[str], *, include_raw: bool = False, skill_name: str | None = None) -> list[dict[str, Any]]:
         result: list[dict[str, Any]] = []
         for record in self.records:
             evidence_id = _evidence_id(_record_id(record))
@@ -523,6 +609,21 @@ class TemporalEvolutionAnalyzer:
             responsibilities = _strings(record.get("responsibilities"))
             requirements = _strings(record.get("requirements"))
             excerpt = "；".join((responsibilities + requirements)[:2])[:200]
+            mention = None
+            if skill_name:
+                mentions = record.get("quarter_skill_mentions", [])
+                mention = next((m for m in mentions if m["skill"].casefold() == skill_name.casefold()), None)
+                if mention:
+                    excerpt = str(mention["quote"])[:350]
+                    originals = record.get(mention["field"])
+                    index = mention["index"]
+                    original = originals[index] if isinstance(originals, list) and 0 <= index < len(originals) else originals
+                    if isinstance(original, dict):
+                        original = original.get("text") or original.get("name") or original.get("value")
+                    if isinstance(original, str):
+                        offset = original.casefold().find(excerpt.casefold())
+                        if offset >= 0:
+                            excerpt = original[max(0, offset - 80):offset + len(excerpt) + 170]
             result.append(
                 {
                     "id": evidence_id,
@@ -535,6 +636,7 @@ class TemporalEvolutionAnalyzer:
                     "confidence": round(_bounded_float(record.get("quality_score"), 0.75), 4),
                     "source_url": record.get("source_url"),
                     "date_status": "valid" if _date(record.get("published_at")) else "missing",
+                    **({"mention_field": mention["field"], "mention_index": mention["index"]} if mention else {}),
                     **({"raw_text": _text(record.get("raw_text"))} if include_raw else {}),
                 }
             )

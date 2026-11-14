@@ -21,6 +21,30 @@ def _error(error: RoleEvolutionServiceError) -> JSONResponse:
     )
 
 
+@router.get("/quarter-workspace")
+def get_quarter_workspace(
+    job_id: str, previous_period: str | None = None, current_period: str | None = None,
+    skill_id: str = "all", session: Session = Depends(get_db),
+) -> Any:
+    try:
+        service = RoleEvolutionService(session)
+        return api_response(service.quarter_workspace(job_id, previous_period, current_period, skill_id))
+    except RoleEvolutionServiceError as error:
+        return _error(error)
+
+
+@router.get("/quarter-evidences")
+def get_quarter_evidences(
+    job_id: str, skill_id: str, previous_period: str | None = None,
+    current_period: str | None = None, session: Session = Depends(get_db),
+) -> Any:
+    try:
+        service = RoleEvolutionService(session)
+        return api_response(service.quarter_evidences(job_id, previous_period, current_period, skill_id))
+    except RoleEvolutionServiceError as error:
+        return _error(error)
+
+
 @router.get("/diff")
 def get_diff(
     job_id: str,

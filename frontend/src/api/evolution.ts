@@ -17,6 +17,7 @@ import type {
   EvolutionAiAnalysis,
   EvolutionEvent,
   EvolutionEventCause,
+  EvolutionQuarterWorkspace,
   EvolutionLineage,
   EvolutionReport,
   EvolutionReportSection,
@@ -32,6 +33,7 @@ const EVOLUTION_AI_TIMEOUT_MS = 360_000
 
 export interface EvolutionScopeQuery {
   job_id: string
+  scope_mode?: 'quarter'
   granularity?: 'auto' | 'week' | 'month' | 'quarter' | 'year'
   previous_period?: string
   current_period?: string
@@ -125,6 +127,21 @@ function buildReportSections(payload: EvolutionReportPayload): EvolutionReportSe
       ],
     },
   ]
+}
+
+export async function getQuarterWorkspace(query: EvolutionScopeQuery & { skill_id?: string }): Promise<EvolutionQuarterWorkspace> {
+  return mockOrRequest(async () => {
+    const { mockQuarterWorkspace } = await import('@/mocks/evolutionQuarters')
+    return mockQuarterWorkspace(query)
+  }, async () => apiGet<EvolutionQuarterWorkspace>('/evolution/quarter-workspace', { params: query }))
+}
+
+export async function getQuarterSkillEvidences(query: EvolutionScopeQuery & { skill_id: string }) {
+  type QuarterEvidence = Evidence & { period_id?: string }
+  return mockOrRequest<QuarterEvidence[]>(async () => {
+    const diff = evolutionDiffs.find((item) => item.skill_id === query.skill_id)
+    return (eventEvidenceMap[diff?.related_event_id ?? ''] ?? []).map(item => ({ ...item, period_id: query.current_period }))
+  }, async () => apiGet<QuarterEvidence[]>('/evolution/quarter-evidences', { params: query }))
 }
 
 export async function getEvolutionDiff(query: EvolutionScopeQuery): Promise<EvolutionDiffItem[]> {

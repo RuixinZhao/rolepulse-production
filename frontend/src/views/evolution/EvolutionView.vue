@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
 import type { EChartsOption } from 'echarts'
 import ChartPanel from '@/components/ChartPanel.vue'
@@ -7,16 +7,12 @@ import DataState from '@/components/DataState.vue'
 import {
   createEvolutionAiAnalysis,
   createEvolutionReport,
-  getEvolutionDiff,
-  getEvolutionEventEvidences,
-  getEvolutionEvents,
-  getEvolutionSegmentComparison,
-  getEvolutionSkillTrend,
+  getQuarterSkillEvidences,
+  getQuarterWorkspace,
   recomputeEvolution,
   type EvolutionScopeQuery,
 } from '@/api/evolution'
-import { createVersionComparison } from '@/api/matching'
-import { getJobDetail, getJobVersions, getRoleAssignmentCandidates, getRoleNormalizationSummary, getUnassignedRoleClusters, listJobs, reviewRoleAssignment, type RoleAssignmentCandidate, type RoleNormalizationSummary, type UnassignedRoleAction, type UnassignedRoleClusterResult } from '@/api/jobs'
+import { getRoleAssignmentCandidates, getRoleNormalizationSummary, getUnassignedRoleClusters, listJobs, reviewRoleAssignment, type RoleAssignmentCandidate, type RoleNormalizationSummary, type UnassignedRoleAction, type UnassignedRoleClusterResult } from '@/api/jobs'
 import { useAsync } from '@/composables/useAsync'
 import { buildEvolutionReportMarkdown, downloadMarkdownReport } from '@/utils/reportExport'
 import type {
@@ -26,16 +22,14 @@ import type {
   EvolutionEvent,
   EvolutionReport,
   EvolutionSegmentComparison,
-  EvolutionSkillTrend,
-  JobDetail,
+  EvolutionQuarterWorkspace,
+  QuarterSkillObservation,
   JobSummary,
-  JobVersionSummary,
-  VersionComparisonResult,
 } from '@/types/domain'
 
 type ChangeKindFilter = 'all' | EvolutionDiffItem['change_kind']
 type DetailView = 'segments' | 'reports'
-type TimelineGranularity = 'auto' | 'week' | 'month' | 'quarter' | 'year'
+type TimelineGranularity = 'quarter' | 'year'
 
 const changeKindOptions: Array<{ label: string; value: ChangeKindFilter }> = [
   { label: '全部', value: 'all' },
@@ -43,8 +37,6 @@ const changeKindOptions: Array<{ label: string; value: ChangeKindFilter }> = [
   { label: '增强', value: 'enhance' },
   { label: '减弱', value: 'decrease' },
   { label: '本期未检出', value: 'remove' },
-  { label: '重命名', value: 'rename' },
-  { label: '迁移', value: 'migrate' },
 ]
 
 const detailViewOptions: Array<{ label: string; value: DetailView }> = [
@@ -56,29 +48,31 @@ const { status, errorText, run } = useAsync()
 
 const loadingContext = ref(false)
 const jobs = ref<JobSummary[]>([])
-const jobDetail = ref<JobDetail | null>(null)
-const versions = ref<JobVersionSummary[]>([])
-const diffs = ref<EvolutionDiffItem[]>([])
-const events = ref<EvolutionEvent[]>([])
-const segmentComparisons = ref<EvolutionSegmentComparison[]>([])
-const skillTrend = ref<EvolutionSkillTrend | null>(null)
-const comparison = ref<VersionComparisonResult | null>(null)
+const workspace = ref<EvolutionQuarterWorkspace | null>(null)
+const diffs = computed(() => workspace.value?.diffs ?? [])
+const events = computed(() => workspace.value?.events ?? [])
+const segmentComparisons = computed(() => workspace.value?.segments ?? [])
+const comparison = computed(() => workspace.value?.comparison)
+const periods = computed(() => workspace.value?.periods ?? [])
+const quarterSkills = computed(() => workspace.value?.skills ?? [])
 const reports = ref<EvolutionReport[]>([])
 const selectedJobId = ref('')
-const selectedPreviousVersionId = ref('')
-const selectedCurrentVersionId = ref('')
+const previousPeriod = computed(() => workspace.value?.previous_period ?? '')
+const currentPeriod = computed(() => workspace.value?.current_period ?? '')
 const selectedSkillId = ref('all')
 const scopeIndustry = computed(() => [...new Set(segmentComparisons.value.map((item) => item.industry))].join('、'))
 const selectedChangeKind = ref<ChangeKindFilter>('all')
 const selectedDetailView = ref<DetailView>('segments')
-const selectedTimelineGranularity = ref<TimelineGranularity>('auto')
+const selectedTimelineGranularity = ref<TimelineGranularity>('quarter')
+const skillTrend = computed(() => selectedTimelineGranularity.value === 'year' ? workspace.value?.annual_trend : workspace.value?.trend)
 const reportGenerating = ref(false)
 const recomputing = ref(false)
 const aiAnalyzing = ref(false)
 const aiErrorText = ref('')
 const aiAnalysis = ref<EvolutionAiAnalysis | null>(null)
 const eventDrawerVisible = ref(false)
-const selectedEvidences = ref<Evidence[]>([])
+const selectedEvidences = ref<Array<Evidence & { period_id?: string }>>([])
+const evidenceSkill = ref<QuarterSkillObservation | null>(null)
 const selectedEvent = ref<EvolutionEvent | null>(null)
 const eventEvidenceLoading = ref(false)
 const eventEvidenceError = ref('')
@@ -92,17 +86,26 @@ const normalizationTab = ref<'pending' | 'unassigned'>('unassigned')
 const clusterKeyword = ref('')
 const clusterAction = ref<'all' | UnassignedRoleAction>('all')
 
-const activeVersions = computed(() => versions.value)
-const selectedJob = computed(() => jobs.value.find((item) => item.id === selectedJobId.value) ?? null)
-const currentVersion = computed(() => activeVersions.value.find((item) => item.id === selectedCurrentVersionId.value) ?? activeVersions.value[activeVersions.value.length - 1] ?? null)
-const previousVersion = computed(() => activeVersions.value.find((item) => item.id === selectedPreviousVersionId.value) ?? activeVersions.value[activeVersions.value.length - 2] ?? currentVersion.value)
-const selectedSkill = computed(() => selectedSkillId.value === 'all' ? null : jobDetail.value?.skills.find((item) => item.id === selectedSkillId.value) ?? null)
-const filteredDiffs = computed(() => selectedChangeKind.value === 'all' ? diffs.value : diffs.value.filter((item) => item.change_kind === selectedChangeKind.value))
-const filteredEvents = computed(() => selectedChangeKind.value === 'all' ? events.value : events.value.filter((item) => item.change_kind === selectedChangeKind.value))
-const selectedEventDiff = computed(() => selectedEvent.value
-  ? diffs.value.find((item) => item.related_event_id === selectedEvent.value?.id) ?? null
-  : null)
-
+const selectedJob = computed(() => jobs.value.find((item) => item.id === selectedJobId.value))
+const skillOptions = computed(() => (workspace.value?.skill_options ?? []).map(item => ({ id: item.skill_id, name: item.skill })))
+const selectedSkill = computed(() => skillOptions.value.find(item => item.id === selectedSkillId.value))
+const shownSkills = computed(() => quarterSkills.value.filter(item => selectedSkillId.value === 'all' || item.skill_id === selectedSkillId.value))
+const observationPreview = computed(() => [...shownSkills.value].sort((a, b) =>
+  (b.current_rate ?? b.previous_rate ?? -1) - (a.current_rate ?? a.previous_rate ?? -1)).slice(0, 5))
+const currentIsLivePair = computed(() => {
+  const index = periods.value.findIndex(item => item.id === currentPeriod.value)
+  return currentPeriod.value === workspace.value?.calendar_period && index > 0 && previousPeriod.value === periods.value[index - 1].id
+})
+const previousLabel = computed(() => periods.value.find(item => item.id === previousPeriod.value)?.label ?? '无基期')
+const currentLabel = computed(() => periods.value.find(item => item.id === currentPeriod.value)?.label ?? '无观测期')
+const skippedPeriods = computed(() => previousPeriod.value
+  ? periods.value.filter(item => item.id > previousPeriod.value && item.id < currentPeriod.value).length : 0)
+const filteredDiffs = computed(() => diffs.value.filter(item =>
+  (selectedChangeKind.value === 'all' || selectedChangeKind.value === item.change_kind)
+  && (selectedSkillId.value === 'all' || selectedSkillId.value === item.skill_id)))
+const filteredEvents = computed(() => events.value.filter(item =>
+  (selectedChangeKind.value === 'all' || item.change_kind === selectedChangeKind.value)
+  && (selectedSkillId.value === 'all' || diffForEvent(item)?.skill_id === selectedSkillId.value)))
 function diffForEvent(event: EvolutionEvent): EvolutionDiffItem | null {
   return diffs.value.find((item) => item.related_event_id === event.id) ?? null
 }
@@ -141,16 +144,11 @@ const clusterActionMeta: Record<UnassignedRoleAction, { label: string; type: 'su
   exclude: { label: '建议排除', type: 'danger' },
 }
 
-const versionPairLabel = computed(() => {
-  if (!previousVersion.value || !currentVersion.value) return '版本对比'
-  return `${previousVersion.value.label} → ${currentVersion.value.label}`
-})
-
 const comparisonUnavailable = computed(() => comparison.value?.sample_assessment?.sufficient === false)
 
 const trendSeries = computed(() => skillTrend.value?.series?.length
   ? skillTrend.value.series
-  : skillTrend.value ? [{ skill_id: skillTrend.value.skill_id, skill: skillTrend.value.skill, points: skillTrend.value.points }] : [])
+  : skillTrend.value?.points.length ? [{ skill_id: skillTrend.value.skill_id, skill: skillTrend.value.skill, points: skillTrend.value.points }] : [])
 const displayedTrendSeries = computed(() => selectedSkillId.value === 'all'
   ? trendSeries.value.slice(0, 5)
   : trendSeries.value)
@@ -177,7 +175,7 @@ const trendOption = computed<EChartsOption>(() => ({
       const lines = rows.map((row) => {
         const series = displayedTrendSeries.value.find((item) => item.skill === row.seriesName)
         const point = series?.points[row.dataIndex ?? -1]
-        const value = point?.weight == null ? '无可用技能观测' : `${Math.round(point.weight * 100)}%`
+        const value = point?.weight == null ? '无可用技能观测' : percent(point.weight)
         return `${row.marker ?? ''}${escapeTooltipText(row.seriesName ?? '')}　${value}`
       })
       const sample = displayedTrendSeries.value[0]?.points[rows[0]?.dataIndex ?? -1]
@@ -206,7 +204,7 @@ const trendOption = computed<EChartsOption>(() => ({
   series: displayedTrendSeries.value.map((series, index) => ({
       name: series.skill,
       type: 'line',
-      smooth: 0.35,
+      smooth: false,
       smoothMonotone: 'x',
       connectNulls: false,
       data: series.points.map((item) => item.weight),
@@ -217,100 +215,78 @@ const trendOption = computed<EChartsOption>(() => ({
 }))
 
 function buildScope(jobId: string): EvolutionScopeQuery {
-  return {
-    job_id: jobId,
-    granularity: selectedTimelineGranularity.value,
-    previous_period: previousVersion.value?.period,
-    current_period: currentVersion.value?.period,
+  return { job_id: jobId, scope_mode: 'quarter', previous_period: previousPeriod.value || undefined,
+    current_period: currentPeriod.value || undefined }
+}
+
+function percent(value: number | null | undefined): string {
+  return value == null ? '—' : `${Number((value * 100).toFixed(1))}%`
+}
+
+function percentagePoints(value: number | null): string {
+  return value == null ? '—' : `${value > 0 ? '+' : ''}${Number((value * 100).toFixed(1))} 个百分点`
+}
+
+let contextId = 0
+async function loadWorkspace(query: EvolutionScopeQuery, skill = 'all', granularity: TimelineGranularity = 'quarter') {
+  const requestId = ++contextId
+  loadingContext.value = true
+  eventDrawerVisible.value = false
+  evidenceSkill.value = null
+  aiAnalysis.value = null
+  aiErrorText.value = ''
+  reports.value = []
+  try {
+    const next = await getQuarterWorkspace({ ...query, skill_id: skill })
+    if (requestId !== contextId) return
+    workspace.value = next
+    selectedJobId.value = query.job_id
+    selectedSkillId.value = skill
+    selectedTimelineGranularity.value = !next.trend.series?.length && next.year_only_jd_count > 0 ? 'year' : granularity
+    selectedChangeKind.value = 'all'
+    return true
+  } finally {
+    if (requestId === contextId) loadingContext.value = false
   }
 }
 
 async function loadContext() {
-  loadingContext.value = true
-  try {
-    const jobList = await listJobs()
-    jobs.value = jobList
-
-    const nextJobId = jobList.find((item) => item.id === selectedJobId.value)?.id ?? jobList[0]?.id ?? ''
-    if (!nextJobId) return null
-    selectedJobId.value = nextJobId
-
-    const [detail, versionList] = await Promise.all([
-      getJobDetail(nextJobId),
-      getJobVersions(nextJobId),
-    ])
-
-    jobDetail.value = detail
-    versions.value = versionList
-
-    const latestVersion = versionList[versionList.length - 1] ?? null
-    const previousDefault = versionList[versionList.length - 2] ?? latestVersion
-    const allowedVersionIds = new Set(versionList.map((item) => item.id))
-    if (!selectedCurrentVersionId.value || !allowedVersionIds.has(selectedCurrentVersionId.value)) {
-      selectedCurrentVersionId.value = latestVersion?.id ?? ''
-    }
-    if (!selectedPreviousVersionId.value || !allowedVersionIds.has(selectedPreviousVersionId.value)) {
-      selectedPreviousVersionId.value = previousDefault?.id ?? selectedCurrentVersionId.value
-    }
-
-    const skillIds = new Set(['all', ...detail.skills.map((item) => item.id)])
-    if (!selectedSkillId.value || !skillIds.has(selectedSkillId.value)) {
-      selectedSkillId.value = 'all'
-    }
-
-    const scope = buildScope(nextJobId)
-    const [diffData, eventData, segmentData, skillTrendData, comparisonData] = await Promise.all([
-      getEvolutionDiff(scope),
-      getEvolutionEvents(scope),
-      getEvolutionSegmentComparison(scope),
-      selectedSkillId.value
-        ? getEvolutionSkillTrend({ job_id: nextJobId, skill_id: selectedSkillId.value, granularity: selectedTimelineGranularity.value })
-        : Promise.resolve(null),
-      createVersionComparison({
-        role_id: nextJobId,
-        previous_version_id: selectedPreviousVersionId.value,
-        current_version_id: selectedCurrentVersionId.value,
-      }),
-    ])
-
-    diffs.value = diffData
-    events.value = eventData
-    segmentComparisons.value = segmentData
-    skillTrend.value = skillTrendData
-    comparison.value = comparisonData
-    selectedEvent.value = null
-    selectedEvidences.value = []
-    eventDrawerVisible.value = false
-    eventEvidenceError.value = ''
-    aiAnalysis.value = null
-    aiErrorText.value = ''
-
-    return true
-  } finally {
-    loadingContext.value = false
-  }
+  jobs.value = await listJobs()
+  if (!jobs.value.length) return null
+  return loadWorkspace({ job_id: selectedJobId.value || jobs.value[0].id })
 }
 
-async function refreshContext() {
-  if (status.value !== 'success') return
+async function changeScope(query: EvolutionScopeQuery, skill = 'all', granularity: TimelineGranularity = 'quarter') {
   try {
-    await loadContext()
+    await loadWorkspace(query, skill, granularity)
   } catch (error) {
-    ElMessage.error(error instanceof Error ? error.message : '演化数据刷新失败')
+    ElMessage.error(error instanceof Error ? error.message : '所选范围加载失败，请重试')
   }
 }
 
-function openDiffEvidence(diff: EvolutionDiffItem) {
-  const event = events.value.find((item) => item.id === diff.related_event_id)
-  if (event) void openEventDetail(event)
+function changeCurrent(id: string) {
+  void changeScope({ job_id: selectedJobId.value, current_period: id,
+    previous_period: previousPeriod.value && previousPeriod.value < id ? previousPeriod.value : undefined })
+}
+
+function changePrevious(id: string) {
+  void changeScope({ job_id: selectedJobId.value, current_period: currentPeriod.value, previous_period: id })
+}
+
+function changeSkill(id: string) {
+  void changeScope(buildScope(selectedJobId.value), id, selectedTimelineGranularity.value)
+}
+
+function changeGranularity(granularity: TimelineGranularity) {
+  selectedTimelineGranularity.value = granularity
 }
 
 async function recomputeFromGovernedJds() {
-  if (!selectedJobId.value) return
+  if (!currentIsLivePair.value || !selectedJobId.value) return
   recomputing.value = true
   try {
     const result = await recomputeEvolution(selectedJobId.value)
-    await loadContext()
+    await changeScope(buildScope(selectedJobId.value), selectedSkillId.value, selectedTimelineGranularity.value)
     ElMessage.success(result.status === 'candidate'
       ? '已自动更新 ' + (result.auto_updated_count ?? 0) + ' 条市场观测，' + (result.review_pending_count ?? 0) + ' 条待人工处理'
       : '当前窗口信号不足，已保留原岗位版本')
@@ -352,12 +328,14 @@ async function reviewAssignment(item: RoleAssignmentCandidate, decision: 'approv
 
 async function generateReport() {
   if (!selectedJobId.value) return
+  const requestId = contextId
   reportGenerating.value = true
   try {
     const report = await createEvolutionReport({
       ...buildScope(selectedJobId.value),
       focus_skill_id: selectedSkill.value?.id,
     })
+    if (requestId !== contextId) return
     reports.value = [report, ...reports.value.filter((item) => item.id !== report.id)]
     ElMessage.success('演化报告已生成')
   } catch (error) {
@@ -369,19 +347,23 @@ async function generateReport() {
 
 async function generateAiAnalysis() {
   if (!selectedJobId.value) return
+  const requestId = contextId
   aiAnalyzing.value = true
   aiErrorText.value = ''
   try {
-    aiAnalysis.value = await createEvolutionAiAnalysis({
+    const analysis = await createEvolutionAiAnalysis({
       ...buildScope(selectedJobId.value),
       focus_skill_id: selectedSkill.value?.id,
       diff_ids: filteredDiffs.value.map((item) => item.id),
       event_ids: filteredEvents.value.map((item) => item.id),
-      evidence_ids: jobDetail.value?.evidences.map((item) => item.id) ?? [],
+      evidence_ids: [],
       user_question: '请根据岗位能力变化、证据状态和版本对比，给出完整岗位演化分析、风险和后续建议。',
     })
+    if (requestId !== contextId) return
+    aiAnalysis.value = analysis
     ElMessage.success('AI 分析已生成')
   } catch (error) {
+    if (requestId !== contextId) return
     aiErrorText.value = error instanceof Error ? error.message : 'AI 分析失败'
     ElMessage.error(aiErrorText.value)
   } finally {
@@ -395,19 +377,28 @@ function aiSeverityType(severity: EvolutionAiAnalysis['insights'][number]['sever
   return 'primary'
 }
 
-async function openEventDetail(event: EvolutionEvent) {
+function openEventDetail(event: EvolutionEvent) {
+  const skill = quarterSkills.value.find(item => item.skill_id === diffForEvent(event)?.skill_id)
+  if (skill) void openSkillEvidence(skill, event)
+}
+
+let evidenceRequestId = 0
+async function openSkillEvidence(skill: QuarterSkillObservation, event: EvolutionEvent | null = null) {
+  const requestId = ++evidenceRequestId
+  const scope = contextId
+  evidenceSkill.value = skill
   selectedEvent.value = event
   selectedEvidences.value = []
   eventEvidenceError.value = ''
   eventEvidenceLoading.value = true
   eventDrawerVisible.value = true
   try {
-    selectedEvidences.value = await getEvolutionEventEvidences(event.id)
+    const items = await getQuarterSkillEvidences({ ...buildScope(selectedJobId.value), skill_id: skill.skill_id })
+    if (requestId === evidenceRequestId && scope === contextId) selectedEvidences.value = items
   } catch (error) {
-    eventEvidenceError.value = error instanceof Error ? error.message : '证据加载失败'
-    ElMessage.error(eventEvidenceError.value)
+    if (requestId === evidenceRequestId && scope === contextId) eventEvidenceError.value = error instanceof Error ? error.message : '证据加载失败'
   } finally {
-    eventEvidenceLoading.value = false
+    if (requestId === evidenceRequestId) eventEvidenceLoading.value = false
   }
 }
 
@@ -416,14 +407,6 @@ function exportReport(report: EvolutionReport) {
   const fileName = downloadMarkdownReport(`evolution-report-${report.id}`, markdown)
   ElMessage.success(`演化报告已导出：${fileName}`)
 }
-
-watch(
-  [selectedJobId, selectedPreviousVersionId, selectedCurrentVersionId, selectedSkillId, selectedTimelineGranularity],
-  () => {
-    if (loadingContext.value || status.value !== 'success') return
-    void refreshContext()
-  },
-)
 
 onMounted(async () => {
   await run(loadContext)
@@ -444,8 +427,8 @@ onMounted(async () => {
           <span class="eyebrow">CURRENT SCOPE</span>
           <h2>{{ selectedJob?.name ?? '选择岗位能力演化对象' }}</h2>
           <div class="scope-chip-row">
-            <span class="scope-chip">版本 {{ versionPairLabel }}</span>
-            <span class="scope-chip">技能 {{ selectedSkillId === 'all' ? '全部技能（Top 5）' : selectedSkill?.name ?? '未选择技能' }}</span>
+            <span class="scope-chip">{{ previousLabel }} → {{ currentLabel }}</span>
+            <span class="scope-chip">技能 {{ selectedSkillId === 'all' ? '全部技能（Top 5）' : selectedSkill?.name ?? selectedSkillId }}</span>
             <span v-if="scopeIndustry" class="scope-chip">行业 {{ scopeIndustry }}</span>
           </div>
         </div>
@@ -469,12 +452,13 @@ onMounted(async () => {
             <div class="filter-dropdown-panel">
               <div class="filter-panel-heading">
                 <strong>演化范围</strong>
-                <span>行业随所选岗位的统计结果显示。</span>
+                <span>每个季度附该岗位的有效 JD 数。</span>
               </div>
               <div class="filter-field is-full">
                 <label>岗位（共 {{ jobs.length }} 个）</label>
                 <el-select
-                  v-model="selectedJobId"
+                  :model-value="selectedJobId"
+                  @change="(id: string) => changeScope({ job_id: id })"
                   class="filter-select"
                   filterable
                   placeholder="搜索或选择标准岗位"
@@ -490,33 +474,37 @@ onMounted(async () => {
                 </el-select>
               </div>
               <div class="filter-field">
-                <label>旧版本</label>
+                <label>基准季度</label>
                 <el-select
-                  v-model="selectedPreviousVersionId"
+                  :model-value="previousPeriod || undefined"
+                  placeholder="无更早季度"
+                  @change="changePrevious"
                   class="filter-select"
                   :disabled="loadingContext"
                   data-testid="evolution-previous-version-select"
                 >
                   <el-option
-                    v-for="version in versions"
+                    v-for="version in periods"
                     :key="version.id"
-                    :label="version.label"
+                    :label="`${version.label} · ${version.jd_count} 条 JD`"
+                    :disabled="version.id >= currentPeriod"
                     :value="version.id"
                   />
                 </el-select>
               </div>
               <div class="filter-field">
-                <label>新版本</label>
+                <label>对比季度</label>
                 <el-select
-                  v-model="selectedCurrentVersionId"
+                  :model-value="currentPeriod || undefined"
+                  @change="changeCurrent"
                   class="filter-select"
                   :disabled="loadingContext"
                   data-testid="evolution-current-version-select"
                 >
                   <el-option
-                    v-for="version in versions"
+                    v-for="version in periods"
                     :key="version.id"
-                    :label="version.label"
+                    :label="`${version.label} · ${version.jd_count} 条 JD`"
                     :value="version.id"
                   />
                 </el-select>
@@ -524,7 +512,7 @@ onMounted(async () => {
               <div class="filter-field">
                 <label>重点技能</label>
                 <el-select
-                  v-model="selectedSkillId"
+                  :model-value="selectedSkillId" @change="changeSkill"
                   class="filter-select"
                   filterable
                   :disabled="loadingContext"
@@ -532,7 +520,7 @@ onMounted(async () => {
                 >
                   <el-option label="全部技能（Top 5）" value="all" />
                   <el-option
-                    v-for="skill in jobDetail?.skills ?? []"
+                    v-for="skill in skillOptions"
                     :key="skill.id"
                     :label="skill.name"
                     :value="skill.id"
@@ -550,11 +538,13 @@ onMounted(async () => {
           <el-button
             plain
             :loading="recomputing"
+            :disabled="!currentIsLivePair || loadingContext"
+            title="选择当前自然季度及紧邻的上一季度，可按治理综合权重重算本季候选。季度观测图表展示技能提及率。"
             data-testid="evolution-recompute"
             @click="recomputeFromGovernedJds"
           >
             <el-icon><Refresh /></el-icon>
-            <span>从治理 JD 重算</span>
+            <span>重算本季治理候选</span>
           </el-button>
           <el-button
             plain
@@ -566,7 +556,7 @@ onMounted(async () => {
           </el-button>
           <el-button
             type="primary"
-            :loading="reportGenerating"
+            :loading="reportGenerating" :disabled="loadingContext || !currentPeriod"
             data-testid="evolution-generate-report"
             @click="generateReport"
           >
@@ -575,7 +565,7 @@ onMounted(async () => {
           </el-button>
           <el-button
             type="success"
-            :loading="aiAnalyzing"
+            :loading="aiAnalyzing" :disabled="loadingContext || !currentPeriod"
             data-testid="evolution-generate-ai-analysis"
             @click="generateAiAnalysis"
           >
@@ -589,18 +579,23 @@ onMounted(async () => {
         <div class="panel-header">
           <div>
             <span class="eyebrow">CURRENT PERIOD</span>
-            <h2 class="panel-title">本期岗位变化概览</h2>
+            <h2 class="panel-title">岗位季度对比</h2>
           </div>
           <div v-if="comparison" class="overview-status">
             <el-tag :type="comparison.sample_assessment?.sufficient ? 'success' : 'warning'">
-              数据可信度：{{ comparison.sample_assessment?.level === 'high' ? '高' : comparison.sample_assessment?.level === 'medium' ? '中' : '低' }}
+              {{ comparisonUnavailable ? '样本观察' : '可判断变化' }}
             </el-tag>
             <el-tag type="primary" effect="plain">
-              {{ comparison.previous_version }} → {{ comparison.current_version }}
+              {{ previousLabel }} → {{ currentLabel }}
             </el-tag>
           </div>
         </div>
         <template v-if="comparison">
+          <p v-if="workspace && (workspace.current_period !== workspace.calendar_period || workspace.year_only_jd_count || skippedPeriods)" class="coverage-note" data-testid="evolution-history-coverage">
+            <span v-if="workspace.current_period !== workspace.calendar_period">当前自然季度 {{ workspace.calendar_period }} · {{ periods.find(p => p.id === workspace?.calendar_period)?.jd_count ?? 0 }} 条 JD。</span>
+            <span v-if="skippedPeriods">两次观测之间相隔 {{ skippedPeriods }} 个季度。</span>
+            <span v-if="workspace.year_only_jd_count">另有 {{ workspace.year_only_jd_count }} 条 JD 仅记录年份，可在年度趋势中查看。</span>
+          </p>
           <el-alert
             :title="comparison.summary ?? comparison.sample_assessment?.message ?? '等待样本评估'"
             :type="comparison.sample_assessment?.sufficient ? 'success' : 'warning'"
@@ -611,15 +606,33 @@ onMounted(async () => {
           <div class="overview-content-grid">
             <div class="sample-comparison-grid">
               <article class="sample-card">
-                <span>上一窗口</span>
+                <label class="quarter-card-heading">
+                  <span>基准季度</span>
+                  <select :value="previousPeriod" :disabled="loadingContext" aria-label="基准季度"
+                    data-testid="evolution-previous-quarter" @change="changePrevious(($event.target as HTMLSelectElement).value)">
+                    <option v-if="!previousPeriod" value="" disabled>暂无季度</option>
+                    <option v-for="p in periods" :key="p.id" :value="p.id" :disabled="p.id >= currentPeriod">{{ p.label }} · {{ p.jd_count }} 条</option>
+                  </select>
+                </label>
                 <strong>{{ comparison.previous_sample?.jd_count ?? 0 }} 条 JD</strong>
                 <small>{{ comparison.previous_sample?.company_count ?? 0 }} 家企业 · {{ comparison.previous_sample?.source_count ?? 0 }} 个来源</small>
-                <small>{{ comparison.previous_sample?.period ?? '—' }}</small>
+                <small v-if="comparison.previous_sample?.observable_jd_count != null">含技能观测 {{ comparison.previous_sample.observable_jd_count }} 条</small>
+                <small v-if="comparison.previous_sample?.observation_only_count" class="observed-date-note">其中 {{ comparison.previous_sample.observation_only_count }} 条按采集日归期</small>
+                <small>{{ previousPeriod ? comparison.previous_sample?.period : '—' }}</small>
               </article>
               <article class="sample-card current">
-                <span>当前窗口</span>
+                <label class="quarter-card-heading">
+                  <span>对比季度</span>
+                  <select :value="currentPeriod" :disabled="loadingContext" aria-label="对比季度"
+                    data-testid="evolution-current-quarter" @change="changeCurrent(($event.target as HTMLSelectElement).value)">
+                    <option v-if="!currentPeriod" value="" disabled>暂无季度</option>
+                    <option v-for="p in periods" :key="p.id" :value="p.id">{{ p.label }} · {{ p.jd_count }} 条</option>
+                  </select>
+                </label>
                 <strong>{{ comparison.current_sample?.jd_count ?? 0 }} 条 JD</strong>
                 <small>{{ comparison.current_sample?.company_count ?? 0 }} 家企业 · {{ comparison.current_sample?.source_count ?? 0 }} 个来源</small>
+                <small v-if="comparison.current_sample?.observable_jd_count != null">含技能观测 {{ comparison.current_sample.observable_jd_count }} 条</small>
+                <small v-if="comparison.current_sample?.observation_only_count" class="observed-date-note">其中 {{ comparison.current_sample.observation_only_count }} 条按采集日归期</small>
                 <small>{{ comparison.current_sample?.period ?? '—' }}</small>
               </article>
             </div>
@@ -643,27 +656,24 @@ onMounted(async () => {
             </div>
           </div>
         </template>
-        <el-empty v-else description="等待版本对比结果" />
+        <el-empty v-else description="暂无可比较季度" />
       </section>
 
       <div class="page-grid grid-2">
         <ChartPanel
-          title="技能提及率趋势"
+          :title="selectedTimelineGranularity === 'quarter' ? '季度技能提及率' : '年度技能提及率'"
           :option="trendOption"
           :height="320"
         >
           <template #action>
             <div class="trend-actions">
-              <el-select v-model="selectedTimelineGranularity" size="small" class="timeline-granularity-select" data-testid="evolution-timeline-granularity">
-                <el-option label="自适应（周 / 月 / 年）" value="auto" />
-                <el-option label="按周 · 近 12 周" value="week" />
-                <el-option label="按月 · 近 12 月" value="month" />
-                <el-option label="按季度 · 近一年" value="quarter" />
-                <el-option label="按年份" value="year" />
+              <el-select :model-value="selectedTimelineGranularity" :disabled="loadingContext" @change="changeGranularity" size="small" class="timeline-granularity-select" data-testid="evolution-timeline-granularity">
+                <el-option label="按季度" value="quarter" />
+                <el-option label="全年历史" value="year" />
               </el-select>
-              <el-select v-model="selectedSkillId" class="trend-skill-select" size="small" data-testid="evolution-skill-segment">
+              <el-select :model-value="selectedSkillId" @change="changeSkill" class="trend-skill-select" size="small" :disabled="loadingContext" data-testid="evolution-skill-segment">
                 <el-option label="全部技能（Top 5）" value="all" />
-                <el-option v-for="skill in jobDetail?.skills ?? []" :key="skill.id" :label="skill.name" :value="skill.id" />
+                <el-option v-for="skill in skillOptions" :key="skill.id" :label="skill.name" :value="skill.id" />
               </el-select>
             </div>
           </template>
@@ -671,9 +681,10 @@ onMounted(async () => {
         <section class="panel event-panel">
           <div class="panel-header">
             <h2 class="panel-title">
-              季度技能权重变化
+              {{ comparisonUnavailable ? '季度技能观测' : '季度技能提及变化' }}
             </h2>
             <el-select
+              v-if="!comparisonUnavailable"
               v-model="selectedChangeKind"
               class="change-filter-select"
               size="small"
@@ -714,7 +725,14 @@ onMounted(async () => {
                 {{ comparison?.current_sample?.jd_count ?? 0 }} JD · {{ comparison?.current_sample?.company_count ?? 0 }} 企业 · {{ event.evidence_count }} Evidence
               </span>
             </button>
-            <el-empty v-if="!filteredEvents.length" :description="comparisonUnavailable ? '两个季度的样本不足，暂无法判断技能变化' : '当前筛选下没有变化事件'" />
+            <template v-if="comparisonUnavailable && observationPreview.length">
+              <div class="observation-row observation-head"><span>技能</span><span>{{ previousLabel }}</span><span>{{ currentLabel }}</span></div>
+              <button v-for="row in observationPreview" :key="row.skill_id" class="observation-row" type="button"
+                :data-testid="`evolution-observation-${row.skill_id}`" @click="openSkillEvidence(row)">
+                <strong>{{ row.skill }}</strong><span>{{ percent(row.previous_rate) }}</span><b>{{ percent(row.current_rate) }}</b>
+              </button>
+            </template>
+            <el-empty v-else-if="!filteredEvents.length" :description="comparisonUnavailable ? '所选季度暂无可用技能观测' : '当前筛选下没有达到判定门槛的变化'" />
           </div>
           <el-button class="detail-toggle" text type="primary" data-testid="evolution-toggle-skill-details" @click="skillDetailsVisible = !skillDetailsVisible">
             {{ skillDetailsVisible ? '收起技能明细' : '查看全部技能明细' }}
@@ -724,19 +742,17 @@ onMounted(async () => {
 
       <section v-if="skillDetailsVisible" class="panel skill-detail-panel" data-testid="evolution-skill-details">
         <div class="panel-header">
-          <h2 class="panel-title">岗位技能变化明细</h2>
-          <el-tag type="primary">{{ filteredDiffs.length }} 条</el-tag>
+          <h2 class="panel-title">技能提及率明细</h2>
+          <el-tag type="primary">{{ shownSkills.length }} 项技能</el-tag>
         </div>
-        <el-table :data="filteredDiffs" data-testid="evolution-diff-table">
-          <el-table-column prop="skill" label="技能" min-width="160" />
-          <el-table-column prop="change_label" label="变化判断" min-width="120">
-            <template #default="{ row }: { row: EvolutionDiffItem }"><el-tag :type="row.impact === 'high' ? 'danger' : row.impact === 'medium' ? 'warning' : 'success'">{{ row.change_label }}</el-tag></template>
-          </el-table-column>
-          <el-table-column label="上一窗口" width="100"><template #default="{ row }: { row: EvolutionDiffItem }">{{ Math.round(row.weight_before * 100) }}%</template></el-table-column>
-          <el-table-column label="当前窗口" width="100"><template #default="{ row }: { row: EvolutionDiffItem }">{{ Math.round(row.weight_after * 100) }}%</template></el-table-column>
-          <el-table-column label="变化" width="115"><template #default="{ row }: { row: EvolutionDiffItem }"><span :class="row.weight_after >= row.weight_before ? 'success' : 'danger'">{{ row.weight_after >= row.weight_before ? '+' : '' }}{{ Math.round((row.weight_after - row.weight_before) * 100) }} 个百分点</span></template></el-table-column>
-          <el-table-column label="可信度" width="100"><template #default="{ row }: { row: EvolutionDiffItem }">{{ Math.round(row.confidence * 100) }}%</template></el-table-column>
-          <el-table-column label="Evidence" width="120"><template #default="{ row }: { row: EvolutionDiffItem }"><el-button text type="primary" @click="openDiffEvidence(row)">{{ row.evidence_count }} 条 · 查看</el-button></template></el-table-column>
+        <p class="coverage-note">提及率按 JD 权重计算；条数为提及该技能的独立 JD 数。横线表示该期缺少可用观测。</p>
+        <el-table :data="shownSkills" empty-text="所选季度暂无技能记录" data-testid="evolution-diff-table" max-height="560">
+          <el-table-column prop="skill" label="技能" min-width="150" />
+          <el-table-column :label="previousLabel" min-width="135"><template #default="{ row }: { row: QuarterSkillObservation }">{{ percent(row.previous_rate) }} <small v-if="row.previous_rate != null">· {{ row.previous_mentions }} 条</small></template></el-table-column>
+          <el-table-column :label="currentLabel" min-width="135"><template #default="{ row }: { row: QuarterSkillObservation }">{{ percent(row.current_rate) }} <small v-if="row.current_rate != null">· {{ row.current_mentions }} 条</small></template></el-table-column>
+          <el-table-column label="提及率差" min-width="130"><template #default="{ row }: { row: QuarterSkillObservation }">{{ percentagePoints(row.delta) }}</template></el-table-column>
+          <el-table-column label="变化判断" min-width="120"><template #default="{ row }: { row: QuarterSkillObservation }">{{ row.change_kind ? changeKindLabel(row.change_kind) : comparisonUnavailable ? '观察中' : '未达变化门槛' }}</template></el-table-column>
+          <el-table-column label="证据" width="90"><template #default="{ row }: { row: QuarterSkillObservation }"><el-button text type="primary" :data-testid="`evolution-skill-evidence-${row.skill_id}`" @click="openSkillEvidence(row)">查看 JD</el-button></template></el-table-column>
         </el-table>
       </section>
 
@@ -855,7 +871,7 @@ onMounted(async () => {
               <el-button
                 text
                 type="success"
-                :loading="aiAnalyzing"
+                :loading="aiAnalyzing" :disabled="loadingContext || !currentPeriod"
                 data-testid="evolution-report-ai-action"
                 @click="generateAiAnalysis"
               >
@@ -865,7 +881,7 @@ onMounted(async () => {
               <el-button
                 text
                 type="primary"
-                :loading="reportGenerating"
+                :loading="reportGenerating" :disabled="loadingContext || !currentPeriod"
                 @click="generateReport"
               >
                 <el-icon><DocumentAdd /></el-icon>
@@ -1080,36 +1096,21 @@ onMounted(async () => {
 
     <el-drawer
       v-model="eventDrawerVisible"
-      title="变化事件 Evidence"
+      title="季度技能证据"
       size="560px"
       data-testid="evolution-event-evidence-drawer"
     >
-      <template v-if="selectedEvent">
+      <template v-if="evidenceSkill">
         <div class="drawer-event-heading">
-          <div>
-            <span class="eyebrow">{{ changeKindLabel(selectedEvent.change_kind) }}</span>
-            <h3>{{ selectedEventDiff?.skill ?? selectedEvent.title }}</h3>
-          </div>
-          <el-tag :type="selectedEvent.change_kind === 'add' ? 'success' : selectedEvent.change_kind === 'enhance' ? 'primary' : 'warning'">
-            {{ changeKindLabel(selectedEvent.change_kind) }}
-          </el-tag>
+          <h3>{{ evidenceSkill.skill }}</h3>
+          <el-tag v-if="selectedEvent">{{ changeKindLabel(selectedEvent.change_kind) }}</el-tag>
         </div>
         <el-descriptions :column="2" border class="drawer-event-metrics">
-          <el-descriptions-item label="上一窗口权重">{{ Math.round((selectedEventDiff?.weight_before ?? 0) * 100) }}%</el-descriptions-item>
-          <el-descriptions-item label="当前窗口权重">{{ Math.round((selectedEventDiff?.weight_after ?? 0) * 100) }}%</el-descriptions-item>
-          <el-descriptions-item label="变化幅度">
-            <span :class="(selectedEventDiff?.weight_after ?? 0) >= (selectedEventDiff?.weight_before ?? 0) ? 'success' : 'danger'">
-              {{ (selectedEventDiff?.weight_after ?? 0) >= (selectedEventDiff?.weight_before ?? 0) ? '+' : '' }}{{ Math.round(((selectedEventDiff?.weight_after ?? 0) - (selectedEventDiff?.weight_before ?? 0)) * 100) }} 个百分点
-            </span>
-          </el-descriptions-item>
-          <el-descriptions-item label="Evidence">{{ selectedEvent.evidence_count }} 条</el-descriptions-item>
-          <el-descriptions-item label="当前窗口 JD">{{ comparison?.current_sample?.jd_count ?? 0 }} 条</el-descriptions-item>
-          <el-descriptions-item label="独立企业">{{ comparison?.current_sample?.company_count ?? 0 }} 家</el-descriptions-item>
-          <el-descriptions-item label="来源数">{{ comparison?.current_sample?.source_count ?? 0 }} 个</el-descriptions-item>
-          <el-descriptions-item label="置信度">{{ Math.round(selectedEvent.confidence * 100) }}%</el-descriptions-item>
+          <el-descriptions-item :label="previousLabel">{{ percent(evidenceSkill.previous_rate) }}</el-descriptions-item>
+          <el-descriptions-item :label="currentLabel">{{ percent(evidenceSkill.current_rate) }}</el-descriptions-item>
         </el-descriptions>
-        <p class="drawer-event-summary">{{ selectedEvent.summary }}</p>
-        <el-divider content-position="left">Evidence 列表</el-divider>
+        <p v-if="selectedEvent" class="drawer-event-summary">{{ selectedEvent.summary }}</p>
+        <el-divider content-position="left">提及该技能的 JD</el-divider>
         <el-alert
           v-if="eventEvidenceError"
           :title="eventEvidenceError"
@@ -1126,6 +1127,7 @@ onMounted(async () => {
             </div>
             <p class="evidence-excerpt">{{ item.excerpt }}</p>
             <div class="drawer-evidence-meta">
+              <span v-if="item.period_id">{{ item.period_id }}</span>
               <span>{{ item.company || '企业未标注' }}</span>
               <span>{{ item.source || '来源未标注' }}</span>
               <span>{{ item.date || '发布时间未知' }}</span>
@@ -1258,6 +1260,17 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.quarter-card-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; }
+.quarter-card-heading select { max-width: 100%; color: #244978; background: white; border: 1px solid #d7e2f0; border-radius: 5px; padding: 3px 6px; font: inherit; font-size: 12px; cursor: pointer; }
+.sample-card .observed-date-note { color: #955008; }
+.coverage-note { margin: 0 0 10px; font-size: 13px; color: #667085; }
+.observation-row { width: 100%; display: grid; grid-template-columns: minmax(100px, 1fr) repeat(2, minmax(80px, 24%)); align-items: center; gap: 8px; background: #f8faff; border: 1px solid #e6eaf2; border-radius: 6px; padding: 10px 12px; text-align: right; color: #344563; font: inherit; }
+button.observation-row { cursor: pointer; }
+button.observation-row:hover { border-color: #88b6ff; }
+.observation-row :first-child { text-align: left; overflow-wrap: anywhere; }
+.observation-row b { color: #006cff; }
+.observation-head { background: transparent; border-color: transparent; color: #667085; font-size: 12px; padding-block: 2px; }
+
 .evolution-page {
   display: grid;
   gap: 16px;

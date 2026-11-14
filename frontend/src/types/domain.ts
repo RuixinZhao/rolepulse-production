@@ -923,6 +923,44 @@ export interface EvolutionEventCause {
   evidence_ids: string[]
 }
 
+export interface EvolutionQuarter {
+  id: string
+  label: string
+  start: string
+  end: string
+  jd_count: number
+  observable_jd_count: number
+  company_count: number
+  source_count: number
+}
+
+export interface QuarterSkillObservation {
+  skill_id: string
+  skill: string
+  previous_rate: number | null
+  current_rate: number | null
+  delta: number | null
+  previous_mentions: number | null
+  current_mentions: number | null
+  change_kind: EvolutionChangeKind | null
+}
+
+export interface EvolutionQuarterWorkspace {
+  annual_trend: EvolutionSkillTrend
+  skill_options: { skill_id: string; skill: string }[]
+  calendar_period: string
+  year_only_jd_count: number
+  periods: EvolutionQuarter[]
+  previous_period: string | null
+  current_period: string | null
+  comparison: VersionComparisonResult
+  skills: QuarterSkillObservation[]
+  diffs: EvolutionDiffItem[]
+  events: EvolutionEvent[]
+  trend: EvolutionSkillTrend
+  segments: EvolutionSegmentComparison[]
+}
+
 export interface EvolutionSkillTrendPoint {
   period: string
   range?: string
@@ -1064,6 +1102,9 @@ export interface VersionComparisonResult {
 }
 
 export interface VersionComparisonSample {
+  observation_only_count?: number
+  year_only_excluded_count?: number
+  observable_jd_count?: number
   jd_count: number
   effective_jd_count: number
   company_count: number

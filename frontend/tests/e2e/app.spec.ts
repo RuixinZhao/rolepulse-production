@@ -224,6 +224,13 @@ test('enterprise admin can inspect evolution analysis', async ({ page }) => {
   await page.getByTestId('evolution-event-event_001').click()
   await expect(page.getByTestId('evolution-event-evidence-drawer')).toBeVisible()
   await expect(page.getByTestId('evidence-ev_001')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByTestId('evolution-current-quarter').selectOption('2026-Q4')
+  await expect(page.getByTestId('evolution-change-counts').locator('strong').first()).toHaveText('—')
+  await expect(page.getByTestId('evolution-observation-skill_ros2')).toBeVisible()
+  await expect(page.getByTestId('evolution-diff-table')).toContainText('ROS2')
+  await page.getByTestId('evolution-current-quarter').selectOption('2026-Q3')
+  await expect(page.getByTestId('evolution-event-event_001')).toBeVisible()
 })
 
 test('knowledge graph shows the complete 3D nebula and preserves classic two-hop search', async ({ page }) => {

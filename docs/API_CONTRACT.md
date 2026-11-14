@@ -1339,3 +1339,9 @@ explicit_interval_hints仅从原文明示日期区间计算包含首尾月的长
 - 图谱 Agent 创建任务后立即进入全局后台任务 Store；切换页面继续轮询，刷新恢复任务 ID。`succeeded` 显示“已完成”。
 - `BACKEND_LLM_PROVIDER=spark|deepseek` 指定默认模型，默认 spark 保持兼容。deepseek 复用现有 `BACKEND_RESUME_LLM_BASE_URL/API_KEY/MODEL`；配置只在服务端保存。图谱同步、学习指南、证据辅助、岗位雏形、演化分析、治理报告与 JD 标准化使用所选提供方；简历专用模型仍由其独立配置控制。
 - DeepSeek 采用 JSON Object 或强制函数工具调用，去除星火专有参数。模型来源元数据记录实际模型名；提供方变更不自动发起任务或重跑全库。
+
+### 岗位历史季度比较
+
+- `GET /api/v1/evolution/quarter-workspace` 接受 `job_id`、可选的 `previous_period`、`current_period`（如 `2026-Q2`）和 `skill_id`。省略季度时按该岗位的历史观测确定，返回实际季度、季度目录、样本评估、各技能两期的提及数和加权提及率、变化事件、趋势及行业统计。两期不得相同或逆序。
+- `GET /api/v1/evolution/quarter-evidences` 接受同一岗位、季度组合及指定的 `skill_id`。两期各自的证据来自该岗位该期的有效 JD。
+- 报告及 AI 分析请求支持 `scope_mode: "quarter"` 与相同的季度参数。季度查询及报告均不创建图谱变化或审核候选。

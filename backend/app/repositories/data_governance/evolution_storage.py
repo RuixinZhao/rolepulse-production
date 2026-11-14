@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 from uuid import uuid4
 
@@ -17,17 +17,39 @@ class EvolutionStorageRepository:
             raise ValueError("Governance storage database URL is required.")
         self.engine = engine or create_engine(database_url, pool_pre_ping=True)
 
+    def role_catalog_counts(self, as_of: date) -> dict[str, dict[str, int]]:
+        quarter_start = date(as_of.year, 1 + 3 * ((as_of.month - 1) // 3), 1)
+        with self.engine.connect() as connection:
+            rows = connection.execute(text("""
+                WITH observations AS (
+                    SELECT DISTINCT a.role_id, jd.record_id, NULLIF(trim(jd.company_name), '') AS company,
+                           COALESCE(jd.published_at, jd.crawled_at::date) AS observed,
+                           lower(COALESCE(NULLIF(trim(jd.raw_payload->>'historical_date_precision'), ''),
+                                          jd.date_confidence, 'day')) AS date_kind
+                    FROM core.jd_role_assignments a
+                    JOIN core.active_normalized_jds jd ON jd.record_id = a.record_id
+                    WHERE a.assignment_type = 'primary' AND a.audit_status = 'approved'
+                      AND jd.cleaning_status = 'valid' AND jd.is_latest_version
+                ), dated AS (
+                    SELECT *, observed >= :quarter_start AND date_kind NOT IN ('year', 'year_only') AS in_quarter
+                    FROM observations WHERE observed <= :as_of
+                )
+                SELECT role_id, count(*) AS matched_record_count,
+                       count(*) FILTER (WHERE in_quarter) AS jd_count,
+                       count(DISTINCT company) FILTER (WHERE in_quarter) AS company_count
+                FROM dated GROUP BY role_id
+            """), {"as_of": as_of, "quarter_start": quarter_start}).mappings()
+            return {row["role_id"]: {key: row[key] for key in ("matched_record_count", "jd_count", "company_count")}
+                    for row in rows}
+
     def fetch_governed_jds(self, role_id: str | None = None) -> list[dict[str, Any]]:
-        assignment_join = ""
         assignment_where = ""
         parameters: dict[str, Any] = {}
         if role_id:
-            assignment_join = (
-                "JOIN core.jd_role_assignments assignment ON assignment.record_id=jd.record_id "
-            )
             assignment_where = (
-                "AND assignment.role_id=:role_id AND assignment.assignment_type='primary' "
-                "AND assignment.audit_status='approved' "
+                "AND EXISTS (SELECT 1 FROM core.jd_role_assignments assignment "
+                "WHERE assignment.record_id=jd.record_id AND assignment.role_id=:role_id "
+                "AND assignment.assignment_type='primary' AND assignment.audit_status='approved')"
             )
             parameters["role_id"] = role_id
         with self.engine.connect() as connection:
@@ -37,7 +59,7 @@ class EvolutionStorageRepository:
                 "jd.published_at, jd.crawled_at, jd.date_confidence, jd.responsibilities, jd.requirements, "
                 "jd.skills, jd.raw_text, jd.raw_payload, "
                 "jd.quality_score, jd.source_independence_weight, jd.cleaning_status, jd.is_latest_version "
-                f"FROM core.active_normalized_jds jd {assignment_join} WHERE jd.cleaning_status = 'valid' "
+                "FROM core.active_normalized_jds jd WHERE jd.cleaning_status = 'valid' "
                 f"AND jd.is_latest_version = true "
                 f"AND (jd.published_at IS NOT NULL OR jd.crawled_at IS NOT NULL) {assignment_where}"
             ), parameters).mappings()

@@ -17,6 +17,10 @@ def test_catalog_and_detail_analysis_do_not_assign_unmatched_records():
     service.evolution_storage = SimpleNamespace(fetch_governed_jds=lambda role_id:records)
     service._roles = lambda:[role]
     expected = TemporalEvolutionAnalyzer(records).analyze(role.name, [], records_are_assigned=True)
+    current = expected["current"]
+    service.evolution_storage.role_catalog_counts = lambda as_of: {
+        role.id: {"matched_record_count": 1, "jd_count": current["raw_jd_count"], "company_count": current["company_count"]}
+    }
     result = service.list_jobs()
     assert result[0]['id'] == 'r1'
     assert result[0]['jd_count'] == expected['current']['raw_jd_count']

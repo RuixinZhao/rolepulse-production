@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from dataclasses import dataclass
 import hashlib
 import json
@@ -19,6 +19,7 @@ from app.integrations.spark import SparkApiError, SparkConfigurationError
 from app.integrations.spark_factory import build_spark_client
 from app.repositories.data_governance.evolution_storage import EvolutionStorageRepository
 from app.repositories.data_governance.role_normalization import RoleNormalizationRepository
+from app.services.role_evolution.quarter_report import quarter_report
 from app.services.role_evolution.temporal_analysis import TemporalEvolutionAnalyzer, skill_frequency
 
 
@@ -414,18 +415,20 @@ class RoleEvolutionService:
         except SQLAlchemyError as error:
             raise RoleEvolutionServiceError("PostgreSQL 岗位归属暂时不可用。", 503206, 503) from error
 
-    def _analysis(self, job: EvolutionRole, *, prepare_assignments: bool = False) -> dict[str, Any]:
+    def _assigned_records(self, job: EvolutionRole, *, prepare_assignments: bool = False) -> list[dict[str, Any]]:
         try:
             if prepare_assignments:
                 self._prepare_role_assignments()
-            records = self.evolution_storage.fetch_governed_jds(job.id) if self.evolution_storage else []
+            return self.evolution_storage.fetch_governed_jds(job.id) if self.evolution_storage else []
         except SQLAlchemyError as error:
             raise RoleEvolutionServiceError(
                 "PostgreSQL 治理 JD 暂时不可用，请检查数据库连接和迁移状态。",
                 503203,
                 503,
             ) from error
-        self.temporal = TemporalEvolutionAnalyzer(records)
+
+    def _analysis(self, job: EvolutionRole, *, prepare_assignments: bool = False) -> dict[str, Any]:
+        self.temporal = TemporalEvolutionAnalyzer(self._assigned_records(job, prepare_assignments=prepare_assignments))
         return self.temporal.analyze(
             job.name,
             [{"name": name} for name in job.skills],
@@ -496,22 +499,123 @@ class RoleEvolutionService:
         # Read requests must not reclassify the entire unassigned JD pool.
         # Assignments are produced by ingestion and explicit governance actions.
         jobs = sorted(self._roles(), key=lambda item: item.name)
+        today = date.today()
+        try:
+            counts = self.evolution_storage.role_catalog_counts(today) if self.evolution_storage else {}
+        except SQLAlchemyError as error:
+            raise RoleEvolutionServiceError("PostgreSQL 岗位样本统计暂时不可用。", 503203, 503) from error
         result = []
         for job in jobs:
-            analysis = self._analysis(job, prepare_assignments=False)
-            current = analysis["current"]
+            current = counts.get(job.id, {})
+            available = bool(current.get("matched_record_count", 0))
             result.append({
                 "id": job.id,
                 "name": job.name,
                 "status": "active",
                 "stage": "emerging",
-                "confidence": 0.86 if analysis["available"] else 0.5,
+                "confidence": 0.86 if available else 0.5,
                 "current_version": "当前窗口",
-                "company_count": current["company_count"],
-                "jd_count": current["raw_jd_count"],
-                "updated_at": analysis["anchor_date"] or "—",
+                "company_count": current.get("company_count", 0),
+                "jd_count": current.get("jd_count", 0),
+                "updated_at": today.isoformat() if available else "—",
                 "audit_status": "pending",
             })
+        return result
+
+    def _quarter_analysis(self, job: EvolutionRole, previous_period: str | None, current_period: str | None) -> dict[str, Any]:
+        from app.services.role_evolution.quarter_skills import enrich_quarter_skills
+
+        self.temporal = TemporalEvolutionAnalyzer(enrich_quarter_skills(self._assigned_records(job)))
+        try:
+            return self.temporal.quarter_history(previous_period, current_period)
+        except ValueError as error:
+            raise RoleEvolutionServiceError(str(error), 400207, 400) from error
+
+    def quarter_workspace(
+        self, job_id: str, previous_period: str | None = None, current_period: str | None = None, skill_id: str = "all"
+    ) -> dict[str, Any]:
+        job = self._role(job_id)
+        history = self._quarter_analysis(job, previous_period, current_period)
+        previous, current = history["previous"], history["current"]
+        diffs = self._temporal_diffs(job, history)
+        by_skill = {diff["skill_id"]: diff for diff in diffs}
+        scope = f"{job.id}_{previous['id']}_{current['id']}"
+        for diff in diffs:
+            diff["id"] = f"diff_{scope}_{diff['skill_id']}"
+            diff["related_event_id"] = f"event_{scope}_{diff['skill_id']}"
+            evidence_window = previous if diff["change_kind"] == "remove" else current
+            diff["description"] = (
+                f"{diff['skill']}的加权提及率从 {previous['label']} 的 {diff['weight_before']:.1%}"
+                f"变为 {current['label']} 的 {diff['weight_after']:.1%}。"
+                f"{evidence_window['label']} 有 {diff['evidence_count']} 条 JD 提及。"
+            )
+
+        skills = []
+        for key, item in (previous["skills"] | current["skills"]).items():
+            before, after = skill_frequency(previous, key), skill_frequency(current, key)
+            old, new = previous["skills"].get(key, {}), current["skills"].get(key, {})
+            skills.append({
+                "skill_id": key, "skill": item["name"], "previous_rate": before, "current_rate": after,
+                "delta": round(after - before, 4) if before is not None and after is not None else None,
+                "previous_mentions": old.get("evidence_count", 0) if before is not None else None,
+                "current_mentions": new.get("evidence_count", 0) if after is not None else None,
+                "previous_evidence_ids": old.get("evidence_ids", []), "current_evidence_ids": new.get("evidence_ids", []),
+                "change_kind": by_skill.get(key, {}).get("change_kind"),
+            })
+        skills.sort(key=lambda row: (-max(row["current_rate"] or 0, row["previous_rate"] or 0), row["skill"].casefold()))
+        periods = [
+            {"id": q["id"], "label": q["label"], "start": q["start"], "end": q["end"], "jd_count": q["raw_jd_count"],
+             "observable_jd_count": q["observable_jd_count"], "company_count": q["company_count"], "source_count": q["source_count"],
+             "observation_only_count": q["observation_only_count"], "year_only_excluded_count": q["year_only_excluded_count"]}
+            for q in history["quarters"]
+        ]
+        windows = [q for q in history["quarters"] if q["id"] <= current["id"]]
+        selected_ids = [row["skill_id"] for row in skills[:5]] if skill_id == "all" else [skill_id]
+        trend = self._trend_payload(history, windows, skill_id, "quarter", selected_ids, limit=5)
+        years = history["years"]
+        annual_scope = dict(history, previous=years[-2] if len(years) > 1 else {"skills": {}}, current=years[-1])
+        annual_trend = self._trend_payload(annual_scope, years, skill_id, "year", limit=5)
+        all_skills = {key: item["name"] for year in years for key, item in year["skills"].items()}
+        skill_options = [{"skill_id": key, "skill": all_skills[key]} for key in sorted(all_skills, key=lambda key: (all_skills[key].casefold(), key))]
+
+        comparison = self._comparison_for_analysis(job.id, history, diffs)
+        for key, period in (("previous_sample", previous), ("current_sample", current)):
+            comparison[key].update(
+                observation_only_count=period.get("observation_only_count", 0),
+                year_only_excluded_count=period.get("year_only_excluded_count", 0),
+                observable_jd_count=period["observable_jd_count"],
+            )
+        comparison.update(comparison_id=f"comparison_{scope}", previous_version=previous["label"], current_version=current["label"])
+        base = previous["effective_jd_count"]
+        segments = [{
+            "segment": "季度岗位样本", "region": "全部地区", "industry": job.industry,
+            "previous_period": previous["label"], "current_period": current["label"],
+            "growth_rate": round((current["effective_jd_count"] - base) / base, 4) if base else None,
+            "company_count": current["company_count"], "evidence_count": current["raw_jd_count"],
+            "highlight": "按已审核归属的岗位聚合有效 JD。日期仅精确到年份的记录纳入年度统计。技能提及率按提及该技术的 JD 权重合计除以同期有效 JD 权重合计，同一 JD 内同一技能只计一次。",
+        }]
+        return {
+            "job_id": job.id, "role_name": job.name, "industry": job.industry, "periods": periods,
+            "previous_period": previous["id"], "current_period": current["id"],
+            "calendar_period": history["calendar_period"], "annual_periods": history["annual_periods"],
+            "year_only_jd_count": history["year_only_jd_count"], "matched_record_count": history["matched_record_count"],
+            "comparison": comparison, "skills": skills, "diffs": diffs,
+            "events": [_event(diff, index) for index, diff in enumerate(diffs)], "trend": trend,
+            "annual_trend": annual_trend, "skill_options": skill_options, "segments": segments,
+        }
+
+    def quarter_evidences(
+        self, job_id: str, previous_period: str | None, current_period: str | None, skill_id: str
+    ) -> list[dict[str, Any]]:
+        history = self._quarter_analysis(self._role(job_id), previous_period, current_period)
+        result = []
+        for which in ("previous", "current"):
+            period = history[which]
+            skill = period["skills"].get(skill_id)
+            if not skill:
+                continue
+            for item in self.temporal.evidences(set(skill["evidence_ids"]), skill_name=skill["name"]):
+                result.append(dict(item, period_id=period["id"], window=which))
         return result
 
     def job_detail(self, job_id: str) -> dict[str, Any]:
@@ -857,16 +961,23 @@ class RoleEvolutionService:
         job = self._role(job_id)
         analysis = self._analysis(job)
         windows = self._trend_windows(analysis, granularity)
+        return self._trend_payload(analysis, windows, skill_id, granularity)
+
+    @staticmethod
+    def _trend_payload(
+        analysis: dict[str, Any], windows: list[dict[str, Any]], skill_id: str, granularity: str,
+        selected_ids: list[str] | None = None, limit: int = 8
+    ) -> dict[str, Any]:
         ranked_skills: dict[str, dict[str, Any]] = {}
         for window in windows:
             for candidate_id, candidate in window["skills"].items():
                 row = ranked_skills.setdefault(candidate_id, {"name": candidate["name"], "peak": 0.0})
                 row["peak"] = max(float(row["peak"]), float(candidate.get("frequency", 0)))
-        selected_ids = (
-            [item[0] for item in sorted(ranked_skills.items(), key=lambda row: float(row[1]["peak"]), reverse=True)[:8]]
-            if skill_id == "all"
-            else [skill_id]
-        )
+        if selected_ids is None:
+            selected_ids = (
+                sorted(ranked_skills, key=lambda key: (-ranked_skills[key]["peak"], key))[:limit]
+                if skill_id == "all" else [skill_id]
+            )
         series = []
         for selected_id in selected_ids:
             metadata = ranked_skills.get(selected_id, {"name": selected_id})
@@ -888,7 +999,7 @@ class RoleEvolutionService:
         current_frequency = skill_frequency(analysis["current"], primary["skill_id"])
         return {
             "skill_id": skill_id,
-            "skill": "全部技能（Top 8）" if skill_id == "all" else primary["skill"],
+            "skill": f"全部技能（Top {limit}）" if skill_id == "all" else primary["skill"],
             "unit": "技能提及率（占当期有效 JD）",
             "granularity": analysis.get("adaptive_granularity") if granularity == "auto" else granularity,
             "previous_weight": previous_frequency,
@@ -973,7 +1084,17 @@ class RoleEvolutionService:
             "evidence_ids": [],
         }]
 
+    def _report_workspace(self, payload: dict[str, Any]) -> dict[str, Any] | None:
+        if payload.get("scope_mode") == "quarter" or any(
+            "-Q" in str(payload.get(key, "")) for key in ("previous_period", "current_period")
+        ):
+            return self.quarter_workspace(str(payload["job_id"]), payload.get("previous_period"), payload.get("current_period"))
+        return None
+
     def report(self, payload: dict[str, Any]) -> dict[str, Any]:
+        workspace = self._report_workspace(payload)
+        if workspace is not None:
+            return quarter_report(workspace, self._role(str(payload["job_id"])).name, payload.get("focus_skill_id"))
         job = self._role(str(payload.get("job_id")))
         analysis = self._analysis(job)
         assessment = analysis["sample_assessment"]
@@ -1002,6 +1123,16 @@ class RoleEvolutionService:
         return {"id": f"evo_report_{job.id}_{int(datetime.now(timezone.utc).timestamp())}", "title": f"{job.name}动态演化报告", "status": "ready", "generated_at": datetime.now(timezone.utc).isoformat(), "summary": "岗位变化报告已生成。", "highlights": findings, "sections": sections, "key_findings": findings, "evidence_notes": ["证据来自治理 JD 时间窗口；外部原因仍需 Evidence 交叉验证。", "低置信度结论需要专家复核。"], "action_items": ["将高影响变化提交专家审核。", "按新版本重算匹配结果。"], "evidence_count": evidence_count, "export_status": "ready"}
 
     def _fallback_ai_analysis(self, payload: dict[str, Any], report: dict[str, Any]) -> dict[str, Any]:
+        if payload.get("scope_mode") == "quarter":
+            return {"id": report["id"].replace("evo_report_", "evo_ai_", 1),
+                    "provider": "mock", "model": "rule-based-evolution", "status": "ready",
+                    "generated_at": report["generated_at"], "scope_summary": report["title"],
+                    "confidence": 0.0, "evidence_count": report["evidence_count"],
+                    "executive_opinion": report["summary"], "insights": [
+                        {"id": f"quarter_{index}", "title": "季度观测", "content": value, "severity": "info", "evidence_ids": []}
+                        for index, value in enumerate(report["highlights"])],
+                    "risks": [], "recommendations": [], "review_required": True,
+                    "disclaimer": "当前显示依据所选季度数据生成的统计摘要。"}
         focus = report["highlights"][0]
         evidence_items = self.evidences(str(payload.get("job_id")))
         evidence_ids = [item["id"] for item in evidence_items[:2]]
@@ -1111,7 +1242,13 @@ class RoleEvolutionService:
         }
 
     async def ai_analysis(self, payload: dict[str, Any]) -> dict[str, Any]:
-        report = self.report(payload)
+        workspace = self._report_workspace(payload)
+        if workspace is None:
+            report = self.report(payload)
+        else:
+            payload = {**payload, "scope_mode": "quarter", "previous_period": workspace["previous_period"],
+                       "current_period": workspace["current_period"]}
+            report = quarter_report(workspace, self._role(str(payload["job_id"])).name, payload.get("focus_skill_id"))
         if report.get("sample_sufficient") is False:
             return {"id": report["id"].replace("evo_report_", "evo_ai_", 1),
                     "provider": "mock", "model": "rule-based-evolution-1.0", "status": "ready",
@@ -1125,18 +1262,19 @@ class RoleEvolutionService:
         if client is None:
             return self._fallback_ai_analysis(payload, report)
 
-        diff_items = self.diff(
-            str(payload.get("job_id")),
-            payload.get("previous_period"),
-            payload.get("current_period"),
-        )
-        event_items = self.events(str(payload.get("job_id")))
-        evidence_ids = set(self._list_of_strings(payload.get("evidence_ids")))
-        available_evidences = self.evidences(str(payload.get("job_id")))
-        evidence_items = [
-            item for item in available_evidences
-            if not evidence_ids or item["id"] in evidence_ids
-        ]
+        if workspace is None:
+            diff_items = self.diff(str(payload.get("job_id")), payload.get("previous_period"), payload.get("current_period"))
+            event_items = self.events(str(payload.get("job_id")))
+            evidence_ids = set(self._list_of_strings(payload.get("evidence_ids")))
+            evidence_items = [item for item in self.evidences(str(payload.get("job_id")))
+                              if not evidence_ids or item["id"] in evidence_ids]
+        else:
+            focus = payload.get("focus_skill_id")
+            diff_items = [item for item in workspace["diffs"] if not focus or item["skill_id"] == focus]
+            event_ids = {item["related_event_id"] for item in diff_items}
+            event_items = [item for item in workspace["events"] if item["id"] in event_ids]
+            evidence_ids = {ev for item in diff_items for ev in item["evidence_ids"]}
+            evidence_items = self.temporal.evidences(evidence_ids)
         system_prompt = (
             "你是岗位能力演化审计助手。只能根据输入的岗位版本差异、变化事件和证据摘要生成辅助意见，"
             "不能把推断当成事实，不能虚构证据。必须输出 JSON 对象，包含 scope_summary、confidence、"
@@ -1151,6 +1289,7 @@ class RoleEvolutionService:
                 "industry": payload.get("industry"),
                 "region": payload.get("region"),
             },
+            "quarter_report": report["sections"] if workspace is not None else None,
             "user_question": payload.get("user_question"),
             "diffs": diff_items,
             "events": event_items,
@@ -1174,6 +1313,12 @@ class RoleEvolutionService:
         job = self._role(job_id)
         analysis = self._analysis(job)
         diffs = self._temporal_diffs(job, analysis)
+        comparison = self._comparison_for_analysis(job.id, analysis, diffs)
+        comparison["evidence_count"] = len(self.evidences(job.id))
+        return comparison
+
+    @staticmethod
+    def _comparison_for_analysis(job_id: str, analysis: dict[str, Any], diffs: list[dict[str, Any]]) -> dict[str, Any]:
         previous = analysis["previous"]
         current = analysis["current"]
         sample = analysis["sample_assessment"]
@@ -1189,9 +1334,9 @@ class RoleEvolutionService:
             "impacted_skills": [item["skill"] for item in diffs],
             "critical_changes": [item["description"] for item in diffs],
             "suggestions": ["仅发布有多企业、多证据支持的变化。"],
-            "evidence_count": len(self.evidences(job.id)),
+            "evidence_count": len({record_id for w in (previous, current) for skill in w["skills"].values() for record_id in skill.get("evidence_record_ids", {}).values()}),
             "sample_assessment": sample,
-            "previous_sample": {"jd_count": previous["raw_jd_count"], "effective_jd_count": previous["effective_jd_count"], "company_count": previous["company_count"], "source_count": previous["source_count"], "period": f"{previous['start']}~{previous['end']}"},
+            "previous_sample": {"jd_count": previous["raw_jd_count"], "effective_jd_count": previous["effective_jd_count"], "company_count": previous["company_count"], "source_count": previous["source_count"], "period": f"{previous['start']}~{previous['end']}" if previous["start"] else "—"},
             "current_sample": {"jd_count": current["raw_jd_count"], "effective_jd_count": current["effective_jd_count"], "company_count": current["company_count"], "source_count": current["source_count"], "period": f"{current['start']}~{current['end']}"},
             "change_counts": change_counts,
             "summary": sample["message"],
