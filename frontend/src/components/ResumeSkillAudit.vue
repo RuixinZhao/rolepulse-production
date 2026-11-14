@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { ArrowDown, ArrowRight, CircleCheck, Document, Plus } from '@element-plus/icons-vue'
-import { groupResumeSkills, normalizedReviewStatus, skillTestIdPart } from '@/features/resume/skillAudit'
+import { groupResumeSkills, requiresReview, normalizedReviewStatus, skillTestIdPart } from '@/features/resume/skillAudit'
 import {
   normalizeResumeProficiency,
   resumeProficiencyLabel,
@@ -12,10 +12,12 @@ import type { ResumeEvidenceItem, ResumeSkill, ResumeSkillEvidenceGroups, Resume
 const props = defineProps<{
   skills: ResumeSkill[]
   activeBlockId?: string | null
+  saving?: boolean
 }>()
 
 const emit = defineEmits<{
   'update:skills': [skills: ResumeSkill[]]
+  'confirm-all': [skills: ResumeSkill[]]
   locate: [blockIds: string[]]
 }>()
 
@@ -97,9 +99,9 @@ function confirmEvidenceGroups(groups: ResumeSkillEvidenceGroups | undefined): R
   }
 }
 
-function confirmSkill(index: number) {
-  emit('update:skills', props.skills.map((skill, itemIndex) => {
-    if (itemIndex !== index) return skill
+function confirmSkill(index?: number) {
+  const updated = props.skills.map((skill, itemIndex): ResumeSkill => {
+    if (index === undefined ? !requiresReview(skill) : itemIndex !== index) return skill
     return {
       ...skill,
       status: 'confirmed',
@@ -112,7 +114,9 @@ function confirmSkill(index: number) {
       evidence_items: skill.evidence_items?.map(confirmEvidence),
       evidence_groups: confirmEvidenceGroups(skill.evidence_groups),
     }
-  }))
+  })
+  if (index === undefined) emit('confirm-all', updated)
+  else emit('update:skills', updated)
 }
 
 function addSkill() {
@@ -167,6 +171,8 @@ function addSkill() {
     data-testid="resume-skill-audit"
   >
     <div class="audit-actions">
+      <el-button size="small" type="success" plain :loading="saving" :disabled="!skills.some(requiresReview)"
+        data-testid="confirm-all-resume-skills" @click="confirmSkill()">一键确认技能</el-button>
       <el-button
         type="primary"
         size="small"

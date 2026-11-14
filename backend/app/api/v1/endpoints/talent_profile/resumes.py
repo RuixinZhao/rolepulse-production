@@ -1,5 +1,5 @@
 from typing import Any
-from pydantic import BaseModel, StrictBool
+from pydantic import BaseModel, StrictBool, Field
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
 from fastapi.responses import JSONResponse, FileResponse
@@ -203,6 +203,39 @@ async def get_resume_profile(
     except ProfileServiceError as error:
         return _service_error(error)
     return api_response(serialize_profile(profile))
+
+
+class ClassifySegmentsRequest(BaseModel):
+    block_ids: list[str] = Field(min_length=1, max_length=80)
+
+
+@router.post("/{resume_id}/classify-segments")
+def classify_segments(
+    resume_id: str,
+    payload: ClassifySegmentsRequest,
+    session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> Any:
+    from app.services.talent_profile.resume_blocks import ResumeTextBlock
+    from app.services.talent_profile.resume_semantic_assistant import assist_unclassified
+
+    try:
+        profile = ProfileService(session, current_user.id).get_profile(resume_id)
+    except ProfileServiceError as error:
+        return _service_error(error)
+    ignored = (profile.basic_info or {}).get("_dismissed_unclassified") or []
+    targets = set(payload.block_ids).intersection(profile.unclassified_blocks or []).difference(ignored)
+    blocks = tuple(
+        ResumeTextBlock(block_id=row["block_id"], line=row["line"], text=row["text"])
+        for row in profile.source_blocks or [] if row["block_id"] in targets
+    )
+    if not blocks:
+        return api_response({})
+    result = assist_unclassified(blocks, [block.block_id for block in blocks])
+    if not result.response_received:
+        return JSONResponse(status_code=503, content=api_error_response("语义归类暂不可用，请稍后再试", 503101))
+    return api_response({key: row["category"] for key, row in result.classifications.items()
+                         if row["category"] != "其他"})
 
 
 @router.put("/{resume_id}/profile")

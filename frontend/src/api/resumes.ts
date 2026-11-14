@@ -184,3 +184,8 @@ export async function setResumeVisibility(resumeId: string, visible: boolean): P
     talent_pool_visible: visible, storage_policy: visible ? 'talent_pool' : 'private', original_file_retained: true }),
   () => apiPut<ResumeUploadResult>(`/resumes/${encodeURIComponent(resumeId)}/visibility`, { talent_pool_visible: visible }))
 }
+
+export function classifyResumeSegments(resumeId: string, blockIds: string[]) {
+  return mockOrRequest<Record<string, string>>(async () => ({}), () =>
+    apiPost<Record<string, string>>(`/resumes/${encodeURIComponent(resumeId)}/classify-segments`, { block_ids: blockIds }))
+}

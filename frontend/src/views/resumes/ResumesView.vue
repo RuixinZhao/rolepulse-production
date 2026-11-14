@@ -9,7 +9,7 @@ import ResumeQualityHeader from './ResumeQualityHeader.vue'
 import ResumeArchive from './ResumeArchive.vue'
 import ResumeEvidenceDrawer from './ResumeEvidenceDrawer.vue'
 import ResumeAuditBar from './ResumeAuditBar.vue'
-import { confirmResumeProfile, deleteResume, listResumes, createResumeParseTask, getResumeProfile, updateResumeProfile, uploadResume, type ResumeUploadResult } from '@/api/resumes'
+import { classifyResumeSegments, confirmResumeProfile, deleteResume, listResumes, createResumeParseTask, getResumeProfile, updateResumeProfile, uploadResume, type ResumeUploadResult } from '@/api/resumes'
 import { useAsync } from '@/composables/useAsync'
 import { useFileUpload } from '@/composables/useFileUpload'
 import { useMatchingStore } from '@/stores/matching'
@@ -132,6 +132,35 @@ function classifyBlock(blockId: string, section: string) {
   manualEntries.value = [...manualEntries.value, { section, text: block.text, block_id: blockId }]
   dismissBlock(blockId)
   ElMessage.success(`已归入「${section}」，保存审核后生效`)
+}
+
+const classifying = ref(false)
+async function classifyRemaining() {
+  if (!profile.value || classifying.value) return
+  const id = resumeId.value
+  classifying.value = true
+  try {
+    const groups = await classifyResumeSegments(id, unclassifiedIds.value.slice(0, 80))
+    if (resumeId.value !== id || !profile.value) return
+    const entries = unclassifiedIds.value.flatMap(block_id => {
+      const block = blockById.value.get(block_id)
+      return groups[block_id] && block ? [{ block_id, section: groups[block_id], text: block.text }] : []
+    })
+    if (!entries.length) { ElMessage.info('没有找到可以可靠归类的段落'); return }
+    const updated = await updateResumeProfile(id, { ...profile.value, basic_info: {
+      ...profile.value.basic_info, _manual_entries: [...manualEntries.value, ...entries],
+      _dismissed_unclassified: [...dismissedBlocks.value, ...entries.map(entry => entry.block_id)],
+    } })
+    if (resumeId.value !== id) return
+    profile.value = updated
+    hydrateReviewState(updated)
+    resumeStore.setProfile(updated)
+    ElMessage.success(`已归类并保存 ${entries.length} 段原文`)
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '归类失败，请重试')
+  } finally {
+    classifying.value = false
+  }
 }
 
 function manualEntriesFor(section: string) {
@@ -436,9 +465,27 @@ async function confirmProfile() {
   ElMessage.success('人才画像已确认，可进入人岗匹配')
 }
 
+const savingSkills = ref(false)
+async function saveAllSkills(skills: ResumeSkill[]) {
+  if (!profile.value || savingSkills.value) return
+  const id = resumeId.value
+  savingSkills.value = true
+  try {
+    const saved = await updateResumeProfile(id, { ...profile.value, skills })
+    if (resumeId.value !== id) return
+    profile.value = saved
+    resumeStore.setProfile(saved)
+    ElMessage.success('技能确认已保存')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '技能确认保存失败')
+  } finally {
+    savingSkills.value = false
+  }
+}
+
 function updateSkills(skills: ResumeSkill[]) {
   if (!profile.value) return
-  profile.value = { ...profile.value, skills }
+  profile.value = { ...profile.value, skills, review_summary: undefined }
   resumeStore.setProfile(profile.value)
 }
 
@@ -646,6 +693,10 @@ onMounted(async () => {
               <span v-else class="field-no-evidence">无锚点</span>
             </div>
           </div>
+          <div v-if="manualEntriesFor('基本信息').length" class="manual-entries">
+            <strong>归入本节的原文</strong>
+            <p v-for="entry in manualEntriesFor('基本信息')" :key="entry.block_id">{{ entry.text }}</p>
+          </div>
         </section>
 
         <section class="panel section-card" data-testid="resume-projects">
@@ -719,7 +770,7 @@ onMounted(async () => {
           </template>
 
           <div v-if="manualEntriesFor('项目经历').length" class="manual-entries">
-            <strong>由你归入本节的原文</strong>
+            <strong>归入本节的原文</strong>
             <p v-for="entry in manualEntriesFor('项目经历')" :key="entry.block_id">{{ entry.text }}</p>
           </div>
         </section>
@@ -779,6 +830,10 @@ onMounted(async () => {
               >{{ item.evidence_quote }}</blockquote>
             </article>
           </div>
+          <div v-if="manualEntriesFor('工作经历').length" class="manual-entries">
+            <strong>归入本节的原文</strong>
+            <p v-for="entry in manualEntriesFor('工作经历')" :key="entry.block_id">{{ entry.text }}</p>
+          </div>
         </section>
 
         <section class="panel section-card" data-testid="resume-education">
@@ -815,7 +870,7 @@ onMounted(async () => {
             </div>
           </div>
           <div v-if="manualEntriesFor('教育经历').length" class="manual-entries">
-            <strong>由你归入本节的原文</strong>
+            <strong>归入本节的原文</strong>
             <p v-for="entry in manualEntriesFor('教育经历')" :key="entry.block_id">{{ entry.text }}</p>
           </div>
         </section>
@@ -830,17 +885,30 @@ onMounted(async () => {
           <ResumeSkillAudit
             :skills="profile.skills"
             :active-block-id="activeBlockId"
+            :saving="savingSkills"
+            @confirm-all="saveAllSkills"
             @update:skills="updateSkills"
             @locate="focusRefs"
           />
+          <div v-if="manualEntriesFor('技能').length" class="manual-entries">
+            <strong>归入本节的原文</strong>
+            <p v-for="entry in manualEntriesFor('技能')" :key="entry.block_id">{{ entry.text }}</p>
+          </div>
         </section>
 
+        <template v-for="section in ['工具', '证书', '获奖', '自我评价']" :key="section">
+          <section v-if="manualEntriesFor(section).length" class="panel section-card">
+            <h3>{{ section }}</h3>
+            <p v-for="entry in manualEntriesFor(section)" :key="entry.block_id">{{ entry.text }}</p>
+          </section>
+        </template>
         <section v-if="unclassifiedIds.length" class="panel task-card" data-testid="resume-unclassified-task">
           <div>
             <strong>未归类原文 {{ unclassifiedIds.length }} 段</strong>
-            <p>解析无法判断这些内容的归属。打开证据面板，可归入项目 / 教育 / 技能，或忽略。</p>
+            <p>点击语义归类会将最多 80 段待处理原文发送给 DeepSeek，按账户用量计费；也可手动处理。</p>
           </div>
-          <el-button type="primary" plain @click="openEvidence()">去处理</el-button>
+          <el-button type="primary" :loading="classifying" data-testid="classify-segments" @click="classifyRemaining">DeepSeek 语义归类</el-button>
+          <el-button plain @click="openEvidence()">去处理</el-button>
         </section>
       </div>
     </template>

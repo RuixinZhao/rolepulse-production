@@ -130,6 +130,19 @@ describe('ResumeSkillAudit', () => {
     wrapper.unmount()
   })
 
+  it('confirms skills across collapsed groups while preserving rejections', async () => {
+    const rejected = skill({ id: 'declined', review_status: 'rejected' })
+    const wrapper = mount(ResumeSkillAudit, {
+      props: { skills: [skill(), skill({ name: 'Docker', review_status: 'needs_evidence' }), rejected] },
+      global: { plugins: [ElementPlus] },
+    })
+    await wrapper.get('[data-testid="confirm-all-resume-skills"]').trigger('click')
+    const updated = wrapper.emitted('confirm-all')?.[0]?.[0] as ResumeSkill[]
+    expect(updated.map(item => item.review_status)).toEqual(['confirmed', 'confirmed', 'rejected'])
+    expect(updated[2]).toEqual(rejected)
+    wrapper.unmount()
+  })
+
   it('adds a skill with proficiency and evidence without requiring a project name', async () => {
     const wrapper = mount(ResumeSkillAudit, {
       props: { skills: [] },
