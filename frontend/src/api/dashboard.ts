@@ -24,9 +24,6 @@ interface DashboardSummary {
   skill_count: number
   evidence_count: number | null
   evidence_verbatim_count: number | null
-  evidence_midpoint_count: number | null
-  evidence_scored: number | null
-  evidence_average: number | null
   emerging_role_count: number | null
   pending_review_count: number
   radar: RadarSnapshot | null
@@ -38,23 +35,20 @@ function toItems<T>(value: PageResult<T> | T[]): T[] {
 
 function toMetrics(summary: DashboardSummary): Metric[] {
   return [
-    { label: 'JD 总数', value: summary.jd_total ?? '—', trend: '治理库全部记录', tone: 'primary' },
-    { label: '有效 JD', value: summary.jd_valid ?? '—', trend: '清洗状态为有效', tone: 'success' },
-    { label: '在用岗位', value: summary.job_count, trend: '岗位目录中已启用', tone: 'primary' },
-    { label: '技能数', value: summary.skill_count, trend: '技能目录条目', tone: 'success' },
-    { label: '候选新岗位', value: summary.emerging_role_count ?? '—', trend: '雷达样本内首次观察', tone: 'warning' },
-    { label: '待审核岗位申请', value: summary.pending_review_count, trend: '已提交，等待审核', tone: 'danger' },
+    { label: 'JD 总数', value: summary.jd_total ?? '—', tone: 'primary' },
+    { label: '有效 JD', value: summary.jd_valid ?? '—', tone: 'success' },
+    { label: '在用岗位', value: summary.job_count, tone: 'primary' },
+    { label: '技能数', value: summary.skill_count, tone: 'success' },
+    { label: '候选新岗位', value: summary.emerging_role_count ?? '—', tone: 'warning' },
+    { label: '待审核岗位申请', value: summary.pending_review_count, tone: 'danger' },
   ]
 }
 
 export interface DashboardViewModel {
   metrics: Metric[]
   governance: Metric[]
-  evidenceAverage: number | null
   evidenceTotal: number | null
   evidenceVerbatim: number | null
-  evidenceMidpoint: number | null
-  evidenceScored: number | null
   radar: RadarSnapshot | null
   tasks: TaskItem[] | null
 }
@@ -62,8 +56,8 @@ export interface DashboardViewModel {
 export async function getDashboardSummary(): Promise<DashboardViewModel> {
   return mockOrRequest<DashboardViewModel>(
     () => ({
-      metrics: dashboardMetrics, governance: [], evidenceAverage: null, evidenceScored: null,
-      evidenceTotal: null, evidenceVerbatim: null, evidenceMidpoint: null,
+      metrics: dashboardMetrics, governance: [],
+      evidenceTotal: null, evidenceVerbatim: null,
       radar: { roles: emergingRoles, trends, record_count: emergingRoles.length, cutoff: '' }, tasks,
     }),
     async () => {
@@ -75,12 +69,10 @@ export async function getDashboardSummary(): Promise<DashboardViewModel> {
       return {
         metrics: toMetrics(summary), radar: summary.radar, tasks: taskItems,
         evidenceTotal: summary.evidence_count, evidenceVerbatim: summary.evidence_verbatim_count,
-        evidenceMidpoint: summary.evidence_midpoint_count,
-        evidenceAverage: summary.evidence_average, evidenceScored: summary.evidence_scored,
         governance: [
-          { label: '重复 JD', value: summary.jd_duplicate ?? '—', trend: '完全重复或近似重复' },
-          { label: '企业数', value: summary.jd_company_count ?? '—', trend: '全部 JD 中的非空企业名去重' },
-          { label: '招聘来源数', value: summary.jd_source_count ?? '—', trend: '全部 JD 中已知来源名去重' },
+          { label: '重复 JD', value: summary.jd_duplicate ?? '—' },
+          { label: '企业数', value: summary.jd_company_count ?? '—' },
+          { label: '招聘来源数', value: summary.jd_source_count ?? '—' },
         ],
       }
     },

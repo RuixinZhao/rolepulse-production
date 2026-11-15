@@ -48,6 +48,8 @@ const trendOption = computed<EChartsOption>(() => ({
   yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#667085' }, splitLine: { lineStyle: { color: 'rgba(16,24,40,.08)' } } },
   series: [{
     type: 'line',
+    smooth: 0.35,
+    smoothMonotone: 'x',
     name: '首次观察岗位',
     symbol: 'circle',
     symbolSize: 8,
@@ -76,20 +78,13 @@ onMounted(loadDashboard)
       <SpotlightCard class="dashboard-hero" spotlight-color="#00b9ef" data-testid="dashboard-hero">
         <div>
           <h2>岗位与招聘数据总览</h2>
-          <p v-if="dashboard.radar">岗位雷达当前使用 {{ dashboard.radar.record_count }} 条治理样本。按同一岗位名称在样本中的最早招聘发布日期，识别候选岗位。</p>
+          <p v-if="dashboard.radar">雷达样本 {{ dashboard.radar.record_count }} 条</p>
           <p v-else>岗位雷达样本暂不可用。</p>
         </div>
         <div class="hero-score">
-          <strong>{{ dashboard.evidenceAverage == null ? '—' : (dashboard.evidenceAverage * 100).toFixed(1) + '%' }}</strong>
-          <span>在用证据平均置信分</span>
-          <p>{{ dashboard.evidenceScored == null ? '证据库暂不可用' : '按 ' + dashboard.evidenceScored + ' 条入库分值计算' }}</p>
-          <p v-if="dashboard.evidenceMidpoint != null">其中 {{ dashboard.evidenceMidpoint }} 条为 0.5，含导入默认分</p>
-        </div>
-        <div class="hero-score">
           <strong>{{ verbatimRate }}</strong>
-          <span>证据摘录原文核对率</span>
-          <p v-if="dashboard.evidenceTotal != null && dashboard.evidenceVerbatim != null">共 {{ dashboard.evidenceTotal }} 条在用证据，{{ dashboard.evidenceVerbatim }} 条来源链接相同且摘录完整出现在存档原文中</p>
-          <p v-else>证据库暂不可用</p>
+          <span :title="dashboard.evidenceTotal != null && dashboard.evidenceVerbatim != null ? dashboard.evidenceVerbatim + ' / ' + dashboard.evidenceTotal + ' 条在用证据的摘录与同一来源存档逐字吻合' : undefined">证据摘录原文核对率</span>
+          <p v-if="dashboard.evidenceTotal == null || dashboard.evidenceVerbatim == null">证据库暂不可用</p>
         </div>
       </SpotlightCard>
       <div class="metric-row">
@@ -149,7 +144,7 @@ onMounted(loadDashboard)
 <style scoped>
 .dashboard-hero {
   position: relative;
-  min-height: 220px;
+  min-height: 0;
   overflow: hidden;
   padding: 32px 36px;
   border: 1px solid rgba(103, 150, 255, .18);
@@ -163,9 +158,9 @@ onMounted(loadDashboard)
 
 .dashboard-hero :deep(.spotlight-card__content) {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 32px;
-  align-items: start;
+  align-items: center;
 }
 
 .dashboard-hero::after {
@@ -235,8 +230,7 @@ onMounted(loadDashboard)
 @media (max-width: 900px) {
   .dashboard-hero { min-height: 0; padding: 24px; }
   .dashboard-hero h2 { font-size: 24px; }
-  .dashboard-hero :deep(.spotlight-card__content) { grid-template-columns: 1fr 1fr; gap: 16px; }
-  .dashboard-hero :deep(.spotlight-card__content > :first-child) { grid-column: 1 / -1; }
+  .dashboard-hero :deep(.spotlight-card__content) { grid-template-columns: 1fr; gap: 16px; }
   .hero-score { text-align: left; }
   .detail-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
