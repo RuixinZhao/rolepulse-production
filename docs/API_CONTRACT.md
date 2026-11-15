@@ -826,7 +826,7 @@ GET /api/v1/graph/relations/{relationId}/evidences
 
 - 选定模型每次同步都必须重新执行专业技能复核，并输出内部草稿字段 `graph_eligible`；清洗后没有任何“带直接证据的专业技能岗位要求”时，该岗位的最新 v2.0 版本保留用于审计，但不进入可视图谱目录。
 - 后端会再次确定性校验 `skills` 和 `requirements`，不能仅依赖模型自报结果。
-- 创建和查询全量同步任务仅允许机构账号（企业 HR 或专家管理员）；个人用户调用 `sync-tasks` 接口统一返回 `403`，前端也不展示同步入口。
+- 仅专家管理员可创建全量同步任务；企业 HR 与专家管理员可查看任务状态；个人用户调用 `sync-tasks` 接口统一返回 `403`，前端也不展示同步入口。
 
 ---
 
@@ -1342,3 +1342,7 @@ HR 和专家通过 `GET /enterprise/talent-pool` 选择已授权简历，通过 
 `GET /enterprise/workspace/{resume_id}/gap-analysis` 接收目标岗位 `job_id`、周期 `weeks`、每周投入 `hours`，返回匹配度、分项能力评估和分周建议。每次读取详情或计算差距时检查当前授权。分析复用个人端匹配与规划算法，独立计算，不写入求职者的成长记录。
 
 人才库和机构工作简历列表，以及详情中的 `resume`，提供 `candidate_name`、`candidate_title` 和 `is_demo` 用于展示。姓名缺失时显示「姓名待补充」。候选人详情路由为 `/talent-pool/:resumeId`，直接访问、刷新与后台授权复查均使用当前账号的权限。
+
+图谱 Agent：`POST /graph/agent/plan` 支持按技能名或别名反查岗位（如“c++和什么岗位有关系”），逐条返回含 graph_id、node_id 的实际岗位技能要求，包含版本状态、权重及证据数。无关联返回空结果，查询不签发执行令牌。企业 HR 可查询当前图谱；完整草稿历史、启动构建与修改仅限专家管理员。搜索结果的 source_ids_by_graph 标记每个版本内对应的节点。
+
+专家可用 `POST /graph/agent/selected-plan` 指定 graph_id，按 node_id 调整技能权重，或指定技能名和类别新增岗位技能关系。预览后经 `POST /graph/agent/execute` 确认，执行时检查用户、版本、内容签名及权限，另存为新草稿，不覆盖原图。

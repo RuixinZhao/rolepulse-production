@@ -14,10 +14,12 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('@/api/graph', () => api)
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ replace: vi.fn() }) }))
-vi.mock('@/stores/app', () => ({ useAppStore: () => ({ activeRole: 'admin' }) }))
+const session = vi.hoisted(() => ({ activeRole: 'admin' }))
+vi.mock('@/stores/app', () => ({ useAppStore: () => session }))
 
 describe('graph agent workspace', () => {
   beforeEach(() => {
+    session.activeRole = 'admin'
     vi.clearAllMocks()
     sessionStorage.clear()
     setActivePinia(createPinia())
@@ -97,6 +99,25 @@ describe('graph agent workspace', () => {
     await flushPromises()
     expect(api.executeGraphAgent).toHaveBeenCalledWith('signed-plan')
     expect(wrapper.get('[data-testid="agent-result"]').text()).toContain('backend_engineer_v2')
+    wrapper.unmount()
+  })
+
+  it('allows HR to open an exact related skill without any write control', async () => {
+    session.activeRole = 'enterprise_admin'
+    const { graph_id, skills, role } = knowledgeGraphData
+    api.planGraphAgent.mockResolvedValue({ kind: 'query', description: '关联岗位', details: [], token: null,
+      targets: [{ graph_id, node_id: skills[0].id, label: role.name, skill: skills[0].name, weight: 1, status: 'published', version: 1 }] })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-prompt"]').setValue('c++和什么岗位有关系')
+    await wrapper.get('[data-testid="agent-plan"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-related-role"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.evidence').text()).toContain(skills[0].name)
+    for (const id of ['agent-sync', 'agent-execute', 'agent-rename', 'agent-add-skill', 'agent-weight']) {
+      expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(false)
+    }
     wrapper.unmount()
   })
 

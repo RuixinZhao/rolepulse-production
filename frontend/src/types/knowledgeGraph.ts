@@ -250,6 +250,7 @@ export interface KnowledgeGraphProjection {
 }
 
 export interface KnowledgeGraphSearchMatch {
+  source_ids_by_graph?: Record<string, string[]>
   node_id: string
   label: string
   kind: KnowledgeGraphProjectionNodeKind

@@ -9,10 +9,26 @@ import re
 import time
 from typing import Any
 
+_WRITE = re.compile(r"增加|新增|添加|加入|加上|加个|加一项|加一个|删除|移除|去掉|修改|更名|改名|重命名|更改|调整|设为|改成|改为|回退|回滚|还原|恢复")
+_REVERSE = (
+    r"(.+?)(?:技能)?(?:和|与|跟)(?:什么|哪些|哪个)岗位(?:有关系|有关联|有关|相关|关联)",
+    r"(.+?)(?:技能)?(?:对应|关联|适用(?:于)?|涉及)(?:的)?(?:哪些|什么|哪个)岗位",
+    r"(?:哪些|什么|哪个)岗位(?:会用到|用到|需要|要求|涉及|使用|关联)\s*(.+?)(?:这项技能|技能)?",
+)
+
+def is_write_request(text: str) -> bool:
+    return bool(_WRITE.search(text))
+
 def interpret(text: str, role_names: list[str]) -> dict[str, Any] | None:
     """Recognize direct Chinese instructions; ambiguity never triggers a write."""
     if re.search(r"不要|别|不能|不想|无需|不需要|取消|禁止|然后|并且|同时|并(?:增加|添加|删除|移除|修改|回退)", text):
         return None
+    if not is_write_request(text):
+        question = re.sub(r"^(?:请问|请帮我|帮我|请)?(?:查一下|查询|看看)?\s*", "", text.strip()).rstrip("呢吗呀？?。！! ")
+        for pattern in _REVERSE:
+            match = re.fullmatch(pattern, question)
+            if match and (term := match[1].strip(" “”‘’\"'")):
+                return {"action": "skill_roles", "query": term}
     found = sorted((name for name in role_names if name and name in text), key=len, reverse=True)
     if not found:
         query = re.fullmatch(r"\s*(?:查询|搜索|查找|查一下|查看)\s*[“\"‘']?(.+?)[”\"’']?\s*(?:技能|岗位|职责|节点)?[。！!\s]*", text)
@@ -22,7 +38,7 @@ def interpret(text: str, role_names: list[str]) -> dict[str, Any] | None:
     role = found[0]
     if any(name not in role for name in found[1:]):
         return None
-    if re.search(r"查询|搜索|查找|查看|查一下|有哪些|列出|展示", text) and not re.search(r"增加|添加|新增|删除|移除|修改|更名|回退|回滚|恢复", text):
+    if re.search(r"查询|搜索|查找|查看|查一下|哪些|什么|多少|有无|是否|有没有|列出|展示", text) and not is_write_request(text):
         if re.search(r"版本|历史", text):
             scope = "versions"
         elif re.search(r"证据|来源", text):

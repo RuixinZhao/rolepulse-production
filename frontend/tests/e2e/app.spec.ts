@@ -267,7 +267,7 @@ test('knowledge graph shows the complete 3D nebula and preserves classic two-hop
   await expect(page.locator('.graph-stage')).toHaveClass(/is-nebula-light/)
   await page.getByTestId('nebula-theme-dark').click()
   await expect(page.getByTestId('knowledge-graph')).toHaveClass(/is-dark/)
-  await expect(page.getByTestId('knowledge-graph-sync')).toBeVisible()
+  await expect(page.getByTestId('knowledge-graph-sync')).toHaveCount(0)
   await expect(page.getByText('全量岗位能力三维星云')).toBeVisible()
   await expect(page.getByTestId('graph-loading-mode')).toContainText('三维星云已加载全部')
   const panoramaVisibleCount = await page.getByTestId('graph-visible-count').innerText()

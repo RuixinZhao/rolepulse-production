@@ -326,7 +326,7 @@ class KnowledgeGraphMutationService:
             affected_relation_count=0,
         )
 
-    def add_skill(self, graph_id: str, name: str) -> KnowledgeGraphMutationResult:
+    def add_skill(self, graph_id: str, name: str, category: str = "domain") -> KnowledgeGraphMutationResult:
         """Append a role-skill requirement as an unverified draft version."""
         previous = self._load_latest(graph_id)
         name = name.strip()
@@ -346,7 +346,7 @@ class KnowledgeGraphMutationService:
             "note": f"人工提出新增技能“{name}”，待补充证据并审核",
             "evidence_ids": [],
         }])
-        payload["skills"].append({"id": skill_id, "type": "skill", "name": name, "aliases": [], "category": "domain"})
+        payload["skills"].append({"id": skill_id, "type": "skill", "name": name, "aliases": [], "category": category})
         payload["requirements"].append({
             "id": f"req_{previous.role.id.removeprefix('role_')}_{suffix}",
             "role_id": previous.role.id, "skill_id": skill_id,

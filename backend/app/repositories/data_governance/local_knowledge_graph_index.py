@@ -676,10 +676,13 @@ class LocalKnowledgeGraphIndex:
                 item[0], kind_order[item[1]["kind"]], item[1]["label"]
             ))
             chosen = [row for _, row in filtered[:limit]]
-            source_map = self._node_sources(
-                connection,
-                {row["node_id"] for row in chosen},
-            )
+            sources: dict[str, dict[str, list[str]]] = defaultdict(dict)
+            if chosen:
+                ids = [row["node_id"] for row in chosen]
+                for row in connection.execute(
+                    f"SELECT node_id, graph_id, source_id FROM graph_node_sources WHERE node_id IN ({','.join('?' for _ in ids)}) ORDER BY graph_id, source_id", ids
+                ):
+                    sources[row["node_id"]].setdefault(row["graph_id"], []).append(row["source_id"])
             role_counts = {
                 row["node_id"]: row["role_count"]
                 for row in connection.execute(
@@ -691,7 +694,7 @@ class LocalKnowledgeGraphIndex:
             }
             matches = []
             for row in chosen:
-                graph_ids, source_ids = source_map.get(row["node_id"], ([], []))
+                bindings = sources[row["node_id"]]
                 if row["kind"] == "skill":
                     meta = f"技能 · 关联 {role_counts.get(row['node_id'], 0)} 个岗位"
                 elif row["kind"] == "responsibility":
@@ -702,8 +705,9 @@ class LocalKnowledgeGraphIndex:
                     node_id=row["node_id"],
                     label=row["label"],
                     kind=row["kind"],
-                    graph_ids=graph_ids,
-                    source_ids=source_ids,
+                    graph_ids=list(bindings),
+                    source_ids=list(dict.fromkeys(s for group in bindings.values() for s in group)),
+                    source_ids_by_graph=bindings,
                     meta=meta,
                 ))
             return matches

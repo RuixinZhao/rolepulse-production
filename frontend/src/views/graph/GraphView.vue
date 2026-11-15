@@ -146,8 +146,7 @@ let versionHistoryRequestVersion = 0
 let searchTimer: number | undefined
 
 const canSynchronizeGraphs = computed(() => (
-  appStore.activeRole === 'enterprise_admin'
-  || appStore.activeRole === 'admin'
+  appStore.activeRole === 'admin'
 ))
 const canManageGraphNodes = computed(() => appStore.activeRole === 'admin')
 

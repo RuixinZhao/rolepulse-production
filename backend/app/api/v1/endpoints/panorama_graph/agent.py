@@ -5,7 +5,7 @@ import asyncio
 import hashlib
 import json
 import re
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, ValidationError
@@ -17,8 +17,9 @@ from app.api.v1.endpoints.panorama_graph.graph import (
     _refresh_graph_projections, _refresh_local_graph_index, graph_index, mutation_service, require_graph_admin_role, sync_manager,
 )
 from app.schemas.data_governance.knowledge_graph_mutation import KnowledgeGraphNodeUpdate
-from app.schemas.data_governance.knowledge_graph import KnowledgeGraphValidationError
-from app.services.data_governance.graph_agent import interpret, sign_plan, verify_plan
+from app.schemas.data_governance.knowledge_graph import KnowledgeGraphValidationError, SkillCategory
+from app.services.auth import ORGANIZATION_ROLES, ROLE_ADMIN
+from app.services.data_governance.graph_agent import is_write_request, interpret, sign_plan, verify_plan
 from app.services.data_governance.knowledge_graph_mutation import (
     KnowledgeGraphMutationConflictError, KnowledgeGraphMutationNotFoundError,
 )
@@ -30,6 +31,70 @@ class AgentRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
 
 
+class SelectedSkillRequest(BaseModel):
+    graph_id: str = Field(min_length=1, max_length=200)
+    action: Literal["add_skill", "update_weight"]
+    name: str | None = Field(default=None, max_length=120)
+    category: SkillCategory = "domain"
+    node_id: str | None = Field(default=None, max_length=200)
+    weight: float | None = Field(default=None, ge=0, le=1)
+
+
+def _skill_roles(graphs, term: str) -> dict[str, Any]:
+    # A skill in a vocabulary alone is not a job requirement.
+    targets = []
+    for graph in graphs:
+        skills = {s.id: s for s in graph.skills if term.casefold() in
+                  {n.strip().casefold() for n in (s.name, *s.aliases)}}
+        for edge in graph.requirements:
+            if edge.skill_id in skills:
+                skill = skills[edge.skill_id]
+                targets.append({"graph_id": graph.graph_id, "node_id": skill.id,
+                                "label": graph.role.name, "skill": skill.name,
+                                "status": graph.version_meta.status, "version": graph.version_meta.content_version,
+                                "requirement_type": edge.requirement_type, "weight": edge.weight,
+                                "evidence_count": len(edge.evidence_ids)})
+    count = len({t["graph_id"] for t in targets})
+    return {"kind": "query", "description": f"有 {count} 个岗位图谱关联技能“{term}”",
+            "details": [] if targets else ["没有找到对应的岗位技能关系，请核对技能名称或别名。"],
+            "targets": targets, "source": "岗位技能关系", "token": None}
+
+
+@router.post("/selected-plan")
+def selected_skill_plan(payload: SelectedSkillRequest, user: AuthUser = Depends(get_current_user)) -> dict[str, Any]:
+    require_graph_admin_role(user)
+    try:
+        graph = mutation_service._load_latest(payload.graph_id)
+    except KnowledgeGraphMutationNotFoundError as error:
+        raise HTTPException(404, str(error)) from error
+    except KnowledgeGraphMutationConflictError as error:
+        raise HTTPException(409, str(error)) from error
+    plan = {"graph_id": graph.graph_id, "role_name": graph.role.name, "graph_signature": _signature(graph)}
+    if payload.action == "add_skill":
+        name = (payload.name or "").strip()
+        if not name:
+            raise HTTPException(422, "请填写技能名称")
+        if any(name.casefold() in {v.casefold() for v in (s.name, *s.aliases)} for s in graph.skills):
+            raise HTTPException(409, "该图谱已包含此技能")
+        plan.update(action="add_skill", skill_name=name, category=payload.category)
+        description = f"为“{graph.role.name}”新增技能“{name}”"
+        detail = "新增可选岗位技能关系，等级 2、权重 0.5，证据待补。"
+    else:
+        node = next((s for s in graph.skills if s.id == payload.node_id), None)
+        edge = next((r for r in graph.requirements if r.skill_id == payload.node_id), None)
+        if node is None or edge is None:
+            raise HTTPException(404, "当前图谱没有所选岗位技能关系")
+        if payload.weight is None or edge.weight == payload.weight:
+            raise HTTPException(422, "请输入有变化的权重（0 到 1）")
+        plan.update(action="update_requirement", node_id=node.id, changes={"weight": payload.weight})
+        description = f"调整“{graph.role.name}”对“{node.name}”的要求"
+        detail = f"权重：{edge.weight} → {payload.weight}；技能 ID：{node.id}"
+    return {"kind": "mutation", "description": description,
+            "details": [detail, f"基于 {graph.graph_id} 生成新草稿，原版本保留。"],
+            "source": "所选图谱与节点", "graph_id": graph.graph_id,
+            "token": sign_plan(plan, str(user.id), settings.auth_lookup_secret)}
+
+
 class ExecuteRequest(BaseModel):
     token: str = Field(min_length=1, max_length=10000)
 
@@ -38,13 +103,19 @@ def _signature(graph: Any) -> str:
     return hashlib.sha256(graph.model_dump_json().encode("utf-8")).hexdigest()
 
 
+def _mentions(text: str, name: str) -> bool:
+    # C, C++, C# and Java/JavaScript must not select each other on a write.
+    return bool(name and re.search(r"(?<![A-Za-z0-9_+#])" + re.escape(name) +
+                                   r"(?![A-Za-z0-9_+#])", text, re.I))
+
+
 def _resolve_node(graph: Any, text: str, kind: str) -> Any:
     candidates = graph.skills if kind == "skill" else graph.responsibilities
     text = text.replace(graph.role.name, "", 1)
     matches = []
     for node in candidates:
         names = [node.name, *(node.aliases if kind == "skill" else [])]
-        matched = [name for name in names if name and name.casefold() in text.casefold()]
+        matched = [name for name in names if _mentions(text, name)]
         if matched:
             matches.append((node, max(matched, key=len)))
     matches.sort(key=lambda item: len(item[1]), reverse=True)
@@ -58,7 +129,21 @@ def _resolve_node(graph: Any, text: str, kind: str) -> Any:
     return matches[0][0]
 
 
-def _query_graph(graph: Any, scope: str) -> tuple[str, list[str]]:
+def _query_graph(graph: Any, scope: str, text: str) -> tuple[str, list[str]]:
+    if scope != "versions":
+        remaining = text.replace(graph.role.name, "", 1)
+        mentioned = [s for s in graph.skills if any(_mentions(remaining, n) for n in (s.name, *s.aliases))]
+        if mentioned:
+            lines = []
+            for skill in mentioned:
+                edge = next((r for r in graph.requirements if r.skill_id == skill.id), None)
+                if not edge:
+                    lines.append(f"{skill.name}：尚未建立岗位技能要求。")
+                    continue
+                lines.append(f"{skill.name} · {'必备' if edge.requirement_type == 'required' else '可选'} · 等级 {edge.required_level} · 权重 {edge.weight} · 证据 {len(edge.evidence_ids)} 条")
+                if scope == "evidence":
+                    lines.extend(f"{e.source_ref} · {e.excerpt}" for e in graph.evidences if e.id in edge.evidence_ids)
+            return f"{graph.role.name} · {graph.graph_id}", lines
     if scope == "versions":
         versions = mutation_service.versions(graph.graph_id)
         return f"“{graph.role.name}”共有 {len(versions)} 个版本", [f"v{item.version_meta.content_version} · {item.graph_id} · {item.version_meta.status}" for item in versions]
@@ -126,17 +211,23 @@ async def _model_interpret(text: str, roles: list[str]) -> dict[str, Any] | None
 
 @router.post("/plan")
 async def plan_operation(payload: AgentRequest, user: AuthUser = Depends(get_current_user)) -> dict[str, Any]:
+    if user.role not in ORGANIZATION_ROLES:
+        raise HTTPException(403, "图谱 Agent 仅供企业 HR 与专家管理员使用")
     text = payload.text.strip()
     graphs = sync_manager.repository.latest()
     names = list({item.role.name for item in graphs})
     intent = interpret(text, names)
     source = "规则识别"
-    if intent is None:
+    if intent is None and (is_write_request(text) or user.role == ROLE_ADMIN):
         require_graph_admin_role(user)
         intent = await _model_interpret(text, names)
         source = "模型解析"
     if intent is None:
-        raise HTTPException(status_code=422, detail="无法唯一识别操作，或模型服务暂不可用。请使用完整岗位和节点名称，每次说明一个查询、增加、删除、修改或回退请求。")
+        raise HTTPException(status_code=422, detail="未能确定目标。可问“哪些岗位需要 C++”或“查询某岗位有哪些技能”；修改时请指定岗位及节点。")
+    if intent["action"] == "skill_roles":
+        return _skill_roles(graphs, intent["query"])
+    if intent["action"] == "query" and intent["scope"] == "versions":
+        require_graph_admin_role(user)
     if intent["action"] == "search":
         _refresh_local_graph_index()
         matches = graph_index.search(intent["query"])
@@ -145,7 +236,7 @@ async def plan_operation(payload: AgentRequest, user: AuthUser = Depends(get_cur
     if intent["action"] == "query" and len(candidates) > 1:
         lines = []
         for graph in candidates:
-            description, results = _query_graph(graph, intent["scope"])
+            description, results = _query_graph(graph, intent["scope"], text)
             lines.append(
                 f"【{graph.graph_id} · 岗位 ID {graph.role.id} · "
                 f"{'已发布' if graph.version_meta.status == 'published' else '草稿'}】{description}"
@@ -157,7 +248,7 @@ async def plan_operation(payload: AgentRequest, user: AuthUser = Depends(get_cur
         raise HTTPException(status_code=409, detail="岗位名称不唯一，请先在图谱中核实岗位。")
     graph = candidates[0]
     if intent["action"] == "query":
-        description, lines = _query_graph(graph, intent["scope"])
+        description, lines = _query_graph(graph, intent["scope"], text)
         return {"kind": "query", "description": description, "details": lines or ["当前没有相关记录。"], "source": source, "token": None, "graph_id": graph.graph_id}
     require_graph_admin_role(user)
     plan: dict[str, Any] = {"action": intent["action"], "graph_id": graph.graph_id, "role_name": graph.role.name, "graph_signature": _signature(graph)}
@@ -225,7 +316,7 @@ def execute_operation(payload: ExecuteRequest, user: AuthUser = Depends(get_curr
         if _signature(latest) != plan.get("graph_signature"):
             raise KnowledgeGraphMutationConflictError("图谱内容已变化，请重新生成操作计划。")
         if plan["action"] == "add_skill":
-            result = mutation_service.add_skill(plan["graph_id"], plan["skill_name"])
+            result = mutation_service.add_skill(plan["graph_id"], plan["skill_name"], plan.get("category", "domain"))
         elif plan["action"] == "add_responsibility":
             result = mutation_service.add_responsibility(plan["graph_id"], plan["name"], plan["description_text"])
         elif plan["action"] == "delete_node":
@@ -245,6 +336,6 @@ def execute_operation(payload: ExecuteRequest, user: AuthUser = Depends(get_curr
         except Exception:
             result.warnings.append("草稿已保存，但图谱索引刷新失败；请稍后刷新页面。")
         return {"graph_id": result.graph_id, "previous_graph_id": result.previous_graph_id,
-                "warnings": result.warnings, "status": "draft"}
+                "node_id": getattr(result, "node_id", None), "warnings": result.warnings, "status": "draft"}
     except (ValueError, KeyError, KnowledgeGraphMutationConflictError, KnowledgeGraphMutationNotFoundError, ValidationError, KnowledgeGraphValidationError) as error:
         raise HTTPException(status_code=409, detail=str(error)) from error

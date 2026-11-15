@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import {
-  createKnowledgeGraphItem, createKnowledgeGraphSyncTask, deleteKnowledgeGraphNode,
+  planSelectedSkill, createKnowledgeGraphSyncTask, deleteKnowledgeGraphNode,
   getKnowledgeGraph, listKnowledgeGraphs, listKnowledgeGraphSyncTasks,
   searchKnowledgeGraph, updateKnowledgeGraphNode,
   executeGraphAgent, planGraphAgent, type GraphAgentPlan,
@@ -42,6 +42,14 @@ const nodes = computed(() => graph.value ? [
   ...graph.value.skills.map((item) => ({ id: item.id, name: item.name, kind: '技能' })),
 ] : [])
 const selected = computed(() => nodes.value.find((item) => item.id === selectedNode.value))
+const requirement = computed(() => graph.value?.requirements.find(edge => edge.skill_id === selectedNode.value))
+const weight = ref(0)
+watch(requirement, edge => { weight.value = edge?.weight ?? 0 })
+const preview = ref<HTMLElement | null>(null)
+const inspector = ref<HTMLElement | null>(null)
+const page = ref(1)
+watch(plan, () => { page.value = 1 })
+const visibleTargets = computed(() => plan.value?.targets?.slice((page.value - 1) * 10, page.value * 10) ?? [])
 const evidence = computed(() => {
   const current = graph.value
   if (!current || !selected.value) return []
@@ -58,6 +66,7 @@ async function loadCatalog(preferred = '') {
     catalog.value = (await listKnowledgeGraphs()).items
     const next = catalog.value.find((item) => item.graph_id === preferred)?.graph_id ?? catalog.value[0]?.graph_id ?? ''
     graphId.value = next
+    graph.value = null
     graph.value = next ? await getKnowledgeGraph(next) : null
     selectedNode.value = ''
   } finally { loadingCatalog.value = false }
@@ -82,7 +91,7 @@ async function confirmAgent() {
     const changed = await executeGraphAgent(token)
     result.value = `操作完成：已生成草稿 ${changed.graph_id}，原版本 ${changed.previous_graph_id} 保留。`
     warnings.value = changed.warnings
-    try { await loadCatalog(changed.graph_id) } catch { warnings.value.push('草稿已保存，但列表刷新失败，请刷新页面。') }
+    try { await loadCatalog(changed.graph_id); selectedNode.value = changed.node_id ?? '' } catch { warnings.value.push('草稿已保存，但列表刷新失败，请刷新页面。') }
   })
 }
 onMounted(() => { void run(async () => {
@@ -99,21 +108,30 @@ watch(() => task.value?.status, (status, previous) => {
   }
 })
 async function selectGraph(id: string) {
-  await run(async () => { graph.value = await getKnowledgeGraph(id); selectedNode.value = ''; newName.value = '' })
+  graphId.value = id
+  graph.value = null
+  selectedNode.value = ''
+  newName.value = ''
+  if (plan.value?.token) plan.value = null
+  await run(async () => {
+    const loaded = await getKnowledgeGraph(id)
+    if (graphId.value === id) graph.value = loaded
+  })
+}
+async function locate(id: string, sourceIds: string[]) {
+  await selectGraph(id)
+  if (graph.value?.graph_id !== id) return
+  selectedNode.value = sourceIds.find(n => nodes.value.some(node => node.id === n)) ?? ''
+  result.value = `已打开 ${graph.value.role.name} 的图谱 ${id}`
+  await nextTick()
+  inspector.value?.scrollIntoView?.({ block: 'start' })
 }
 async function search() {
   if (!keyword.value.trim()) { error.value = '请输入岗位、技能或职责关键词'; return }
   await run(async () => { matches.value = (await searchKnowledgeGraph(keyword.value.trim())).matches; searched.value = true })
 }
-async function openMatch(item: KnowledgeGraphSearchMatch) {
-  const id = item.graph_ids[0]
-  if (!id) return
-  await run(async () => {
-    graphId.value = id
-    graph.value = await getKnowledgeGraph(id)
-    selectedNode.value = item.source_ids.find((sourceId) => nodes.value.some((node) => node.id === sourceId)) ?? ''
-    result.value = `已打开 ${graph.value.role.name} 的图谱 ${id}`
-  })
+async function openMatch(item: KnowledgeGraphSearchMatch, graphId: string) {
+  await locate(graphId, item.source_ids_by_graph?.[graphId] ?? (item.graph_ids.length === 1 ? item.source_ids : []))
 }
 async function startSync() {
   await run(async () => {
@@ -156,13 +174,17 @@ async function deleteNode() {
     result.value = `已生成草稿 ${changed.graph_id}，清理 ${changed.affected_relation_count} 条关联；原版本 ${changed.previous_graph_id} 保留。`
   })
 }
-async function addSkill() {
-  if (!graph.value || graph.value.version_meta.status !== 'draft' || !skillName.value.trim()) { error.value = '请选择草稿并填写技能名称'; return }
-  const current = graph.value
+async function previewSkill(action: 'add_skill' | 'update_weight') {
+  if (!isAdmin.value || !graph.value) return
+  const graph_id = graph.value.graph_id
+  const input = action === 'add_skill'
+    ? { action, graph_id, name: skillName.value.trim(), category: category.value }
+    : { action, graph_id, node_id: selectedNode.value, weight: weight.value }
+  plan.value = null
   await run(async () => {
-    graph.value = await createKnowledgeGraphItem(current.graph_id, 'skills', { type: 'skill', name: skillName.value.trim(), aliases: [], category: category.value })
-    result.value = `已向草稿 ${current.graph_id} 新增技能节点；岗位技能关系和证据尚未建立。`
-    skillName.value = ''
+    plan.value = await planSelectedSkill(input)
+    await nextTick()
+    preview.value?.scrollIntoView?.({ block: 'center' })
   })
 }
 </script>
@@ -173,29 +195,33 @@ async function addSkill() {
     <section class="panel" data-testid="agent-natural-language"><div class="heading"><span>AI</span><div><h3>用自然语言操作图谱</h3><p>可查询岗位、技能、职责、证据和版本；专家管理员可新增、删除、更名、调整权重及回退版本。</p></div></div>
       <el-input v-model="prompt" type="textarea" :rows="3" maxlength="1000" show-word-limit placeholder="例如：查询后端工程师有哪些技能；把后端工程师的 Python 技能权重改为 0.8" data-testid="agent-prompt" @input="plan = null" />
       <div class="agent-actions"><el-button type="primary" :loading="busy" data-testid="agent-plan" @click="prepareAgent">理解并处理</el-button><small v-if="!isAdmin">查询可用；写操作需要专家管理员身份</small></div>
-      <div v-if="plan" class="plan" data-testid="agent-plan-preview"><strong>{{ plan.description }}</strong><p v-for="item in plan.details" :key="item">{{ item }}</p><small>{{ plan.source }}<template v-if="plan.token"> · 计划 10 分钟内有效</template></small><div class="agent-actions"><el-button v-if="plan.token" type="primary" :loading="busy" data-testid="agent-execute" @click="confirmAgent">确认执行</el-button><RouterLink v-if="plan.graph_id && isAdmin" :to="{ path: '/graph-governance', query: { graph: plan.graph_id } }">查看图谱治理 →</RouterLink><el-button @click="plan = null">关闭</el-button></div></div>
+      <div v-if="plan" ref="preview" class="plan" data-testid="agent-plan-preview"><strong>{{ plan.description }}</strong><p v-for="item in plan.details" :key="item">{{ item }}</p><div v-if="visibleTargets.length" class="matches">
+        <button v-for="hit in visibleTargets" :key="hit.graph_id + hit.node_id" type="button" data-testid="agent-related-role" @click="locate(hit.graph_id, [hit.node_id])"><strong>{{ hit.label }} · {{ hit.skill }}</strong><small>v{{ hit.version }} · {{ hit.status === 'draft' ? '草稿' : '已发布' }} · {{ hit.requirement_type === 'required' ? '必备' : '可选' }} · 权重 {{ hit.weight }} · {{ hit.evidence_count }} 条证据 →</small></button>
+        <el-pagination v-if="(plan.targets?.length ?? 0) > 10" v-model:current-page="page" :page-size="10" :total="plan.targets?.length" layout="prev, pager, next" />
+      </div><small>{{ plan.source }}<template v-if="plan.token"> · 计划 10 分钟内有效</template></small><div class="agent-actions"><el-button v-if="plan.token" type="primary" :loading="busy" data-testid="agent-execute" @click="confirmAgent">确认执行</el-button><RouterLink v-if="plan.graph_id && isAdmin" :to="{ path: '/graph-governance', query: { graph: plan.graph_id } }">查看图谱治理 →</RouterLink><el-button @click="plan = null">关闭</el-button></div></div>
     </section>
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon data-testid="agent-error" />
     <el-alert v-if="result" :title="result" type="success" :closable="false" show-icon data-testid="agent-result" />
     <el-alert v-for="warning in warnings" :key="warning" :title="warning" type="warning" :closable="false" />
     <div class="grid">
       <section class="panel"><div class="heading"><span>01</span><div><h3>构建与更新</h3><p>从治理数据生成图谱草稿</p></div></div>
-        <el-button type="primary" :loading="busy" :disabled="syncing" data-testid="agent-sync" @click="startSync">启动图谱构建</el-button>
+        <p v-if="!isAdmin" class="meta">HR 可查询图谱和查看构建进度。</p><el-button v-else type="primary" :loading="busy" :disabled="syncing" data-testid="agent-sync" @click="startSync">启动图谱构建</el-button>
         <div v-if="task" class="task" data-testid="agent-task"><strong>{{ task.message }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" /><small>状态 {{ task.status }} · 候选 {{ task.candidate_role_count }} · 生成 {{ task.generated_count }} · 未变化 {{ task.unchanged_count }}</small><p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p></div>
       </section>
       <section class="panel"><div class="heading"><span>02</span><div><h3>查询图谱</h3><p>搜索岗位、职责或技能</p></div></div>
         <div class="inline"><el-input v-model="keyword" placeholder="例如：数据分析" data-testid="agent-search-input" @keyup.enter="search" /><el-button :loading="busy" type="primary" data-testid="agent-search" @click="search">查询</el-button></div>
-        <div v-if="matches.length" class="matches"><button v-for="item in matches" :key="item.node_id" type="button" @click="openMatch(item)"><strong>{{ item.label }}</strong><small>{{ item.meta }}</small></button></div><el-empty v-else-if="searched" description="没有找到匹配节点" :image-size="60" />
+        <div v-if="matches.length" class="matches"><div v-for="item in matches" :key="item.node_id"><strong>{{ item.label }}</strong><small> · {{ item.meta }}</small><button v-for="id in item.graph_ids" :key="id" type="button" @click="openMatch(item, id)">{{ catalog.find(g => g.graph_id === id)?.role_name ?? id }} · {{ id }} →</button></div></div><el-empty v-else-if="searched" description="没有找到匹配节点" :image-size="60" />
       </section>
     </div>
-    <section class="panel"><div class="heading"><span>03</span><div><h3>查看与维护</h3><p>选择岗位图谱及节点，检查关联证据后操作</p></div></div>
+    <section ref="inspector" class="panel"><div class="heading"><span>03</span><div><h3>查看与维护</h3><p>选择岗位图谱及节点，检查关联证据后操作</p></div></div>
       <div class="fields"><el-select v-model="graphId" filterable :loading="loadingCatalog" placeholder="选择岗位图谱" data-testid="agent-graph-select" @change="selectGraph"><el-option v-for="item in catalog" :key="item.graph_id" :value="item.graph_id" :label="`${item.role_name} · v${item.content_version} · ${item.status === 'draft' ? '草稿' : '已发布'}`" /></el-select>
         <el-select v-model="selectedNode" filterable placeholder="选择节点" data-testid="agent-node-select"><el-option v-for="item in nodes" :key="item.id" :value="item.id" :label="`${item.kind} · ${item.name}`" /></el-select></div>
       <p v-if="graph" class="meta">{{ graph.graph_id }} · v{{ graph.version_meta.content_version }} · {{ graph.version_meta.status === 'draft' ? '草稿' : '已发布' }} · {{ graph.skills.length }} 个技能 · {{ graph.evidences.length }} 条证据</p>
       <el-empty v-else-if="!loadingCatalog" description="暂无可用图谱" :image-size="60" />
       <div v-if="selected" class="evidence"><strong>“{{ selected.name }}”的关联证据</strong><p v-if="!evidence.length">该节点当前没有可展示的直接关联证据。</p><ul v-else><li v-for="item in evidence" :key="item.id"><b>{{ item.source_ref }}</b> · {{ item.observed_at }} · 置信度 {{ item.confidence }}<br>{{ item.excerpt }}</li></ul></div>
-      <div v-if="isAdmin && graph" class="operations"><div class="inline"><el-input v-model="newName" placeholder="节点新名称" data-testid="agent-new-name" /><el-button :disabled="!selected" :loading="busy" data-testid="agent-rename" @click="renameNode">修改名称</el-button><el-button type="danger" plain :disabled="!selected" :loading="busy" data-testid="agent-delete" @click="deleteNode">删除节点</el-button></div>
-        <div class="inline"><el-input v-model="skillName" placeholder="新增技能名称" data-testid="agent-skill-name" /><el-select v-model="category" aria-label="技能类别"><el-option label="专业领域" value="domain" /><el-option label="工具" value="tool" /><el-option label="框架" value="framework" /><el-option label="编程语言" value="programming_language" /><el-option label="基础" value="foundation" /><el-option label="软技能" value="soft_skill" /></el-select><el-button :disabled="graph.version_meta.status !== 'draft'" :loading="busy" data-testid="agent-add-skill" @click="addSkill">新增技能</el-button></div><small>新增技能仅适用于现有草稿；请在图谱治理中补充关系和证据。</small></div>
+      <div v-if="isAdmin && graph" class="operations"><div class="inline"><el-input v-model="newName" placeholder="节点新名称" data-testid="agent-new-name" /><el-button :disabled="!selected" :loading="busy" data-testid="agent-rename" @click="renameNode">修改名称</el-button><el-button type="danger" plain :disabled="!selected || selected.kind === '岗位'" :loading="busy" data-testid="agent-delete" @click="deleteNode">删除节点</el-button></div>
+        <div v-if="requirement" class="inline"><span>岗位技能权重</span><el-input-number v-model="weight" :min="0" :max="1" :step="0.05" :precision="3" /><el-button :disabled="weight === requirement.weight" :loading="busy" data-testid="agent-weight" @click="previewSkill('update_weight')">预览权重修改</el-button></div>
+        <div class="inline"><el-input v-model="skillName" placeholder="新增技能名称" data-testid="agent-skill-name" /><el-select v-model="category" aria-label="技能类别"><el-option label="专业领域" value="domain" /><el-option label="工具" value="tool" /><el-option label="框架" value="framework" /><el-option label="编程语言" value="programming_language" /><el-option label="基础" value="foundation" /><el-option label="软技能" value="soft_skill" /></el-select><el-button :disabled="!skillName.trim()" :loading="busy" data-testid="agent-add-skill" @click="previewSkill('add_skill')">预览新增技能</el-button></div><small>确认后生成新的岗位图谱草稿，可在图谱治理中补证、审核并发布。</small></div>
       <p v-else-if="graph" class="meta">节点维护需要专家管理员身份。</p>
       <RouterLink v-if="graph && isAdmin" :to="{ path: '/graph-governance', query: { graph: graph.graph_id } }">前往图谱治理 →</RouterLink>
     </section>

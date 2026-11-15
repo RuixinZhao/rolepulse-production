@@ -61,6 +61,7 @@ class KnowledgeGraphSearchMatch(_ProjectionModel):
     kind: GraphProjectionNodeKind
     graph_ids: list[str]
     source_ids: list[str]
+    source_ids_by_graph: dict[str, list[str]] = Field(default_factory=dict)
     meta: str
 
 

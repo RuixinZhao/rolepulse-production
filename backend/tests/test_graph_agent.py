@@ -177,3 +177,53 @@ def test_query_same_name_roles_shows_both_but_mutation_stays_blocked(tmp_path, m
         asyncio.run(agent.plan_operation(agent.AgentRequest(text=f"给{role}增加Rust技能"), user))
     assert error.value.status_code == 409
     assert "不唯一" in error.value.detail
+
+
+def test_relation_lookup_and_exact_selected_write(tmp_path, monkeypatch):
+    example = Path(__file__).resolve().parents[1] / "examples" / "backend_engineer_v1.json"
+    original = JobKnowledgeGraph.model_validate_json(example.read_text())
+    repo = FileKnowledgeGraphRepository(tmp_path)
+    repo.save(original)
+    monkeypatch.setattr(agent, "sync_manager", SimpleNamespace(repository=repo))
+    monkeypatch.setattr(agent, "mutation_service", KnowledgeGraphMutationService(repo))
+    monkeypatch.setattr(agent, "_refresh_graph_projections", lambda *_: None)
+    admin = SimpleNamespace(id="expert", role="ROLE_ADMIN")
+    hr = SimpleNamespace(id="hr", role="ROLE_HR")
+
+    def query(text):
+        return asyncio.run(agent.plan_operation(agent.AgentRequest(text=text), hr))
+
+    assert not query("c++和什么岗位有关系")["targets"]
+    assert query("哪些岗位需要 Python3？")["targets"][0]["node_id"] == "skill_python"
+    req = agent.SelectedSkillRequest(graph_id=original.graph_id, action="add_skill", name="C++", category="programming_language")
+    with pytest.raises(HTTPException) as error:
+        agent.selected_skill_plan(req, hr)
+    assert error.value.status_code == 403
+    token = agent.selected_skill_plan(req, admin)["token"]
+    with pytest.raises(HTTPException) as error:
+        agent.execute_operation(agent.ExecuteRequest(token=token), hr)
+    assert error.value.status_code == 403
+    changed = agent.execute_operation(agent.ExecuteRequest(token=token), admin)
+    hit, = query("c++和什么岗位有关系")["targets"]
+    assert hit["node_id"] == changed["node_id"] and hit["graph_id"] == changed["graph_id"]
+    assert hit["status"] == "draft" and hit["evidence_count"] == 0
+    selected = agent.SelectedSkillRequest(graph_id=hit["graph_id"], node_id=hit["node_id"], action="update_weight", weight=0.9)
+    plan = agent.selected_skill_plan(selected, admin)
+    assert hit["weight"] == 0.5
+    agent.execute_operation(agent.ExecuteRequest(token=plan["token"]), admin)
+    assert query("哪些岗位需要 C++")["targets"][0]["weight"] == 0.9
+    assert query("哪些岗位需要 C")["targets"] == []
+    assert repo.get(original.graph_id) == original
+    with pytest.raises(HTTPException) as error:
+        query("查询后端工程师版本")
+    assert error.value.status_code == 403
+    with pytest.raises(HTTPException) as error:
+        query("这句话没有明确的查询目标")
+    assert error.value.status_code == 422
+
+
+def test_hr_cannot_start_build():
+    from app.api.v1.endpoints.panorama_graph.graph import create_knowledge_graph_sync_task
+    with pytest.raises(HTTPException) as error:
+        create_knowledge_graph_sync_task(None, SimpleNamespace(role="ROLE_HR"))
+    assert error.value.status_code == 403

@@ -21,6 +21,7 @@ import type {
   ResponsibilityNode,
   ResponsibilitySkillEdge,
   SkillNode,
+  SkillCategory,
 } from '@/types/knowledgeGraph'
 import {
   aggregateKnowledgeGraphs,
@@ -39,9 +40,11 @@ export interface GraphAgentPlan {
   source: string
   token: string | null
   graph_id?: string
+  targets?: Array<{ graph_id: string; node_id: string; label: string; skill: string; status: string; version: number; requirement_type: string; weight: number; evidence_count: number }>
 }
 
 export interface GraphAgentResult {
+  node_id?: string | null
   graph_id: string
   previous_graph_id: string
   status: 'draft'
@@ -52,6 +55,16 @@ export async function planGraphAgent(text: string): Promise<GraphAgentPlan> {
   return mockOrRequest(
     () => { throw new Error('自然语言操作需要连接真实后端，请切换到真实服务模式。') },
     () => apiPost<GraphAgentPlan>('/graph/agent/plan', { text }),
+  )
+}
+
+export function planSelectedSkill(input: { graph_id: string } & (
+  { action: 'add_skill'; name: string; category: SkillCategory } |
+  { action: 'update_weight'; node_id: string; weight: number }
+)): Promise<GraphAgentPlan> {
+  return mockOrRequest(
+    () => { throw new Error('操作预览需要连接真实后端。') },
+    () => apiPost<GraphAgentPlan>('/graph/agent/selected-plan', input),
   )
 }
 

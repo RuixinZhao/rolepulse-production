@@ -219,7 +219,7 @@ def create_knowledge_graph_sync_task(
 ) -> KnowledgeGraphSyncTask:
     """Start a manual model sync using PostgreSQL or an explicit file source."""
 
-    require_graph_sync_role(current_user)
+    require_graph_admin_role(current_user)
     from app.integrations.spark_factory import build_spark_client
     from app.integrations.spark import SparkConfigurationError
     try:
