@@ -34,7 +34,14 @@ const warnings = ref<string[]>([])
 const background = useBackgroundTaskStore()
 const submitTask = useTaskSubmission()
 const task = useBackgroundTask('graph')
-const syncing = computed(() => Boolean(background.submitting.graph) || Boolean(task.value && taskIsActive(task.value.status)))
+const latestBuild = computed(() => background.latest('graph'))
+const historicalBuild = computed(() => Boolean(task.value && latestBuild.value && task.value.task_id !== latestBuild.value.task_id))
+const syncing = computed(() => Boolean(background.submitting.graph) || Boolean(latestBuild.value && taskIsActive(latestBuild.value.status)))
+const buildStatus = { queued: '排队中', running: '构建中', succeeded: '已完成', partial: '部分完成', failed: '失败' } as const
+function buildTime(value: string) {
+  const time = new Date(value)
+  return Number.isNaN(time.getTime()) ? '' : time.toLocaleString('zh-CN', { hour12: false })
+}
 
 const nodes = computed(() => graph.value ? [
   { id: graph.value.role.id, name: graph.value.role.name, kind: '岗位' },
@@ -204,9 +211,9 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
     <el-alert v-if="result" :title="result" type="success" :closable="false" show-icon data-testid="agent-result" />
     <el-alert v-for="warning in warnings" :key="warning" :title="warning" type="warning" :closable="false" />
     <div class="grid">
-      <section class="panel"><div class="heading"><span>01</span><div><h3>构建与更新</h3><p>从治理数据生成图谱草稿</p></div></div>
+      <section class="panel"><div class="heading"><span>01</span><div><h3>构建与更新</h3><p>从已清洗的招聘信息中提取岗位职责、技能要求和原文证据，生成供专家审核的草稿。</p></div></div>
         <p v-if="!isAdmin" class="meta">HR 可查询图谱和查看构建进度。</p><el-button v-else type="primary" :loading="busy" :disabled="syncing" data-testid="agent-sync" @click="startSync">启动图谱构建</el-button>
-        <div v-if="task" class="task" data-testid="agent-task"><strong>{{ task.message }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" /><small>状态 {{ task.status }} · 候选 {{ task.candidate_role_count }} · 生成 {{ task.generated_count }} · 未变化 {{ task.unchanged_count }}</small><p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p></div>
+        <div v-if="task" class="task" data-testid="agent-task"><small>{{ historicalBuild ? '历史构建' : '最近构建' }} · {{ buildTime(task.created_at) }} <RouterLink v-if="historicalBuild" to="/graph-agent">查看最近构建</RouterLink></small><strong>{{ task.message }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" /><small>{{ buildStatus[task.status] }} · 候选 {{ task.candidate_role_count }} · 生成 {{ task.generated_count }} · 未变化 {{ task.unchanged_count }}</small><p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p></div>
       </section>
       <section class="panel"><div class="heading"><span>02</span><div><h3>查询图谱</h3><p>搜索岗位、职责或技能</p></div></div>
         <div class="inline"><el-input v-model="keyword" placeholder="例如：数据分析" data-testid="agent-search-input" @keyup.enter="search" /><el-button :loading="busy" type="primary" data-testid="agent-search" @click="search">查询</el-button></div>

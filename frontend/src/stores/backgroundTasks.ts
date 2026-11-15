@@ -140,6 +140,21 @@ export const useBackgroundTaskStore = defineStore('backgroundTasks', () => {
     }
   }
   function latest<K extends TaskKind>(kind: K, id?: string): TaskTypes[K] | null {
+    if (kind === 'graph' && !id) {
+      let newest: KnowledgeGraphSyncTask | null = null
+      let newestTime = -Infinity
+      for (const entry of entries.value) {
+        if (entry.kind !== 'graph' || !entry.data) continue
+        const graph = entry.data as KnowledgeGraphSyncTask
+        const timestamp = Date.parse(graph.created_at)
+        const time = Number.isFinite(timestamp) ? timestamp : -Infinity
+        if (time >= newestTime) {
+          newest = graph
+          newestTime = time
+        }
+      }
+      return newest as TaskTypes[K] | null
+    }
     const selected = id ? entries.value.find(e => e.kind === kind && e.id === id) : undefined
     return (selected ?? [...entries.value].reverse().find(e => e.kind === kind))?.data as TaskTypes[K] | null ?? null
   }

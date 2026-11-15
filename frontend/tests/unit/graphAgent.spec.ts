@@ -59,6 +59,22 @@ describe('graph agent workspace', () => {
     wrapper.unmount()
   })
 
+  it('shows the newest server build even if an old failure was tracked last', async () => {
+    const done = { task_id: 'kg_sync_today', status: 'succeeded' as const, created_at: '2026-11-15T07:36:03Z', message: '生成 173 个', role_errors: {} }
+    const old = { ...done, task_id: 'kg_sync_old', status: 'failed' as const, created_at: '2026-11-13T16:40:36Z', message: '星火超时' }
+    const store = useBackgroundTaskStore()
+    api.listKnowledgeGraphSyncTasks.mockResolvedValue({ items: [done] })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    wrapper.unmount()
+    api.listKnowledgeGraphSyncTasks.mockResolvedValue({ items: [done, old] })
+    const restored = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    expect(restored.get('[data-testid="agent-task"]').text()).toContain('生成 173 个')
+    expect(store.latest('graph', old.task_id)?.status).toBe('failed')
+    restored.unmount()
+  })
+
   it('searches through the graph service and opens the associated graph', async () => {
     api.searchKnowledgeGraph.mockResolvedValue({ matches: [{ node_id: 'projection', label: '测试技能', kind: 'skill', graph_ids: [knowledgeGraphData.graph_id], source_ids: [knowledgeGraphData.skills[0].id], meta: '技能' }] })
     const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
