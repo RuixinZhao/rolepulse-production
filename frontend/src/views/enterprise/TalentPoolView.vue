@@ -80,7 +80,6 @@ onBeforeUnmount(() => upload.cancel())
     <el-table v-loading="loading" :data="rows" empty-text="暂无符合条件的简历" data-testid="talent-pool-table">
       <el-table-column label="候选人" min-width="180"><template #default="{ row }">
         <RouterLink class="candidate-name" :to="candidateLink(row.resume_id)">{{ row.candidate_name }}</RouterLink>
-        <el-tag v-if="row.is_demo" type="info" size="small" class="demo-tag">演示</el-tag>
         <small v-if="row.candidate_title" class="role-title">{{ row.candidate_title }}</small>
       </template></el-table-column>
       <el-table-column label="技能标签" min-width="180"><template #default="{ row }"><el-tag v-for="tag in row.tags" :key="tag" class="skill" @click="term = tag">{{ tag }}</el-tag><span v-if="!row.tags?.length">暂无标签</span></template></el-table-column>
@@ -89,4 +88,4 @@ onBeforeUnmount(() => upload.cancel())
 
   </section>
 </template>
-<style scoped>.tools,.intake { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0 }.tools .el-input { max-width:300px }.intake .el-progress { width:160px }.panel-header { gap: 16px; flex-wrap: wrap; }.skill { margin: 4px; } .candidate-name { color:#172b4d; font-weight:650; text-decoration:none }.candidate-name:hover { text-decoration:underline }.demo-tag { margin-left:8px }.role-title { display:block; color:#53657d; margin-top:3px }</style>
+<style scoped>.tools,.intake { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0 }.tools .el-input { max-width:300px }.intake .el-progress { width:160px }.panel-header { gap: 16px; flex-wrap: wrap; }.skill { margin: 4px; } .candidate-name { color:#172b4d; font-weight:650; text-decoration:none }.candidate-name:hover { text-decoration:underline }.role-title { display:block; color:#53657d; margin-top:3px }</style>

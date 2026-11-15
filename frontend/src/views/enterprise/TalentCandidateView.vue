@@ -45,7 +45,7 @@ const profile = computed(() => detail.value?.profile)
     <div v-else-if="error" class="panel"><el-alert :title="error" type="error" :closable="false" /><el-button @click="retry++">重新加载</el-button></div>
     <template v-else-if="detail">
       <header class="panel identity">
-        <div><div class="name"><h1>{{ detail.resume.candidate_name }}</h1><el-tag v-if="detail.resume.is_demo" type="info" size="small">演示</el-tag></div>
+        <div><h1>{{ detail.resume.candidate_name }}</h1>
           <p v-if="detail.resume.candidate_title">{{ detail.resume.candidate_title }}</p>
         </div>
         <a v-if="detail.resume.talent_pool_visible && detail.resume.original_file_retained !== false" :href="`/api/v1/enterprise/talent-pool/${encodeURIComponent(resumeId)}/file`" target="_blank" rel="noopener">下载授权原文件</a>
@@ -72,7 +72,7 @@ const profile = computed(() => detail.value?.profile)
 .candidate-page { display:grid; gap:16px; min-width:0 }
 .back-link,.identity a { color:#165bab; text-decoration:none; justify-self:start }
 .back-link:hover,.identity a:hover { text-decoration:underline }
-.identity,.name,.tags { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
+.identity,.tags { display:flex; align-items:center; gap:10px; flex-wrap:wrap }
 .identity { justify-content:space-between }.identity h1,.dossier h2 { margin:0 }.identity p { margin:6px 0 0;color:#52657c }
 .columns { display:grid; align-items:start; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px }
 .dossier section { border-top:1px solid #e6eaf2; margin-top:18px; padding-top:6px }.dossier h3 { margin-bottom:8px }.dossier p { line-height:1.6; overflow-wrap:anywhere }.tags {gap:6px}
