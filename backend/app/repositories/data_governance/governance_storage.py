@@ -111,9 +111,18 @@ class GovernanceStorageRepository:
     def read_active_evidence_overview(self) -> dict[str, Any]:
         with self.engine.connect() as connection:
             row = connection.execute(text("""
-                SELECT COUNT(*) AS total, COUNT(confidence) AS scored,
-                       AVG(confidence) AS average
-                FROM core.evidence_items WHERE status = 'active'
+                SELECT COUNT(*) AS total, COUNT(e.confidence) AS scored,
+                       AVG(e.confidence) AS average,
+                       COUNT(*) FILTER (WHERE e.confidence = 0.5) AS midpoint_count,
+                       COUNT(*) FILTER (
+                           WHERE e.source_ref = d.source_url
+                             AND (d.source_url LIKE 'https://_%' OR d.source_url LIKE 'http://_%')
+                             AND LENGTH(TRIM(e.excerpt)) > 0
+                             AND LENGTH(REPLACE(d.raw_text, e.excerpt, '')) < LENGTH(d.raw_text)
+                       ) AS verbatim_count
+                FROM core.evidence_items e
+                LEFT JOIN core.source_documents d ON d.source_document_id = e.source_document_id
+                WHERE e.status = 'active'
             """)).mappings().one()
         return dict(row)
 

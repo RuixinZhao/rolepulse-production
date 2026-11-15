@@ -69,6 +69,8 @@ def get_summary(session: Session = Depends(get_db)) -> Any:
         "job_count": session.scalar(select(func.count(Job.id)).where(Job.active)),
         "skill_count": session.scalar(select(func.count(SkillCatalog.id))),
         "evidence_count": evidence.get("total"), "evidence_scored": evidence.get("scored"),
+        "evidence_midpoint_count": evidence.get("midpoint_count"),
+        "evidence_verbatim_count": evidence.get("verbatim_count"),
         "evidence_average": float(evidence["average"]) if evidence.get("average") is not None else None,
         "emerging_role_count": len(radar["roles"]) if radar is not None else None,
         "pending_review_count": session.scalar(

@@ -22,6 +22,9 @@ interface DashboardSummary {
   jd_source_count: number | null
   job_count: number
   skill_count: number
+  evidence_count: number | null
+  evidence_verbatim_count: number | null
+  evidence_midpoint_count: number | null
   evidence_scored: number | null
   evidence_average: number | null
   emerging_role_count: number | null
@@ -48,6 +51,9 @@ export interface DashboardViewModel {
   metrics: Metric[]
   governance: Metric[]
   evidenceAverage: number | null
+  evidenceTotal: number | null
+  evidenceVerbatim: number | null
+  evidenceMidpoint: number | null
   evidenceScored: number | null
   radar: RadarSnapshot | null
   tasks: TaskItem[] | null
@@ -57,6 +63,7 @@ export async function getDashboardSummary(): Promise<DashboardViewModel> {
   return mockOrRequest<DashboardViewModel>(
     () => ({
       metrics: dashboardMetrics, governance: [], evidenceAverage: null, evidenceScored: null,
+      evidenceTotal: null, evidenceVerbatim: null, evidenceMidpoint: null,
       radar: { roles: emergingRoles, trends, record_count: emergingRoles.length, cutoff: '' }, tasks,
     }),
     async () => {
@@ -67,6 +74,8 @@ export async function getDashboardSummary(): Promise<DashboardViewModel> {
       ])
       return {
         metrics: toMetrics(summary), radar: summary.radar, tasks: taskItems,
+        evidenceTotal: summary.evidence_count, evidenceVerbatim: summary.evidence_verbatim_count,
+        evidenceMidpoint: summary.evidence_midpoint_count,
         evidenceAverage: summary.evidence_average, evidenceScored: summary.evidence_scored,
         governance: [
           { label: '重复 JD', value: summary.jd_duplicate ?? '—', trend: '完全重复或近似重复' },

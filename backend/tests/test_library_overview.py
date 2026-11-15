@@ -77,17 +77,27 @@ def test_graph_counts_roles_separately_from_versions_when_jd_store_is_unconfigur
     }
 
 
-def test_active_evidence_average_uses_stored_scores_only():
+def test_evidence_scores_and_verbatim_coverage_use_independent_denominators():
     engine = create_engine("sqlite://")
     try:
         with engine.begin() as connection:
             connection.exec_driver_sql("ATTACH DATABASE ':memory:' AS core")
-            connection.exec_driver_sql("CREATE TABLE core.evidence_items (status TEXT, confidence REAL)")
+            connection.exec_driver_sql("""CREATE TABLE core.evidence_items
+                (status TEXT, confidence REAL, source_document_id TEXT, source_ref TEXT, excerpt TEXT)""")
+            connection.exec_driver_sql("""CREATE TABLE core.source_documents
+                (source_document_id TEXT PRIMARY KEY, source_url TEXT, raw_text TEXT)""")
         repository = GovernanceStorageRepository("", engine=engine)
-        assert repository.read_active_evidence_overview() == {"total": 0, "scored": 0, "average": None}
+        assert repository.read_active_evidence_overview() == {
+            "total": 0, "scored": 0, "average": None, "midpoint_count": 0, "verbatim_count": 0,
+        }
         with engine.begin() as connection:
+            connection.exec_driver_sql("INSERT INTO core.source_documents VALUES ('d','https://a','100% Data')")
             connection.exec_driver_sql("""INSERT INTO core.evidence_items VALUES
-                ('active', 0), ('active', 0.9), ('active', NULL), ('expired', 1)""")
-        assert repository.read_active_evidence_overview() == {"total": 3, "scored": 2, "average": 0.45}
+                ('active', 0.5, 'd','https://a','100%'), ('active', 0.9,'d','https://b','Data'),
+                ('active', NULL,'d','https://a','data'), ('active', 0,'missing','https://a','100%'),
+                ('active', NULL,'d','https://a',''), ('expired', 1,'d','https://a','Data')""")
+        result = repository.read_active_evidence_overview()
+        assert (result["total"], result["scored"], result["midpoint_count"], result["verbatim_count"]) == (5, 3, 1, 1)
+        assert result["average"] == (0.5 + 0.9) / 3
     finally:
         engine.dispose()

@@ -13,6 +13,11 @@ import type { Evidence } from '@/types/domain'
 
 const { status, errorText, run } = useAsync()
 const dashboard = ref<DashboardViewModel>()
+const verbatimRate = computed(() => {
+  const data = dashboard.value
+  if (!data?.evidenceTotal || data.evidenceVerbatim == null) return '—'
+  return (100 * data.evidenceVerbatim / data.evidenceTotal).toFixed(1) + '%'
+})
 const selectedRoleId = ref('')
 const roles = computed(() => dashboard.value?.radar?.roles ?? [])
 const selectedRole = computed(() => roles.value.find(role => role.id === selectedRoleId.value))
@@ -39,12 +44,20 @@ const trendOption = computed<EChartsOption>(() => ({
   backgroundColor: 'transparent',
   tooltip: { trigger: 'axis', backgroundColor: '#fff', borderColor: '#dbe9ff', textStyle: { color: '#172b4d' } },
   grid: { left: 42, right: 18, top: 28, bottom: 30 },
-  xAxis: { type: 'category', data: (dashboard.value?.radar?.trends ?? []).map((item) => item.date), axisLabel: { color: '#667085' }, axisLine: { lineStyle: { color: '#d8e0eb' } } },
+  xAxis: { type: 'category', boundaryGap: false, data: (dashboard.value?.radar?.trends ?? []).map((item) => item.date), axisLabel: { color: '#667085' }, axisLine: { lineStyle: { color: '#d8e0eb' } } },
   yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#667085' }, splitLine: { lineStyle: { color: 'rgba(16,24,40,.08)' } } },
   series: [{
-    type: 'bar',
+    type: 'line',
     name: '首次观察岗位',
-    barMaxWidth: 42,
+    symbol: 'circle',
+    symbolSize: 8,
+    lineStyle: { color: '#006cff', width: 3 },
+    areaStyle: {
+      color: {
+        type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+        colorStops: [{ offset: 0, color: 'rgba(0,108,255,.16)' }, { offset: 1, color: 'rgba(0,108,255,0)' }],
+      },
+    },
     data: (dashboard.value?.radar?.trends ?? []).map((item) => item.value),
     itemStyle: { color: '#006cff', borderColor: '#fff', borderWidth: 2 },
   }],
@@ -69,7 +82,14 @@ onMounted(loadDashboard)
         <div class="hero-score">
           <strong>{{ dashboard.evidenceAverage == null ? '—' : (dashboard.evidenceAverage * 100).toFixed(1) + '%' }}</strong>
           <span>在用证据平均置信分</span>
-          <p>{{ dashboard.evidenceScored == null ? '证据库暂不可用' : '按 ' + dashboard.evidenceScored + ' 条有分值的证据计算，含入库默认分' }}</p>
+          <p>{{ dashboard.evidenceScored == null ? '证据库暂不可用' : '按 ' + dashboard.evidenceScored + ' 条入库分值计算' }}</p>
+          <p v-if="dashboard.evidenceMidpoint != null">其中 {{ dashboard.evidenceMidpoint }} 条为 0.5，含导入默认分</p>
+        </div>
+        <div class="hero-score">
+          <strong>{{ verbatimRate }}</strong>
+          <span>证据摘录原文核对率</span>
+          <p v-if="dashboard.evidenceTotal != null && dashboard.evidenceVerbatim != null">共 {{ dashboard.evidenceTotal }} 条在用证据，{{ dashboard.evidenceVerbatim }} 条来源链接相同且摘录完整出现在存档原文中</p>
+          <p v-else>证据库暂不可用</p>
         </div>
       </SpotlightCard>
       <div class="metric-row">
@@ -130,10 +150,6 @@ onMounted(loadDashboard)
 .dashboard-hero {
   position: relative;
   min-height: 220px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 32px;
   overflow: hidden;
   padding: 32px 36px;
   border: 1px solid rgba(103, 150, 255, .18);
@@ -143,6 +159,13 @@ onMounted(loadDashboard)
     radial-gradient(circle at 72% 10%, rgba(115, 87, 255, .15), transparent 28%),
     linear-gradient(118deg, #ffffff 0%, #f2f7ff 54%, #eaf0ff 100%);
   box-shadow: 0 16px 46px rgba(60, 91, 150, .09);
+}
+
+.dashboard-hero :deep(.spotlight-card__content) {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  align-items: start;
 }
 
 .dashboard-hero::after {
@@ -158,7 +181,8 @@ onMounted(loadDashboard)
 
 .dashboard-hero h2 { margin: 10px 0 10px; color: #102a4d; font-size: 30px; font-weight: 780; line-height: 1.25; }
 .dashboard-hero p { max-width: 720px; margin: 0; color: #52647b; line-height: 1.8; }
-.hero-score { position: relative; z-index: 1; min-width: 190px; text-align: right; }
+.hero-score { position: relative; z-index: 1; }
+.hero-score p { margin-top: 6px; font-size: 12px; }
 .hero-score strong { display: block; color: #075fe1; font-size: 40px; font-weight: 780; text-shadow: 0 6px 16px rgba(7, 95, 225, .14); }
 .hero-score span { color: #788ba7; font-size: 12px; letter-spacing: .08em; }
 
@@ -211,7 +235,8 @@ onMounted(loadDashboard)
 @media (max-width: 900px) {
   .dashboard-hero { min-height: 0; padding: 24px; }
   .dashboard-hero h2 { font-size: 24px; }
-  .dashboard-hero { align-items: flex-start; flex-direction: column; }
+  .dashboard-hero :deep(.spotlight-card__content) { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .dashboard-hero :deep(.spotlight-card__content > :first-child) { grid-column: 1 / -1; }
   .hero-score { text-align: left; }
   .detail-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
