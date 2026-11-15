@@ -154,3 +154,18 @@ def test_intake_is_per_operator_and_gap_analysis_follows_current_consent():
             assert gap(shared_id).status_code == 404
         assert client.delete(f'{base}/intake/{rid}').status_code == 200
         assert gap(rid).status_code == 404
+
+
+
+def test_talent_display_uses_profile_identity_and_preserves_synthetic_provenance():
+    from app.api.v1.endpoints.matching_diagnosis.enterprise import _candidate_metadata
+    from app.domain.talent_profile.resume import Resume
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc)
+    resume = Resume(original_filename='演示_高匹配_rich_002.txt', created_at=now, updated_at=now,
+                    security_scan_details={'synthetic': True})
+    meta = _candidate_metadata(resume, {'name': '演示·陈予安（高匹配样本）', 'title': '演示｜数据工程师'})
+    assert (meta['candidate_name'], meta['candidate_title'], meta['is_demo']) == ('陈予安', '数据工程师', True)
+    assert _candidate_metadata(resume, None)['candidate_name'] == '姓名待补充'
+    resume.security_scan_details = {}
+    assert not _candidate_metadata(resume, {'name': '陈予安'})['is_demo']

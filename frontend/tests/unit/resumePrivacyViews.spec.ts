@@ -2,8 +2,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import ElementPlus, { ElMessageBox } from 'element-plus'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ResumeArchive from '@/views/resumes/ResumeArchive.vue'
+import { createMemoryHistory, createRouter } from 'vue-router'
+import TalentCandidateView from '@/views/enterprise/TalentCandidateView.vue'
 import TalentPoolView from '@/views/enterprise/TalentPoolView.vue'
-const api = vi.hoisted(() => ({ listResumes: vi.fn(), deleteResume: vi.fn(), setResumeVisibility: vi.fn(), listTalentPool: vi.fn(), getTalentPoolResume: vi.fn() }))
+const api = vi.hoisted(() => ({ listResumes: vi.fn(), deleteResume: vi.fn(), setResumeVisibility: vi.fn(), listTalentPool: vi.fn(), getIntakeDetail: vi.fn() }))
 vi.mock('@/api/resumes', () => api)
 vi.mock('@/api/enterprise', () => api)
 const record = { resume_id: 'resume_unit', filename: '我的简历.pdf', original_file_retained: true, talent_pool_visible: false, created_at: '2026-11-14T00:00:00Z' }
@@ -39,30 +41,51 @@ describe('resume consent views', () => {
     await flushPromises()
     expect(api.setResumeVisibility).toHaveBeenCalledWith('resume_unit', false)
     archive.unmount()
-    api.getTalentPoolResume.mockResolvedValue({ resume: record, profile: null })
-    const pool = mount(TalentPoolView, { global: { plugins: [ElementPlus] }, attachTo: document.body })
+    const detail = await openPool('/talent-pool/resume_unit')
     await flushPromises()
-    await pool.get('[data-testid="talent-open-resume_unit"]').trigger('click')
-    await flushPromises()
-    expect(document.body.textContent).toContain('下载授权原文件')
-    api.getTalentPoolResume.mockRejectedValue(new Error('该简历已撤回'))
+    expect(detail.wrapper.text()).toContain('下载授权原文件')
+    api.getIntakeDetail.mockRejectedValue(new Error('该简历已撤回'))
     await vi.advanceTimersByTimeAsync(30000)
     await flushPromises()
-    expect(document.body.textContent).toContain('该简历已撤回')
-    expect(document.body.textContent).not.toContain('下载授权原文件')
-    pool.unmount()
+    expect(detail.wrapper.text()).toContain('该简历已撤回')
+    expect(detail.wrapper.text()).not.toContain('下载授权原文件')
+    detail.wrapper.unmount()
   })
 })
 
-it('filters authorized resumes by an extracted skill tag', async () => {
-  api.listTalentPool.mockResolvedValue([
-    { ...record, filename: '简历一.txt', tags: ['Python'] },
-    { ...record, resume_id: 'second', filename: '简历二.txt', tags: ['SQL'] },
-  ])
-  const pool = mount(TalentPoolView, { global: { plugins: [ElementPlus] } })
+async function openPool(path = '/talent-pool') {
+  const router = createRouter({ history: createMemoryHistory(), routes: [{
+    path: '/talent-pool', name: 'talentPool', component: TalentPoolView,
+    children: [{ path: ':resumeId', name: 'talentCandidate', component: TalentCandidateView, props: true }],
+  }] })
+  api.getIntakeDetail.mockResolvedValue({ resume: { ...record, candidate_name: '周清越', talent_pool_visible: true }, profile: null })
+  await router.push(path)
+  const wrapper = mount({ template: '<RouterView />' }, { global: { plugins: [router, ElementPlus] } })
   await flushPromises()
-  await pool.get('input[data-testid="talent-filter"]').setValue('sql')
-  expect(pool.text()).toContain('简历二.txt')
-  expect(pool.text()).not.toContain('简历一.txt')
-  pool.unmount()
+  return { wrapper, router }
+}
+
+it('keeps filters when returning from a full-page profile and never displays source filenames', async () => {
+  api.listTalentPool.mockResolvedValue([
+    { ...record, candidate_name: '李书宁', candidate_title: '开发工程师', tags: ['Python'] },
+    { ...record, resume_id: 'second', candidate_name: '周清越', candidate_title: '数据工程师', tags: ['SQL'] },
+  ])
+  const { wrapper, router } = await openPool()
+  const filter = () => wrapper.get('input[data-testid="talent-filter"]')
+  await filter().setValue('sql')
+  expect(wrapper.text()).toContain('周清越')
+  expect(wrapper.text()).not.toContain('李书宁')
+  expect(wrapper.text()).not.toContain(record.filename)
+  await wrapper.get('[data-testid="talent-open-second"]').trigger('click')
+  await flushPromises()
+  expect(router.currentRoute.value.path).toBe('/talent-pool/second')
+  expect(wrapper.get('h1').text()).toBe('周清越')
+  expect(wrapper.text()).not.toContain(record.filename)
+  await wrapper.get('header').trigger('click')
+  expect(wrapper.find('[data-testid="candidate-page"]').exists()).toBe(true)
+  await wrapper.get('[data-testid="candidate-back"]').trigger('click')
+  await flushPromises()
+  expect((filter().element as HTMLInputElement).value).toBe('sql')
+  expect(wrapper.text()).not.toContain('李书宁')
+  wrapper.unmount()
 })

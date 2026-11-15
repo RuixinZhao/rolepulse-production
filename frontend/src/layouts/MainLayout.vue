@@ -82,6 +82,7 @@ const userInitial = computed(() => topRoleLabel.value.trim().slice(0, 1) || 'R')
 
 function isNavActive(item: NavItem) {
   if (route.path === item.path) return true
+  if (item.path === '/talent-pool') return route.name === 'talentCandidate'
   if (item.path === '/data') return route.matched.some((record) => record.name === 'dataWorkspace')
   return route.name === 'jobDetail' && item.path === '/emerging-roles'
 }

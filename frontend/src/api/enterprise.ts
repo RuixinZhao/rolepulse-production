@@ -75,15 +75,21 @@ export async function generateTalentReport(): Promise<TalentReport> {
 }
 
 
-export async function listTalentPool(): Promise<ResumeUploadResult[]> {
-  return mockOrRequest(async () => [], () => apiGet<ResumeUploadResult[]>('/enterprise/talent-pool'))
+export interface TalentCandidate extends ResumeUploadResult {
+  candidate_name: string
+  candidate_title: string
+  is_demo: boolean
 }
-export async function getTalentPoolResume(id: string): Promise<{ resume: ResumeUploadResult; profile: ResumeProfile | null }> {
+
+export async function listTalentPool(): Promise<TalentCandidate[]> {
+  return mockOrRequest(async () => [], () => apiGet<TalentCandidate[]>('/enterprise/talent-pool'))
+}
+export async function getTalentPoolResume(id: string): Promise<{ resume: TalentCandidate; profile: ResumeProfile | null }> {
   return apiGet(`/enterprise/talent-pool/${encodeURIComponent(id)}`)
 }
 
 export function listIntakeResumes() {
-  return mockOrRequest(async () => [], () => apiGet<ResumeUploadResult[]>('/enterprise/intake'))
+  return mockOrRequest(async () => [], () => apiGet<TalentCandidate[]>('/enterprise/intake'))
 }
 
 export function uploadIntake(file: File, progress: (percent: number) => void, signal: AbortSignal) {
@@ -97,7 +103,7 @@ export function uploadIntake(file: File, progress: (percent: number) => void, si
 }
 
 export function getIntakeDetail(id: string) {
-  return apiGet<{ resume: ResumeUploadResult; profile: ResumeProfile | null }>(`/enterprise/workspace/${encodeURIComponent(id)}`)
+  return apiGet<{ resume: TalentCandidate; profile: ResumeProfile | null }>(`/enterprise/workspace/${encodeURIComponent(id)}`)
 }
 
 export function deleteIntake(id: string) {

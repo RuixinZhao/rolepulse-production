@@ -572,3 +572,29 @@ test('HR and expert have a consent-only talent pool entry', async ({ page }) => 
     await expect(page.getByTestId('talent-pool')).toContainText('仅展示本人主动授权的简历')
   }
 })
+
+test('candidate dossier survives outside clicks, Escape and reload on desktop and tablet', async ({ page }) => {
+  const path = '/talent-pool/resume_example'
+  await page.route('**/api/v1/enterprise/workspace/resume_example', route => route.fulfill({
+    json: { code: 200, message: 'ok', data: {
+      resume: { resume_id: 'resume_example', filename: 'bulk_high_rich_002.txt', candidate_name: '陈予安', candidate_title: '数据工程师', is_demo: true, talent_pool_visible: true },
+      profile: { basic_info: {}, skills: [], education: [], experience: [], projects: [] },
+    } },
+  }))
+  await loginAs(page, 'enterprise')
+  for (const width of [1440, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto(path)
+    const dossier = page.getByTestId('candidate-page')
+    await expect(dossier.getByRole('heading', { name: '陈予安' })).toBeVisible()
+    await dossier.getByText('数据工程师', { exact: true }).click()
+    await page.keyboard.press('Escape')
+    await expect(dossier.getByTestId('gap-job')).toBeVisible()
+    await page.reload()
+    await expect(dossier).toContainText('陈予安')
+    await expect(dossier).not.toContainText('rich_002')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    await dossier.getByTestId('candidate-back').click()
+    await expect(page.getByTestId('talent-pool')).toBeVisible()
+  }
+})

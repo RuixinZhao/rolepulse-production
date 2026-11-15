@@ -1353,3 +1353,5 @@ HR 和专家通过 `GET /enterprise/talent-pool` 选择已授权简历，通过 
 `POST /enterprise/intake` 接收文件和持有人授权声明（`authorized=true`），返回简历 ID 和解析任务 ID。通过 `GET /enterprise/workspace/{resume_id}` 查看状态及画像，通过 `DELETE /enterprise/intake/{resume_id}` 删除本人上传的工作简历。
 
 `GET /enterprise/workspace/{resume_id}/gap-analysis` 接收目标岗位 `job_id`、周期 `weeks`、每周投入 `hours`，返回匹配度、分项能力评估和分周建议。每次读取详情或计算差距时检查当前授权。分析复用个人端匹配与规划算法，独立计算，不写入求职者的成长记录。
+
+人才库和机构工作简历列表，以及详情中的 `resume`，提供 `candidate_name`、`candidate_title` 和 `is_demo` 用于展示。姓名缺失时显示「姓名待补充」。候选人详情路由为 `/talent-pool/:resumeId`，直接访问、刷新与后台授权复查均使用当前账号的权限。

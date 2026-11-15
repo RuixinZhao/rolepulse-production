@@ -1,3 +1,4 @@
+import re
 from typing import Any
 from uuid import uuid5, NAMESPACE_URL
 
@@ -110,7 +111,8 @@ def get_talent_pool_resume(resume_id: str, session: Session = Depends(get_db)) -
     except ProfileServiceError as error:
         return JSONResponse(status_code=error.http_status, content=api_error_response(error.message, error.code))
     profile = session.scalar(select(ResumeProfile).where(ResumeProfile.resume_id == resume.id))
-    return api_response({"resume": resume_metadata(resume), "profile": serialize_profile(profile) if profile else None})
+    return api_response({"resume": _candidate_metadata(resume, profile.basic_info if profile else None),
+                         "profile": serialize_profile(profile) if profile else None})
 
 
 @router.get("/talent-pool/{resume_id}/file")
@@ -123,11 +125,24 @@ def download_talent_pool_resume(resume_id: str, session: Session = Depends(get_d
     return FileResponse(path, filename=resume.original_filename, media_type="application/octet-stream",
                         headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
 
+def _candidate_metadata(resume: Resume, basic: dict | None) -> dict:
+    basic = basic or {}
+    name = str(basic.get("name") or "").strip()
+    title = str(basic.get("title") or "").strip()
+    demo = (resume.security_scan_details or {}).get("synthetic") is True
+    if demo:
+        name = re.sub(r"（[高中低]匹配样本）$", "", name.removeprefix("演示·"))
+        title = title.removeprefix("演示｜")
+    placeholders = {"", "无", "未知", "待确认", "待确认候选人", resume.original_filename}
+    return {**resume_metadata(resume), "candidate_name": "姓名待补充" if name in placeholders else name,
+            "candidate_title": "" if title in placeholders else title, "is_demo": demo}
+
+
 def _list_resumes(session, condition):
-    rows = session.execute(select(Resume, ResumeProfile.skills)
+    rows = session.execute(select(Resume, ResumeProfile.skills, ResumeProfile.basic_info)
                            .outerjoin(ResumeProfile, ResumeProfile.resume_id == Resume.id)
                            .where(condition).order_by(Resume.created_at.desc()))
-    return api_response([{**resume_metadata(resume), "tags": skill_tags(skills)} for resume, skills in rows])
+    return api_response([{**_candidate_metadata(resume, basic), "tags": skill_tags(skills)} for resume, skills, basic in rows])
 
 
 def _intake_owner(user: AuthUser) -> str:
@@ -185,7 +200,8 @@ def workspace_detail(resume_id: str, session: Session = Depends(get_db), user: A
     except ProfileServiceError as error:
         return _failure(error)
     profile = session.scalar(select(ResumeProfile).where(ResumeProfile.resume_id == resume_id))
-    return api_response({"resume": resume_metadata(resume), "profile": serialize_profile(profile) if profile else None})
+    return api_response({"resume": _candidate_metadata(resume, profile.basic_info if profile else None),
+                         "profile": serialize_profile(profile) if profile else None})
 
 
 @router.get("/workspace/{resume_id}/gap-analysis")

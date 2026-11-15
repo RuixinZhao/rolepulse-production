@@ -50,7 +50,11 @@ const router = createRouter({
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('@/views/dashboard/DashboardView.vue'), meta: { title: '系统总览', roles: routePermissions.dashboard } },
         { path: 'admin', name: 'adminWorkspace', component: () => import('@/views/admin/AdminWorkspaceView.vue'), meta: { title: '专家治理台', roles: routePermissions.adminWorkspace } },
-        { path: 'talent-pool', name: 'talentPool', component: () => import('@/views/enterprise/TalentPoolView.vue'), meta: { title: '人才库', roles: routePermissions.talentPool } },
+        { path: 'talent-pool', name: 'talentPool', component: () => import('@/views/enterprise/TalentPoolView.vue'), meta: { title: '人才库', roles: routePermissions.talentPool },
+          children: [{ path: ':resumeId', name: 'talentCandidate', props: true,
+            component: () => import('@/views/enterprise/TalentCandidateView.vue'),
+            meta: { title: '候选人档案', roles: routePermissions.talentPool } }],
+        },
         { path: 'enterprise', name: 'enterpriseWorkspace', component: () => import('@/views/enterprise/EnterpriseWorkspaceView.vue'), meta: { title: '企业人才工作台', roles: routePermissions.enterpriseWorkspace } },
         { path: 'role-applications', name: 'roleApplications', component: () => import('@/views/role-applications/RoleApplicationsView.vue'), meta: { title: '新增岗位申请', roles: routePermissions.roleApplications } },
         {
