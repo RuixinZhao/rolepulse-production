@@ -44,6 +44,22 @@ def test_dashboard_endpoints_return_observed_counts(radar_file) -> None:
         assert data["matching_accuracy"] is None
 
 
+def test_role_variants_keep_separate_ids_and_months(radar_file):
+    records = [
+        {"job_title": f"AI 应用开发工程师（{tag}）(A12345)", "normalized_title": f"AI应用开发工程师（{tag}）",
+         "company_name": "A", "cleaning_status": "valid", "published_at": day}
+        for tag, day in [("Java开发", "2025-03-01"), ("全栈", "2025-04-01")]
+    ]
+    radar_file.write_text(json.dumps(records))
+    with TestClient(app) as client:
+        radar = client.get("/api/v1/dashboard/summary").json()["data"]["radar"]
+    roles = radar["roles"]
+    assert len({role["id"] for role in roles}) == 2
+    assert {role["display_name"] for role in roles} == {"AI 应用开发工程师"}
+    assert [role["tags"] for role in roles] == [["全栈"], ["Java开发"]]
+    assert [month["value"] for month in radar["trends"]] == [1, 1]
+
+
 @pytest.mark.parametrize("total,valid", [(60001, 59622), (0, 0)])
 def test_summary_uses_database_jd_counts(monkeypatch, total, valid) -> None:
     from app.api.v1.endpoints.evaluation_ops import dashboard

@@ -15,6 +15,7 @@ from app.domain.matching_diagnosis.models import Job, JobVersion
 from app.domain.talent_profile.profile import SkillCatalog
 from app.services.data_governance.library_overview import get_active_evidence_overview, get_jd_overview
 from app.services.emerging_role_radar.candidate_catalog import EmergingRoleCandidateCatalog, load_governed_records
+from app.services.emerging_role_radar.display_title import readable_title
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
@@ -33,8 +34,9 @@ def _radar_snapshot() -> dict[str, Any] | None:
     monthly: Counter[date] = Counter()
     for role in catalog.candidates:
         monthly[role.first_observed_at.replace(day=1)] += 1
+        display_name, tags = readable_title(role.name, (str(row.get("job_title") or "") for row in role.records))
         roles.append({
-            "id": role.id, "name": role.name,
+            "id": role.id, "name": role.name, "display_name": display_name, "tags": tags,
             "first_seen_at": role.first_observed_at.isoformat(),
             "last_observed_at": max(str(row["published_at"]).strip()[:10] for row in role.records),
             "effective_jd_count": len(role.records),

@@ -91,6 +91,7 @@ GET /api/v1/dashboard/recent-events
 
 - JD 总数、有效数、重复数、企业数、来源数来自治理库。岗位数统计启用岗位，技能数统计技能目录条目。
 - `radar` 包含治理 JD 快照的记录数、截止日、候选列表与月度序列。首次观察取同名岗位全部历史中的最早非未来发布日期。仅收录截止日后首次观察、仍有有效最新版招聘且有企业名的岗位。每个候选仅计入一个月份。快照不可读时返回 null，已读取的空快照返回空列表。
+- 候选项的 `display_name` 和 `tags` 用于显示与检索。保留治理名称 `name` 和岗位标识 `id` 用于分组与证据关联。
 - `pending_review_count` 统计处于 submitted 状态的岗位申请。
 - `evidence_average` 为在用证据的入库置信分均值，分母为 `evidence_scored`。没有分值时返回 null。
 - `evidence_midpoint_count` 统计入库分值恰为 0.5 的在用记录，含导入默认分。`evidence_verbatim_count` 统计来源 URL 与关联存档的 HTTP(S) URL 相同且非空摘录逐字出现在存档中的在用记录。原文核对率以全部在用证据为分母，分母为空或不可用时显示「—」。

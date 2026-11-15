@@ -6,7 +6,7 @@ import DataState from '@/components/DataState.vue'
 import EvidenceDrawer from '@/components/EvidenceDrawer.vue'
 import MetricCard from '@/components/MetricCard.vue'
 import SpotlightCard from '@/components/react-bits/SpotlightCard.vue'
-import { getDashboardSummary, type DashboardViewModel } from '@/api/dashboard'
+import { getDashboardSummary, type DashboardViewModel, type RadarRole } from '@/api/dashboard'
 import { getEmergingRoleEvidences } from '@/api/emergingRoles'
 import { useAsync } from '@/composables/useAsync'
 import type { Evidence } from '@/types/domain'
@@ -24,6 +24,10 @@ const selectedRole = computed(() => roles.value.find(role => role.id === selecte
 const drawerVisible = ref(false)
 const evidences = ref<Evidence[]>([])
 const evidenceStatus = ref('')
+
+function optionLabel(role: RadarRole) {
+  return [role.display_name || role.name, ...(role.tags ?? [])].join(' · ')
+}
 
 async function openEvidence() {
   const roleId = selectedRoleId.value
@@ -103,11 +107,16 @@ onMounted(loadDashboard)
           </div>
           <template v-if="selectedRole">
             <el-select v-model="selectedRoleId" class="role-select" data-testid="dashboard-role-select" filterable>
-              <el-option v-for="role in roles" :key="role.id" :label="role.name" :value="role.id" />
+              <el-option v-for="role in roles" :key="role.id" :label="optionLabel(role)" :value="role.id">
+                <span>{{ role.display_name || role.name }}</span>
+                <el-tag v-for="tag in role.tags" :key="tag" class="role-tag" size="small" effect="plain">{{ tag }}</el-tag>
+              </el-option>
             </el-select>
             <div class="emerging-detail" data-testid="dashboard-role-detail">
               <header class="detail-header"><div>
-                <h3>{{ selectedRole.name }}</h3>
+                <h3>{{ selectedRole.display_name || selectedRole.name }}
+                  <el-tag v-for="tag in selectedRole.tags" :key="tag" class="role-tag" size="small" effect="plain">{{ tag }}</el-tag>
+                </h3>
                 <p class="muted"><span>首次观察 {{ selectedRole.first_seen_at }}</span><span>最近观察 {{ selectedRole.last_observed_at ?? '—' }}</span></p>
               </div></header>
               <div class="detail-metrics">
@@ -184,6 +193,7 @@ onMounted(loadDashboard)
 .emerging-panel { display: flex; flex-direction: column; gap: 14px; }
 .panel-sub { margin: 4px 0 0; color: var(--color-text-secondary); font-size: 12px; }
 .role-select { width: 100%; }
+.role-tag { margin-inline-start: 6px; vertical-align: middle; }
 .emerging-detail {
   display: flex;
   flex-direction: column;

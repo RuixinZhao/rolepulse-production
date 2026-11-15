@@ -3,9 +3,9 @@ import { dashboardMetrics, emergingRoles, evidences, tasks, trends } from '@/moc
 import type { PageResult } from '@/types/api'
 import type { EmergingRole, Evidence, Metric, TaskItem, TrendPoint } from '@/types/domain'
 
-type RadarRole = Pick<EmergingRole,
+export type RadarRole = Pick<EmergingRole,
   'id' | 'name' | 'first_seen_at' | 'last_observed_at' | 'company_count' | 'source_count' | 'effective_jd_count'
->
+> & { display_name?: string; tags?: string[] }
 
 interface RadarSnapshot {
   roles: RadarRole[]
