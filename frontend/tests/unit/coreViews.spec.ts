@@ -162,7 +162,7 @@ describe('core page smoke tests', () => {
     wrappers.push(dashboard, evaluation, enterprise, admin)
     await flushPromises()
 
-    expect(dashboard.get('[data-testid="dashboard-hero"]').text()).toContain('岗位变化正在发生')
+    expect(dashboard.get('[data-testid="dashboard-hero"]').text()).toContain('岗位与招聘数据总览')
     expect(evaluation.get('[data-testid="evaluation-task-table"]').exists()).toBe(true)
     expect(enterprise.get('[data-testid="enterprise-candidate-ranking"]').exists()).toBe(true)
     expect(admin.get('[data-testid="admin-workspace"]').text()).toContain('专家治理台')

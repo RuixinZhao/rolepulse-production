@@ -3,28 +3,30 @@ import { dashboardMetrics, emergingRoles, evidences, tasks, trends } from '@/moc
 import type { PageResult } from '@/types/api'
 import type { EmergingRole, Evidence, Metric, TaskItem, TrendPoint } from '@/types/domain'
 
+type RadarRole = Pick<EmergingRole,
+  'id' | 'name' | 'first_seen_at' | 'last_observed_at' | 'company_count' | 'source_count' | 'effective_jd_count'
+>
+
+interface RadarSnapshot {
+  roles: RadarRole[]
+  trends: TrendPoint[]
+  record_count: number
+  cutoff: string
+}
+
 interface DashboardSummary {
   jd_total: number | null
   jd_valid: number | null
+  jd_duplicate: number | null
+  jd_company_count: number | null
+  jd_source_count: number | null
   job_count: number
   skill_count: number
-  evidence_count: number
-  emerging_role_count: number
+  evidence_scored: number | null
+  evidence_average: number | null
+  emerging_role_count: number | null
   pending_review_count: number
-  jd_parse_accuracy: number
-  resume_parse_accuracy: number
-  matching_accuracy: number
-  unit_test_coverage: number
-  last_updated_at: string
-}
-
-export interface DashboardViewModel {
-  metrics: Metric[]
-  evidenceCount: number
-  emergingRoles: EmergingRole[]
-  evidences: Evidence[]
-  tasks: TaskItem[]
-  trends: TrendPoint[]
+  radar: RadarSnapshot | null
 }
 
 function toItems<T>(value: PageResult<T> | T[]): T[] {
@@ -33,52 +35,46 @@ function toItems<T>(value: PageResult<T> | T[]): T[] {
 
 function toMetrics(summary: DashboardSummary): Metric[] {
   return [
-    { label: 'JD 总数', value: summary.jd_total ?? '未连接', tone: 'primary' },
-    { label: '有效 JD', value: summary.jd_valid ?? '未连接', tone: 'success' },
-    { label: '岗位数', value: summary.job_count, tone: 'primary' },
-    { label: '技能数', value: summary.skill_count, tone: 'success' },
-    { label: '新岗位数', value: summary.emerging_role_count, tone: 'warning' },
-    { label: '待审核', value: summary.pending_review_count, tone: 'danger' },
+    { label: 'JD 总数', value: summary.jd_total ?? '—', trend: '治理库全部记录', tone: 'primary' },
+    { label: '有效 JD', value: summary.jd_valid ?? '—', trend: '清洗状态为有效', tone: 'success' },
+    { label: '在用岗位', value: summary.job_count, trend: '岗位目录中已启用', tone: 'primary' },
+    { label: '技能数', value: summary.skill_count, trend: '技能目录条目', tone: 'success' },
+    { label: '候选新岗位', value: summary.emerging_role_count ?? '—', trend: '雷达样本内首次观察', tone: 'warning' },
+    { label: '待审核岗位申请', value: summary.pending_review_count, trend: '已提交，等待审核', tone: 'danger' },
   ]
 }
 
-async function getRealDashboardSummary(): Promise<DashboardViewModel> {
-  const [summaryResult, trendResult, roleResult, taskResult] = await Promise.allSettled([
-    apiGet<DashboardSummary>('/dashboard/summary'),
-    apiGet<TrendPoint[]>('/dashboard/trends'),
-    apiGet<PageResult<EmergingRole> | EmergingRole[]>('/emerging-roles', { params: { page: 1, page_size: 5 } }),
-    apiGet<PageResult<TaskItem> | TaskItem[]>('/tasks', { params: { page: 1, page_size: 5 } }),
-  ])
-
-  const roleItems = roleResult.status === 'fulfilled' ? toItems(roleResult.value) : []
-  const firstRole = roleItems[0]
-  const evidenceItems = firstRole
-    ? await apiGet<PageResult<Evidence> | Evidence[]>(`/emerging-roles/${firstRole.id}/evidences`)
-      .then(toItems)
-      .catch(() => [])
-    : []
-
-  if (summaryResult.status !== 'fulfilled' && trendResult.status !== 'fulfilled' && roleResult.status !== 'fulfilled') {
-    throw new Error('系统总览数据暂不可用')
-  }
-
-  return {
-    metrics: summaryResult.status === 'fulfilled' ? toMetrics(summaryResult.value) : [],
-    evidenceCount: summaryResult.status === 'fulfilled' ? summaryResult.value.evidence_count : 0,
-    emergingRoles: roleItems,
-    evidences: evidenceItems,
-    tasks: taskResult.status === 'fulfilled' ? toItems(taskResult.value) : [],
-    trends: trendResult.status === 'fulfilled' ? trendResult.value : [],
-  }
+export interface DashboardViewModel {
+  metrics: Metric[]
+  governance: Metric[]
+  evidenceAverage: number | null
+  evidenceScored: number | null
+  radar: RadarSnapshot | null
+  tasks: TaskItem[] | null
 }
 
 export async function getDashboardSummary(): Promise<DashboardViewModel> {
-  return mockOrRequest(
+  return mockOrRequest<DashboardViewModel>(
+    () => ({
+      metrics: dashboardMetrics, governance: [], evidenceAverage: null, evidenceScored: null,
+      radar: { roles: emergingRoles, trends, record_count: emergingRoles.length, cutoff: '' }, tasks,
+    }),
     async () => {
-      await wait()
-      return { metrics: dashboardMetrics, evidenceCount: 32045, emergingRoles, evidences, tasks, trends }
+      const [summary, taskItems] = await Promise.all([
+        apiGet<DashboardSummary>('/dashboard/summary'),
+        apiGet<PageResult<TaskItem> | TaskItem[]>('/tasks', { params: { page: 1, page_size: 5 } })
+          .then(toItems).catch(() => null),
+      ])
+      return {
+        metrics: toMetrics(summary), radar: summary.radar, tasks: taskItems,
+        evidenceAverage: summary.evidence_average, evidenceScored: summary.evidence_scored,
+        governance: [
+          { label: '重复 JD', value: summary.jd_duplicate ?? '—', trend: '完全重复或近似重复' },
+          { label: '企业数', value: summary.jd_company_count ?? '—', trend: '全部 JD 中的非空企业名去重' },
+          { label: '招聘来源数', value: summary.jd_source_count ?? '—', trend: '全部 JD 中已知来源名去重' },
+        ],
+      }
     },
-    getRealDashboardSummary,
   )
 }
 

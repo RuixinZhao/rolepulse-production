@@ -1,27 +1,47 @@
+from dataclasses import replace
+import json
+
 from fastapi.testclient import TestClient
 import pytest
 
 from app.main import app
 
 
-def test_dashboard_endpoints_return_real_seed_data() -> None:
+@pytest.fixture
+def radar_file(monkeypatch, tmp_path):
+    from app.api.v1.endpoints.evaluation_ops import dashboard
+
+    path = tmp_path / "governed.json"
+    monkeypatch.setattr(dashboard, "settings", replace(
+        dashboard.settings, governed_jds_path=path, emerging_role_cutoff_date="2025-01-01",
+    ))
+    return path
+
+
+def test_dashboard_endpoints_return_observed_counts(radar_file) -> None:
+    def row(title, day, **extra):
+        return {"job_title": title, "published_at": day, "company_name": "A", "source_name": "S",
+                "cleaning_status": "valid", **extra}
+
+    radar_file.write_text(json.dumps({"records": [
+        row("Early", "2024-12-01", cleaning_status="exact_duplicate"), row("Early", "2025-01-03"),
+        row("A", "2025-02-02"), row("A", "2025-04-03"), row("B", "2025-04-01"),
+        row("Undated", ""), row("Future", "2099-01-01"), row("Undisclosed", "2025-04-01", company_name=""),
+    ]}))
     with TestClient(app) as client:
-        summary = client.get("/api/v1/dashboard/summary")
-        trends = client.get("/api/v1/dashboard/trends")
-        events = client.get("/api/v1/dashboard/recent-events")
-
-        assert summary.status_code == 200
-        assert trends.status_code == 200
-        assert events.status_code == 200
-
-        summary_data = summary.json()["data"]
-        assert summary_data["job_count"] > 0
-        assert summary_data["skill_count"] > 0
-        assert summary_data["emerging_role_count"] >= 0
-        assert summary_data["last_updated_at"]
-
-        assert trends.json()["data"]
-        assert events.json()["data"]
+        data = client.get("/api/v1/dashboard/summary").json()["data"]
+        radar = data["radar"]
+        assert data["job_count"] > 0 and data["skill_count"] > 0
+        assert data["emerging_role_count"] == len(radar["roles"]) == 2
+        assert radar["record_count"] == 8
+        assert [(r["name"], r["effective_jd_count"]) for r in radar["roles"]] == [("B", 1), ("A", 2)]
+        assert radar["roles"][1]["company_count"] == radar["roles"][1]["source_count"] == 1
+        assert [(p["date"], p["value"]) for p in radar["trends"]] == [
+            ("2025-02", 1), ("2025-03", 0), ("2025-04", 1),
+        ]
+        assert client.get("/api/v1/dashboard/trends").json()["data"] == radar["trends"]
+        assert client.get("/api/v1/dashboard/recent-events").json()["data"]
+        assert data["matching_accuracy"] is None
 
 
 @pytest.mark.parametrize("total,valid", [(60001, 59622), (0, 0)])
@@ -45,17 +65,35 @@ def test_summary_does_not_estimate_jds_when_database_is_unavailable(monkeypatch)
         assert data["jd_valid"] is None
 
 
-def test_summary_does_not_compute_every_role_detail(monkeypatch) -> None:
-    from app.services.role_evolution.evolution_service import RoleEvolutionService
-
-    monkeypatch.setattr(RoleEvolutionService, "role_count", lambda self: 17)
-
-    def unexpected(*args, **kwargs):
-        raise AssertionError("Summary must not load per-role analyses")
-
-    monkeypatch.setattr(RoleEvolutionService, "emerging_roles", unexpected)
-    monkeypatch.setattr(RoleEvolutionService, "list_jobs", unexpected)
-    monkeypatch.setattr(RoleEvolutionService, "job_detail", unexpected)
+def test_missing_and_empty_snapshot_are_distinct(radar_file) -> None:
     with TestClient(app) as client:
-        data = client.get("/api/v1/dashboard/summary").json()["data"]
-        assert data["emerging_role_count"] == 17
+        def summary():
+            return client.get("/api/v1/dashboard/summary").json()["data"]
+        for invalid in [None, "{}", "invalid", "[null]"]:
+            if invalid is not None:
+                radar_file.write_text(invalid)
+            assert summary()["emerging_role_count"] is None
+            assert client.get("/api/v1/dashboard/trends").status_code == 503
+        radar_file.write_text("[]")
+        assert summary()["emerging_role_count"] == 0
+        assert summary()["radar"]["trends"] == []
+
+
+def test_review_metric_counts_only_submitted_applications(radar_file):
+    from app.api.v1.endpoints.evaluation_ops.dashboard import get_summary
+    from app.domain.emerging_role_radar.models import RoleApplication
+    from app.db.session import SessionLocal
+
+    radar_file.write_text("[]")
+    with TestClient(app), SessionLocal() as session:
+        previous = get_summary(session)["data"]["pending_review_count"]
+        for state in ["submitted", "approved"]:
+            session.add(RoleApplication(
+                id="dashboard-test-" + state, applicant_user_id="test", role_name="test",
+                applicant_company="", applicant_name="", industry="", scenario="", reason="",
+                responsibilities_json="[]", tech_stacks_json="[]", skill_points_json="[]",
+                evidence_summary="", status=state,
+            ))
+        session.flush()
+        assert get_summary(session)["data"]["pending_review_count"] == previous + 1
+        session.rollback()

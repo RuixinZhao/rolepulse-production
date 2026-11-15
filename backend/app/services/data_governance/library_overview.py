@@ -1,6 +1,7 @@
 """Read aggregate totals from the JD store and the versioned graph catalog."""
 
 import logging
+from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy.exc import SQLAlchemyError
@@ -12,18 +13,26 @@ from app.repositories.data_governance.governance_storage import GovernanceStorag
 logger = logging.getLogger(__name__)
 
 
-def get_jd_overview() -> dict[str, Any] | None:
+def _read_overview(read: Callable[[GovernanceStorageRepository], dict[str, Any]]) -> dict[str, Any] | None:
     if not settings.governance_storage_database_url:
         return None
     try:
         repository = GovernanceStorageRepository(settings.governance_storage_database_url)
         try:
-            return repository.read_library_overview()
+            return read(repository)
         finally:
             repository.engine.dispose()
     except (SQLAlchemyError, OSError, ImportError, ValueError):
-        logger.warning("JD library aggregates are unavailable")
+        logger.warning("Governance database aggregates are unavailable")
         return None
+
+
+def get_jd_overview() -> dict[str, Any] | None:
+    return _read_overview(GovernanceStorageRepository.read_library_overview)
+
+
+def get_active_evidence_overview() -> dict[str, Any] | None:
+    return _read_overview(GovernanceStorageRepository.read_active_evidence_overview)
 
 
 def _graph_overview() -> dict[str, int] | None:

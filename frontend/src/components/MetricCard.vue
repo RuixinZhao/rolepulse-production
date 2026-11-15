@@ -8,7 +8,7 @@ defineProps<{ metric: Metric }>()
   <div class="metric-card panel" :data-testid="`metric-${metric.label}`">
     <span class="metric-label">{{ metric.label }}</span>
     <strong :class="metric.tone ?? 'primary'">{{ metric.value }}{{ metric.unit ?? '' }}</strong>
-    <small>{{ metric.trend ?? '稳定' }}</small>
+    <small v-if="metric.trend">{{ metric.trend }}</small>
   </div>
 </template>
 

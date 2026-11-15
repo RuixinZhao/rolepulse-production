@@ -75,3 +75,19 @@ def test_graph_counts_roles_separately_from_versions_when_jd_store_is_unconfigur
         "jd": None,
         "graphs": {"role_count": 1, "version_count": 2, "published": 1, "draft": 1},
     }
+
+
+def test_active_evidence_average_uses_stored_scores_only():
+    engine = create_engine("sqlite://")
+    try:
+        with engine.begin() as connection:
+            connection.exec_driver_sql("ATTACH DATABASE ':memory:' AS core")
+            connection.exec_driver_sql("CREATE TABLE core.evidence_items (status TEXT, confidence REAL)")
+        repository = GovernanceStorageRepository("", engine=engine)
+        assert repository.read_active_evidence_overview() == {"total": 0, "scored": 0, "average": None}
+        with engine.begin() as connection:
+            connection.exec_driver_sql("""INSERT INTO core.evidence_items VALUES
+                ('active', 0), ('active', 0.9), ('active', NULL), ('expired', 1)""")
+        assert repository.read_active_evidence_overview() == {"total": 3, "scored": 2, "average": 0.45}
+    finally:
+        engine.dispose()

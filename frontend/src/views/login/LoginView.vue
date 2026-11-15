@@ -7,7 +7,8 @@ import type { EChartsOption } from 'echarts'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import type { LoginType } from '@/api/auth'
-import { getDashboardEvidencePreview, type DashboardViewModel } from '@/api/dashboard'
+import type { Metric, Evidence } from '@/types/domain'
+import { getDashboardEvidencePreview } from '@/api/dashboard'
 import { getKnowledgeGraphPanorama, listKnowledgeGraphs, searchKnowledgeGraph } from '@/api/graph'
 import BrandMark from '@/components/BrandMark.vue'
 import OpeningGraphSplash from '@/components/OpeningGraphSplash.vue'
@@ -138,7 +139,7 @@ const { scrolled, activeSection, scrollToSection, refreshSurface } = useLandingM
 const holdOpeningPreview = computed(() => String(route.query.preview ?? '') === 'opening')
 const redirectPath = computed(() => String(route.query.redirect ?? ''))
 const authLoading = computed(() => appStore.authStatus === 'loading')
-const dashboard = ref<DashboardViewModel | null>(null)
+const dashboard = ref<{ metrics: Metric[]; evidenceCount: number; evidences: Evidence[] } | null>(null)
 const graphStatus = ref<'idle' | 'loading' | 'success' | 'empty' | 'error'>('idle')
 const evidencePreviewStatus = ref<'loading' | 'success' | 'error'>('loading')
 const graphCatalog = ref<KnowledgeGraphSummary[]>([])
@@ -586,10 +587,7 @@ async function loadDashboardEvidence() {
     dashboard.value = {
       metrics: [],
       evidenceCount: graphStats.value.evidenceTotal,
-      emergingRoles: [],
       evidences,
-      tasks: [],
-      trends: [],
     }
     evidencePreviewStatus.value = 'success'
   } catch {

@@ -4,6 +4,7 @@ import type { Evidence } from '@/types/domain'
 defineProps<{
   modelValue: boolean
   evidences: Evidence[]
+  statusText?: string
 }>()
 
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
@@ -11,6 +12,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
 
 <template>
   <el-drawer :model-value="modelValue" title="证据审计" size="430px" @update:model-value="emit('update:modelValue', $event)">
+    <p v-if="statusText" role="status">{{ statusText }}</p>
     <div class="evidence-list">
       <article v-for="item in evidences" :key="item.id" class="panel evidence-card" :data-testid="`evidence-${item.id}`">
         <div class="panel-header">
@@ -38,7 +40,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>()
           <span>{{ item.company }}</span>
           <span>{{ item.source }}</span>
           <span>{{ item.date }}</span>
-          <span>置信度 {{ Math.round(item.confidence * 100) }}%</span>
+          <span>{{ item.match_dimensions ? '招聘证据匹配度' : '置信度' }} {{ Math.round(item.confidence * 100) }}%</span>
           <a v-if="item.source_url" :href="item.source_url" target="_blank" rel="noreferrer">打开原始招聘页面</a>
         </div>
       </article>

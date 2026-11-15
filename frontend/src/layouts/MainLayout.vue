@@ -151,7 +151,7 @@ function handleGlobalSearchInput() {
         </div>
       </el-scrollbar>
       <div class="sidebar-status" data-testid="sidebar-status">
-        <strong><span class="online-dot" />全域数据流正常</strong>
+        <strong><span v-if="appStore.serviceHealthy" class="online-dot" />{{ appStore.serviceModeLabel }}</strong>
         <small>{{ appStore.roleLabel }} · {{ useMock ? '演示数据模式' : '真实服务模式' }}</small>
       </div>
     </el-aside>

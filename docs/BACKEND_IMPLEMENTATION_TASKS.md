@@ -121,24 +121,14 @@ GET /api/v1/emerging-roles
 
 #### 必须返回
 
-`GET /dashboard/summary`：
+总览数据由 `GET /dashboard/summary` 返回。统计口径如下。
 
-```json
-{
-  "jd_total": 12680,
-  "jd_valid": 8942,
-  "job_count": 156,
-  "skill_count": 2187,
-  "evidence_count": 32045,
-  "emerging_role_count": 12,
-  "pending_review_count": 8,
-  "jd_parse_accuracy": 0.921,
-  "resume_parse_accuracy": 0.913,
-  "matching_accuracy": 0.904,
-  "unit_test_coverage": 0.68,
-  "last_updated_at": "2026-07-14T20:30:00+08:00"
-}
-```
+- JD 总数、有效数、重复数、企业数、来源数来自治理库。岗位数统计启用岗位，技能数统计技能目录条目。
+- `radar` 包含治理 JD 快照的记录数、截止日、候选列表与月度序列。首次观察取同名岗位全部历史中的最早非未来发布日期。仅收录截止日后首次观察、仍有有效最新版招聘且有企业名的岗位。每个候选仅计入一个月份。快照不可读时返回 null，已读取的空快照返回空列表。
+- `pending_review_count` 统计处于 submitted 状态的岗位申请。
+- `evidence_average` 为在用证据的入库置信分均值，分母为 `evidence_scored`。没有分值时返回 null。
+- 暂未关联可复核评测报告的准确率与覆盖率字段返回 null。`last_updated_at` 是最近的岗位版本发布日期。
+- `GET /dashboard/trends` 返回相同的月份与计数。快照不可用时返回 503。
 
 #### 验收标准
 

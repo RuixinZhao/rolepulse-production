@@ -114,13 +114,19 @@ def role_id_for_title(title: str) -> str:
     return f"radar_{digest}"
 
 
-def load_governed_records(path: Path) -> list[dict[str, Any]]:
+def load_governed_records(path: Path, *, strict: bool = False) -> list[dict[str, Any]]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, json.JSONDecodeError):
+        values = payload.get("records") if isinstance(payload, dict) else payload
+        if not isinstance(values, list):
+            raise ValueError("Expected a governed JD record list")
+        if strict and any(not isinstance(item, dict) for item in values):
+            raise ValueError("Invalid governed JD record")
+        return [item for item in values if isinstance(item, dict)]
+    except (OSError, ValueError):
+        if strict:
+            raise
         return []
-    values = payload if isinstance(payload, list) else payload.get("records", [])
-    return [item for item in values if isinstance(item, dict)]
 
 
 def _is_current_evidence(record: dict[str, Any], *, today: date) -> bool:

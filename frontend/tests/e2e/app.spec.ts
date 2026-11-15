@@ -99,6 +99,15 @@ test('opens dashboard', async ({ page }) => {
   await loginAs(page, 'enterprise')
   await expect(page.getByTestId('app-brand')).toContainText('RolePulse')
   await expect(page.getByTestId('service-status')).toBeVisible()
+  await page.getByTestId('nav--dashboard').click()
+  await expect(page.getByTestId('dashboard-hero')).toContainText('在用证据平均置信分')
+  const detail = page.getByTestId('dashboard-role-detail')
+  const first = await detail.locator('h3').innerText()
+  await page.getByTestId('dashboard-role-select').click()
+  await page.getByRole('option').nth(1).click()
+  await expect(detail.locator('h3')).not.toHaveText(first)
+  await page.getByTestId('dashboard-role-evidence').click()
+  await expect(page.getByRole('dialog')).toContainText('证据审计')
 })
 
 test('personal user can register without selecting a privileged role', async ({ page }) => {

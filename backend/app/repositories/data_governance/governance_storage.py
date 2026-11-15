@@ -108,6 +108,15 @@ class GovernanceStorageRepository:
             )
             return [dict(row) for row in rows.mappings()]
 
+    def read_active_evidence_overview(self) -> dict[str, Any]:
+        with self.engine.connect() as connection:
+            row = connection.execute(text("""
+                SELECT COUNT(*) AS total, COUNT(confidence) AS scored,
+                       AVG(confidence) AS average
+                FROM core.evidence_items WHERE status = 'active'
+            """)).mappings().one()
+        return dict(row)
+
     def read_library_overview(self) -> dict[str, Any]:
         with self.engine.connect() as connection:
             rows = connection.execute(text("""
