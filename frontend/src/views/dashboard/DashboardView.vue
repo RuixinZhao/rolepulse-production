@@ -47,8 +47,8 @@ async function openEvidence() {
 const trendOption = computed<EChartsOption>(() => ({
   backgroundColor: 'transparent',
   tooltip: { trigger: 'axis', backgroundColor: '#fff', borderColor: '#dbe9ff', textStyle: { color: '#172b4d' } },
-  grid: { left: 42, right: 18, top: 28, bottom: 30 },
-  xAxis: { type: 'category', boundaryGap: false, data: (dashboard.value?.radar?.trends ?? []).map((item) => item.date), axisLabel: { color: '#667085' }, axisLine: { lineStyle: { color: '#d8e0eb' } } },
+  grid: { left: 16, right: 42, top: 28, bottom: 16, containLabel: true },
+  xAxis: { type: 'category', boundaryGap: false, data: (dashboard.value?.radar?.trends ?? []).map((item) => item.date), axisLabel: { color: '#667085', showMinLabel: true, showMaxLabel: true, hideOverlap: true }, axisLine: { lineStyle: { color: '#d8e0eb' } } },
   yAxis: { type: 'value', minInterval: 1, axisLabel: { color: '#667085' }, splitLine: { lineStyle: { color: 'rgba(16,24,40,.08)' } } },
   series: [{
     type: 'line',
