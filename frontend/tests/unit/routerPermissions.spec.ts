@@ -93,6 +93,6 @@ describe('route permissions', () => {
     await router.push('/data/tasks')
     expect(router.currentRoute.value.name).toBe('dataTasks')
     await router.push('/data/provenance?batch=task_123')
-    expect(router.currentRoute.value.name).toBe('enterpriseWorkspace')
+    expect(router.currentRoute.value.name).toBe('talentPool')
   })
 })

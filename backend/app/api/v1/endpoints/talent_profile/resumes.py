@@ -9,6 +9,7 @@ from app.api.dependencies import get_candidate_user
 from app.api.v1.placeholders import api_error_response, api_response
 from app.core.config import settings
 from app.db.session import get_db
+from app.domain.talent_profile.resume import Resume
 from app.domain.auth.models import AuthUser
 from app.integrations.storage.local_storage import LocalResumeStorage
 from app.repositories.talent_profile.resume_repository import ResumeRepository
@@ -24,6 +25,9 @@ from app.services.talent_profile.profile_service import (
     run_parse_task,
     serialize_profile,
 )
+from sqlalchemy import select
+from app.domain.talent_profile.profile import ResumeProfile
+from app.services.talent_profile.resume_privacy import skill_tags
 from app.services.talent_profile.resume_service import ResumeService, ResumeUploadError
 
 router = APIRouter()
@@ -75,7 +79,9 @@ async def list_resumes(
     session: Session = Depends(get_db),
     current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
-    resumes = ResumeRepository(session).list_for_owner(current_user.id)
+    resumes = session.execute(select(Resume, ResumeProfile.skills)
+                             .outerjoin(ResumeProfile, ResumeProfile.resume_id == Resume.id)
+                             .where(Resume.owner_id == current_user.id).order_by(Resume.created_at.desc()))
     return api_response([{
         "resume_id": resume.id,
         "filename": resume.original_filename,
@@ -90,7 +96,8 @@ async def list_resumes(
         "original_file_retained": resume.original_file_retained,
         "created_at": resume.created_at.isoformat(),
         "updated_at": resume.updated_at.isoformat(),
-    } for resume in resumes])
+        "tags": skill_tags(skills),
+    } for resume, skills in resumes])
 
 
 def _service_error(error: ProfileServiceError) -> JSONResponse:

@@ -387,7 +387,10 @@ class CareerPathService:
         return sorted(roles, key=lambda item: item["distance"])[:5]
 
     def _build_payload(self, request: dict) -> dict:
-        profile = self._profile(request["resume_id"])
+        return self.plan_for_profile(self._profile(request["resume_id"]), request)
+
+    def plan_for_profile(self, profile: ResumeProfile, request: dict, *, organization_review: bool = False) -> dict:
+        """Calculate a plan for an already authorized profile without saving personal history."""
         job, version = self.engine.resolve_job_version(request["job_id"], request.get("job_version_id"))
         current = self.engine.evaluate(profile, job, version)
         actions = self._actions(profile, job, version, current, request)
@@ -441,7 +444,12 @@ class CareerPathService:
             "difficulty": {1: "低", 2: "低", 3: "中", 4: "高", 5: "高"}[action.difficulty],
             "estimated_hours": action.hours,
         } for action in ordered_actions]
+        diagnostics = {
+            "critical_gaps": current["critical_gaps"],
+            "evidence": {row["skill_id"]: row["evidence"] for row in current["assessments"]},
+        } if organization_review else {}
         return {
+            **diagnostics,
             "resume_id": request["resume_id"], "job_id": job.id, "job_name": job.name,
             "job_version_id": version.id, "plan_weeks": request["plan_weeks"],
             "hours_per_week": request["hours_per_week"], "budget_hours": budget,
@@ -452,7 +460,7 @@ class CareerPathService:
                 {"name": item["name"], "category": item["category"], "skill_id": item["skill_id"]}
                 for item in current["assessments"]
             ],
-            "adjacent_jobs": self._adjacent_roles(profile, job.id),
+            "adjacent_jobs": [] if organization_review else self._adjacent_roles(profile, job.id),
             "risks": [
                 "学习结果为预测画像，完成项目并确认后才写入正式人才画像"
                 if request.get("accept_projects", True)

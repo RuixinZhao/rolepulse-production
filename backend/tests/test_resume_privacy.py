@@ -121,3 +121,36 @@ def test_legacy_hr_owned_private_resume_is_inaccessible():
         assert client.delete(f"/api/v1/resumes/{rid}").status_code == 403
         assert client.get("/api/v1/enterprise/talent-pool").json()["data"] == []
         assert client.get(f"/api/v1/enterprise/talent-pool/{rid}").status_code == 404
+
+
+def test_intake_is_per_operator_and_gap_analysis_follows_current_consent():
+    base = '/api/v1/enterprise'
+    with TestClient(app) as client:
+        owner = register(client)
+        shared_id, _ = _confirmed_profile(client)
+        hr = make_org_user(client, ROLE_HR)
+        def gap(rid):
+            return client.get(f'{base}/workspace/{rid}/gap-analysis', params={'job_id': 'role_001'})
+        result = gap(shared_id)
+        assert result.status_code == 200
+        assert result.json()['data']['skill_assessments']
+        assert client.get(f'{base}/talent-pool').json()['data'][0]['tags']
+        file = {'file': ('example.txt', b'Python SQL engineering', 'text/plain')}
+        assert client.post(f'{base}/intake', files=file).status_code == 400
+        upload = client.post(f'{base}/intake', files=file, data={'authorized': 'true'})
+        assert upload.status_code == 202
+        rid = upload.json()['data']['resume_id']
+        assert client.get(f'{base}/workspace/{rid}').json()['data']['profile']
+        assert gap(rid).status_code == 200
+        assert rid not in [r['resume_id'] for r in client.get(f'{base}/talent-pool').json()['data']]
+        expert = make_org_user(client, ROLE_EXPERT)
+        assert client.get(f'{base}/intake').json()['data'] == []
+        assert gap(rid).status_code == client.delete(f'{base}/intake/{rid}').status_code == 404
+        assert gap(shared_id).status_code == 200
+        login(client, owner)
+        assert client.put(f'/api/v1/resumes/{shared_id}/visibility', json={'talent_pool_visible': False}).status_code == 200
+        for operator in (expert, hr):
+            login(client, operator)
+            assert gap(shared_id).status_code == 404
+        assert client.delete(f'{base}/intake/{rid}').status_code == 200
+        assert gap(rid).status_code == 404

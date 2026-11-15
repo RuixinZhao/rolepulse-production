@@ -157,7 +157,8 @@ test('enterprise admin can start a new role application', async ({ page }) => {
 
 test('enterprise admin can use talent workspace', async ({ page }) => {
   await loginAs(page, 'enterprise')
-  await expect(page).toHaveURL(/\/enterprise/)
+  await expect(page).toHaveURL(/\/talent-pool/)
+  await page.getByTestId('nav--enterprise').click()
   await expect(page.getByTestId('enterprise-job-profile')).toBeVisible()
   await page.getByTestId('analyze-enterprise-jd').click()
   await expect(page.getByTestId('enterprise-jd-analysis')).toBeVisible()

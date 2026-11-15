@@ -70,7 +70,7 @@ onMounted(async () => {
         </el-button>
       </div>
       <div class="quick-actions">
-        <RouterLink to="/talent-pool" class="action-card"><strong>授权人才库</strong><span>仅查看本人主动授权的简历</span></RouterLink>
+        <RouterLink to="/talent-pool" class="action-card"><strong>人才库</strong><span>选择或上传简历，按岗位分析差距</span></RouterLink>
         <RouterLink :to="{ name: 'jobDetail', params: { jobId: 'role_001' } }" class="action-card" data-testid="enterprise-job-profile">
           <el-icon><DocumentChecked /></el-icon>
           <strong>查看岗位能力画像</strong>

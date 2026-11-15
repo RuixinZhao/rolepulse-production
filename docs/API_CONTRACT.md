@@ -1345,3 +1345,11 @@ explicit_interval_hints仅从原文明示日期区间计算包含首尾月的长
 - `GET /api/v1/evolution/quarter-workspace` 接受 `job_id`、可选的 `previous_period`、`current_period`（如 `2026-Q2`）和 `skill_id`。省略季度时按该岗位的历史观测确定，返回实际季度、季度目录、样本评估、各技能两期的提及数和加权提及率、变化事件、趋势及行业统计。两期不得相同或逆序。
 - `GET /api/v1/evolution/quarter-evidences` 接受同一岗位、季度组合及指定的 `skill_id`。两期各自的证据来自该岗位该期的有效 JD。
 - 报告及 AI 分析请求支持 `scope_mode: "quarter"` 与相同的季度参数。季度查询及报告均不创建图谱变化或审核候选。
+
+### 人才库工作台
+
+HR 和专家通过 `GET /enterprise/talent-pool` 选择已授权简历，通过 `GET /enterprise/intake` 查看本账号上传的工作简历。两个列表返回最多五个从解析画像提取的技能标签，优先展示已确认、有证据的技能。个人档案可预览同一组标签。
+
+`POST /enterprise/intake` 接收文件和持有人授权声明（`authorized=true`），返回简历 ID 和解析任务 ID。通过 `GET /enterprise/workspace/{resume_id}` 查看状态及画像，通过 `DELETE /enterprise/intake/{resume_id}` 删除本人上传的工作简历。
+
+`GET /enterprise/workspace/{resume_id}/gap-analysis` 接收目标岗位 `job_id`、周期 `weeks`、每周投入 `hours`，返回匹配度、分项能力评估和分周建议。每次读取详情或计算差距时检查当前授权。分析复用个人端匹配与规划算法，独立计算，不写入求职者的成长记录。

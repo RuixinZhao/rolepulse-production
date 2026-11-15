@@ -40,7 +40,7 @@ onBeforeUnmount(() => {
 })
 
 const navItems: NavItem[] = [
-  { title: '授权人才库', path: '/talent-pool', icon: 'User', group: '业务总览', roles: ['enterprise_admin', 'admin'] },
+  { title: '人才库', path: '/talent-pool', icon: 'User', group: '业务总览', roles: ['enterprise_admin', 'admin'] },
   { title: '系统总览', path: '/dashboard', icon: 'DataBoard', group: '业务总览', roles: ['enterprise_admin', 'admin'] },
   { title: '专家治理台', path: '/admin', icon: 'Management', group: '业务总览', roles: ['admin'] },
   { title: '企业人才工作台', path: '/enterprise', icon: 'OfficeBuilding', group: '业务总览', roles: ['enterprise_admin'] },

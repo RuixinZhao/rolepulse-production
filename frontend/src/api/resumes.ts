@@ -3,6 +3,7 @@ import { resumeProfile } from '@/mocks/mockData'
 import type { ResumeProfile } from '@/types/domain'
 
 export interface ResumeUploadResult {
+  tags?: string[]
   resume_id: string
   filename: string
   created_at: string

@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPut, mockOrRequest, wait } from './client'
+import { apiDelete, apiGet, apiPost, apiPut, mockOrRequest, wait } from './client'
 import type { ResumeUploadResult } from './resumes'
 import type { ResumeProfile } from '@/types/domain'
 import type { CandidateRanking, EnterpriseCapabilityModel, EnterpriseJdAnalysis, TalentReport } from '@/types/domain'
@@ -80,4 +80,42 @@ export async function listTalentPool(): Promise<ResumeUploadResult[]> {
 }
 export async function getTalentPoolResume(id: string): Promise<{ resume: ResumeUploadResult; profile: ResumeProfile | null }> {
   return apiGet(`/enterprise/talent-pool/${encodeURIComponent(id)}`)
+}
+
+export function listIntakeResumes() {
+  return mockOrRequest(async () => [], () => apiGet<ResumeUploadResult[]>('/enterprise/intake'))
+}
+
+export function uploadIntake(file: File, progress: (percent: number) => void, signal: AbortSignal) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('authorized', 'true')
+  return apiPost<ResumeUploadResult>('/enterprise/intake', form, {
+    signal,
+    onUploadProgress(event) { if (event.total) progress(Math.round(100 * event.loaded / event.total)) },
+  })
+}
+
+export function getIntakeDetail(id: string) {
+  return apiGet<{ resume: ResumeUploadResult; profile: ResumeProfile | null }>(`/enterprise/workspace/${encodeURIComponent(id)}`)
+}
+
+export function deleteIntake(id: string) {
+  return apiDelete(`/enterprise/intake/${encodeURIComponent(id)}`)
+}
+
+export interface GapAnalysis {
+  job_name: string
+  current_score: number
+  critical_gaps: string[]
+  evidence: Record<string, string>
+  projected_score: number
+  skill_assessments: { skill_id: string; name: string; category: string }[]
+  steps: { id: string; week: string; goal: string; project: string; dependencies: string[]; resource_title: string }[]
+}
+
+export function analyzeGaps(id: string, jobId: string, weeks: number, hours: number) {
+  return apiGet<GapAnalysis>(`/enterprise/workspace/${encodeURIComponent(id)}/gap-analysis`, {
+    params: { job_id: jobId, weeks, hours },
+  })
 }

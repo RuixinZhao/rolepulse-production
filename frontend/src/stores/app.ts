@@ -32,7 +32,7 @@ export const roleProfiles: RoleProfile[] = [
     role: 'enterprise_admin',
     label: '企业 HR',
     subtitle: '岗位洞察、企业数据、候选人诊断和岗位报告',
-    homePath: '/enterprise',
+    homePath: '/talent-pool',
   },
   {
     role: 'admin',

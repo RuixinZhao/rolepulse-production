@@ -50,7 +50,7 @@ const router = createRouter({
       children: [
         { path: 'dashboard', name: 'dashboard', component: () => import('@/views/dashboard/DashboardView.vue'), meta: { title: '系统总览', roles: routePermissions.dashboard } },
         { path: 'admin', name: 'adminWorkspace', component: () => import('@/views/admin/AdminWorkspaceView.vue'), meta: { title: '专家治理台', roles: routePermissions.adminWorkspace } },
-        { path: 'talent-pool', name: 'talentPool', component: () => import('@/views/enterprise/TalentPoolView.vue'), meta: { title: '授权人才库', roles: routePermissions.talentPool } },
+        { path: 'talent-pool', name: 'talentPool', component: () => import('@/views/enterprise/TalentPoolView.vue'), meta: { title: '人才库', roles: routePermissions.talentPool } },
         { path: 'enterprise', name: 'enterpriseWorkspace', component: () => import('@/views/enterprise/EnterpriseWorkspaceView.vue'), meta: { title: '企业人才工作台', roles: routePermissions.enterpriseWorkspace } },
         { path: 'role-applications', name: 'roleApplications', component: () => import('@/views/role-applications/RoleApplicationsView.vue'), meta: { title: '新增岗位申请', roles: routePermissions.roleApplications } },
         {
@@ -111,7 +111,7 @@ router.beforeEach(async (to) => {
   if (to.name === 'dataTasks' && appStore.activeRole === 'admin') {
     return { name: 'dataProvenance', query: to.query, hash: to.hash }
   }
-  if (to.name === 'resumes' && appStore.activeRole !== 'candidate') {
+  if (['resumes', 'matching', 'careerPath'].includes(String(to.name)) && appStore.activeRole !== 'candidate') {
     return { name: 'talentPool' }
   }
   const roles = to.meta.roles

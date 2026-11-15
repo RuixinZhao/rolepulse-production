@@ -53,3 +53,16 @@ describe('resume consent views', () => {
     pool.unmount()
   })
 })
+
+it('filters authorized resumes by an extracted skill tag', async () => {
+  api.listTalentPool.mockResolvedValue([
+    { ...record, filename: '简历一.txt', tags: ['Python'] },
+    { ...record, resume_id: 'second', filename: '简历二.txt', tags: ['SQL'] },
+  ])
+  const pool = mount(TalentPoolView, { global: { plugins: [ElementPlus] } })
+  await flushPromises()
+  await pool.get('input[data-testid="talent-filter"]').setValue('sql')
+  expect(pool.text()).toContain('简历二.txt')
+  expect(pool.text()).not.toContain('简历一.txt')
+  pool.unmount()
+})

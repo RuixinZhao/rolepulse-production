@@ -47,7 +47,7 @@ watch(() => props.refreshKey, load)
     <div class="panel-header"><div><h2 class="panel-title">我的简历档案</h2><p class="muted">上传后私有保存，仅本人可见。主动加入人才库后，HR 和专家才能查看；可随时退出或删除。</p></div><el-button data-testid="archive-new" @click="emit('create')">上传新简历</el-button></div>
     <el-alert v-if="error" :title="error" type="error" :closable="false" /><el-button v-if="error" @click="load">重试加载</el-button>
     <el-table v-loading="loading" :data="records" empty-text="还没有上传过简历" data-testid="resume-archive-table">
-      <el-table-column label="文件" min-width="180"><template #default="{ row }"><strong>{{ row.original_filename || row.filename }}</strong><small v-if="row.original_file_retained === false" class="archive-note">原文件未留存，已有解析结果仍保留</small></template></el-table-column>
+      <el-table-column label="文件" min-width="180"><template #default="{ row }"><strong>{{ row.original_filename || row.filename }}</strong><small v-if="row.original_file_retained === false" class="archive-note">原文件未留存，已有解析结果仍保留</small><small v-if="row.tags?.length" class="archive-note">人才库标签 · {{ row.tags.join('、') }}</small></template></el-table-column>
       <el-table-column label="可见范围" width="140"><template #default="{ row }"><el-tag :type="row.talent_pool_visible ? 'success' : 'info'">{{ row.talent_pool_visible ? '已加入人才库' : '仅本人可见' }}</el-tag></template></el-table-column>
       <el-table-column label="上传时间" min-width="150"><template #default="{ row }">{{ new Date(row.created_at).toLocaleString() }}</template></el-table-column>
       <el-table-column label="操作" min-width="310"><template #default="{ row }">

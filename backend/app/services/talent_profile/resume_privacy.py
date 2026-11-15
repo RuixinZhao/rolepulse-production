@@ -18,6 +18,22 @@ def resume_metadata(resume: Resume) -> dict:
             "created_at": resume.created_at.isoformat(), "updated_at": resume.updated_at.isoformat()}
 
 
+def skill_tags(skills: list | None) -> list[str]:
+    by_name = {}
+    for skill in skills or []:
+        if not isinstance(skill, dict) or "rejected" in (skill.get("status"), skill.get("review_status")):
+            continue
+        name = str(skill.get("name") or "").strip()
+        if not name or len(name) > 48:
+            continue
+        key = name.casefold()
+        rank = (skill.get("review_status") == "confirmed" or skill.get("status") == "confirmed",
+                bool(skill.get("evidence") or skill.get("block_id")))
+        if key not in by_name or rank > by_name[key][0]:
+            by_name[key] = (rank, name)
+    return [name for _, name in sorted(by_name.values(), key=lambda item: item[0], reverse=True)[:5]]
+
+
 def shared_resume(session: Session, resume_id: str) -> Resume:
     resume = session.scalar(select(Resume).where(Resume.id == resume_id, Resume.talent_pool_visible.is_(True)))
     if resume is None:

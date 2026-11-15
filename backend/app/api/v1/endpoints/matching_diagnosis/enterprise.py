@@ -1,6 +1,7 @@
 from typing import Any
+from uuid import uuid5, NAMESPACE_URL
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, BackgroundTasks, File, Form, UploadFile
 from fastapi.responses import JSONResponse, FileResponse
 from sqlalchemy import select
 from app.api.dependencies import require_roles
@@ -8,7 +9,13 @@ from app.domain.auth.models import AuthUser
 from app.services.auth import ROLE_HR, ROLE_ADMIN, ROLE_EXPERT
 from app.domain.talent_profile.resume import Resume
 from app.domain.talent_profile.profile import ResumeProfile
-from app.services.talent_profile.profile_service import serialize_profile, ProfileServiceError
+from app.core.config import settings
+from app.repositories.talent_profile.resume_repository import ResumeRepository
+from app.integrations.storage.local_storage import LocalResumeStorage
+from app.services.talent_profile.resume_service import ResumeService, ResumeUploadError
+from app.services.career_path.path_service import CareerPathService
+from app.services.talent_profile.resume_privacy import skill_tags
+from app.services.talent_profile.profile_service import ProfileService, serialize_profile, ProfileServiceError, run_parse_task
 from app.services.talent_profile.resume_privacy import shared_resume, resume_metadata, original_file, filter_report
 from sqlalchemy.orm import Session
 
@@ -93,8 +100,7 @@ async def get_report(report_id: str, session: Session = Depends(get_db), current
 
 @router.get("/talent-pool")
 def list_talent_pool(session: Session = Depends(get_db)) -> Any:
-    resumes = session.scalars(select(Resume).where(Resume.talent_pool_visible.is_(True)).order_by(Resume.created_at.desc()))
-    return api_response([resume_metadata(resume) for resume in resumes])
+    return _list_resumes(session, Resume.talent_pool_visible.is_(True))
 
 
 @router.get("/talent-pool/{resume_id}")
@@ -116,3 +122,84 @@ def download_talent_pool_resume(resume_id: str, session: Session = Depends(get_d
         return JSONResponse(status_code=error.http_status, content=api_error_response(error.message, error.code))
     return FileResponse(path, filename=resume.original_filename, media_type="application/octet-stream",
                         headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"})
+
+def _list_resumes(session, condition):
+    rows = session.execute(select(Resume, ResumeProfile.skills)
+                           .outerjoin(ResumeProfile, ResumeProfile.resume_id == Resume.id)
+                           .where(condition).order_by(Resume.created_at.desc()))
+    return api_response([{**resume_metadata(resume), "tags": skill_tags(skills)} for resume, skills in rows])
+
+
+def _intake_owner(user: AuthUser) -> str:
+    # Keep organization uploads in a separate archive even if an account changes roles.
+    return uuid5(NAMESPACE_URL, f"rolepulse:organization-intake:{user.id}").hex
+
+
+def _accessible_resume(session, resume_id, user):
+    resume = session.scalar(select(Resume).where(
+        Resume.id == resume_id, Resume.talent_pool_visible.is_(True) | (Resume.owner_id == _intake_owner(user))))
+    if resume is None:
+        raise ProfileServiceError("简历不存在或授权已撤回", 404101, 404)
+    return resume
+
+
+def _failure(error):
+    return JSONResponse(status_code=error.http_status, content=api_error_response(error.message, error.code))
+
+
+@router.get("/intake")
+def list_intake(session: Session = Depends(get_db), user: AuthUser = Depends(organization_user)):
+    return _list_resumes(session, Resume.owner_id == _intake_owner(user))
+
+
+@router.post("/intake", status_code=202)
+async def upload_intake(background: BackgroundTasks, file: UploadFile = File(...), authorized: bool = Form(False),
+                        session: Session = Depends(get_db), user: AuthUser = Depends(organization_user)):
+    if not authorized:
+        return JSONResponse(status_code=400, content=api_error_response("请先确认已取得简历持有人授权", 400107))
+    storage = LocalResumeStorage(settings.resume_storage_dir, settings.max_resume_size_bytes)
+    owner = _intake_owner(user)
+    try:
+        resume = await ResumeService(ResumeRepository(session), storage).upload(file, owner)
+        task = ProfileService(session, owner).create_parse_task(resume.id)
+    except (ResumeUploadError, ProfileServiceError) as error:
+        return _failure(error)
+    background.add_task(run_parse_task, task.id)
+    return api_response({**resume_metadata(resume), "task_id": task.id})
+
+
+@router.delete("/intake/{resume_id}")
+def delete_intake(resume_id: str, session: Session = Depends(get_db), user: AuthUser = Depends(organization_user)):
+    try:
+        path = ProfileService(session, _intake_owner(user)).delete_resume(resume_id)
+    except ProfileServiceError as error:
+        return _failure(error)
+    LocalResumeStorage(settings.resume_storage_dir, settings.max_resume_size_bytes).delete(path)
+    return api_response({"deleted": True})
+
+
+@router.get("/workspace/{resume_id}")
+def workspace_detail(resume_id: str, session: Session = Depends(get_db), user: AuthUser = Depends(organization_user)):
+    try:
+        resume = _accessible_resume(session, resume_id, user)
+    except ProfileServiceError as error:
+        return _failure(error)
+    profile = session.scalar(select(ResumeProfile).where(ResumeProfile.resume_id == resume_id))
+    return api_response({"resume": resume_metadata(resume), "profile": serialize_profile(profile) if profile else None})
+
+
+@router.get("/workspace/{resume_id}/gap-analysis")
+def gap_analysis(resume_id: str, job_id: str, weeks: int = Query(12, ge=1, le=52),
+                 hours: int = Query(8, ge=1, le=80), session: Session = Depends(get_db),
+                 user: AuthUser = Depends(organization_user)):
+    try:
+        resume = _accessible_resume(session, resume_id, user)
+        profile = session.scalar(select(ResumeProfile).where(ResumeProfile.resume_id == resume.id))
+        if profile is None:
+            raise ProfileServiceError("请等待简历完成解析", 409101, 409)
+        plan = CareerPathService(session, user.id).plan_for_profile(profile, {
+            "resume_id": resume.id, "job_id": job_id, "plan_weeks": weeks, "hours_per_week": hours,
+        }, organization_review=True)
+    except (ProfileServiceError, MatchServiceError) as error:
+        return _failure(error)
+    return api_response(plan)
