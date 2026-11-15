@@ -51,9 +51,9 @@ const navItems: NavItem[] = [
   { title: '图谱 Agent', path: '/graph-agent', icon: 'Connection', group: '岗位洞察', roles: ['enterprise_admin', 'admin'] },
   { title: dataCenterTitle, path: '/data', icon: 'DataBoard', group: '数据治理', roles: ['enterprise_admin', 'admin'] },
   { title: '图谱治理', path: '/graph-governance', icon: 'Connection', group: '数据治理', roles: ['admin'] },
-  { title: '简历解析', path: '/resumes', icon: 'Document', group: '人才诊断', roles: ['candidate', 'enterprise_admin'] },
-  { title: '人岗匹配', path: '/matching', icon: 'Aim', group: '人才诊断', roles: ['candidate', 'enterprise_admin'] },
-  { title: '路径规划', path: '/career-path', icon: 'Guide', group: '人才诊断', roles: ['candidate', 'enterprise_admin'] },
+  { title: '简历解析', path: '/resumes', icon: 'Document', group: '人才诊断', roles: ['candidate'] },
+  { title: '人岗匹配', path: '/matching', icon: 'Aim', group: '人才诊断', roles: ['candidate'] },
+  { title: '路径规划', path: '/career-path', icon: 'Guide', group: '人才诊断', roles: ['candidate'] },
   { title: '新岗位审核', path: '/reviews', icon: 'Checked', group: '管理中心', roles: ['admin'] },
 ]
 

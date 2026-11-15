@@ -28,9 +28,9 @@ export const routePermissions: Record<string, UserRole[]> = {
   graph: ['candidate', 'enterprise_admin', 'admin'],
   graphAgent: ['enterprise_admin', 'admin'],
   graphGovernance: ['admin'],
-  resumes: ['candidate', 'enterprise_admin'],
-  matching: ['candidate', 'enterprise_admin'],
-  careerPath: ['candidate', 'enterprise_admin'],
+  resumes: ['candidate'],
+  matching: ['candidate'],
+  careerPath: ['candidate'],
   reviews: ['admin'],
 }
 
@@ -110,6 +110,9 @@ router.beforeEach(async (to) => {
   }
   if (to.name === 'dataTasks' && appStore.activeRole === 'admin') {
     return { name: 'dataProvenance', query: to.query, hash: to.hash }
+  }
+  if (to.name === 'resumes' && appStore.activeRole !== 'candidate') {
+    return { name: 'talentPool' }
   }
   const roles = to.meta.roles
   if (roles && !roles.includes(appStore.activeRole)) {

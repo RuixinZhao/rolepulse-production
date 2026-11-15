@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_candidate_user
 from app.api.v1.placeholders import api_error_response, api_response
 from app.db.session import get_db
 from app.domain.auth.models import AuthUser
@@ -28,7 +28,7 @@ def _error(error: PathServiceError) -> JSONResponse:
 async def create_path_plan(
     payload: CreatePathPlanRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         plan = CareerPathService(session, current_user.id).create(payload.model_dump(mode="json"))
@@ -40,7 +40,7 @@ async def create_path_plan(
 @router.get("/active")
 async def get_active_path_plan(
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         plan = CareerPathService(session, current_user.id).active()
@@ -52,7 +52,7 @@ async def get_active_path_plan(
 @router.get("/active/adjacent-jobs")
 async def get_active_adjacent_jobs(
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         plan = CareerPathService(session, current_user.id).active()
@@ -64,7 +64,7 @@ async def get_active_adjacent_jobs(
 @router.get("/active/simulations")
 async def get_active_simulations(
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         plan = CareerPathService(session, current_user.id).active()
@@ -77,7 +77,7 @@ async def get_active_simulations(
 async def simulate_active_skill(
     payload: SimulateSkillRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     service = CareerPathService(session, current_user.id)
     try:
@@ -91,7 +91,7 @@ async def simulate_active_skill(
 async def get_path_plan(
     plan_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         plan = CareerPathService(session, current_user.id).get(plan_id)
@@ -105,7 +105,7 @@ async def simulate_path_plan(
     plan_id: str,
     payload: SimulateSkillRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     service = CareerPathService(session, current_user.id)
     try:
@@ -120,7 +120,7 @@ async def create_learning_guide(
     plan_id: str,
     payload: LearningGuideRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     service = CareerPathService(session, current_user.id)
     try:
@@ -135,7 +135,7 @@ async def recalculate_path_plan(
     plan_id: str,
     payload: RecalculatePathPlanRequest | None = None,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     service = CareerPathService(session, current_user.id)
     try:
@@ -152,7 +152,7 @@ async def recalculate_path_plan(
 async def get_adjacent_jobs(
     plan_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         plan = CareerPathService(session, current_user.id).get(plan_id)

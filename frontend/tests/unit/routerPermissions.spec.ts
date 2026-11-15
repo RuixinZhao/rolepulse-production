@@ -75,6 +75,14 @@ describe('route permissions', () => {
     expect(router.currentRoute.value.fullPath).toBe('/data/provenance?batch=task_123')
   })
 
+  it.each(['enterprise', 'admin'] as const)('opens only the authorized pool for %s from an old resume link', async (role) => {
+    const store = useAppStore()
+    store.authUser = users[role]
+    store.sessionChecked = true
+    await router.push('/resumes?resume=private-id')
+    expect(router.currentRoute.value.fullPath).toBe('/talent-pool')
+  })
+
   it('opens data ingestion for HR while preserving the batch permission boundary', async () => {
     const store = useAppStore()
     store.authUser = users.enterprise

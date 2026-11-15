@@ -869,7 +869,7 @@ POST /api/v1/resumes/{resumeId}/confirm
 DELETE /api/v1/resumes/{resumeId}
 ```
 
-所有简历接口都要求有效的登录 Cookie。上传时后端将简历绑定到当前
+个人简历接口仅向已登录的求职者（ROLE_USER）开放。HR 和专家访问个人档案、画像及个人匹配或成长记录返回 403，包括历史上归属该机构账号的记录。机构账号通过企业人才库接口查看已授权简历。上传时后端将简历绑定到当前
 `auth_user.id`；列表只返回当前用户上传的简历。读取、解析、修改、确认和删除
 均按 `resumeId + currentUserId` 联合校验，访问其他用户的简历统一返回 404。
 

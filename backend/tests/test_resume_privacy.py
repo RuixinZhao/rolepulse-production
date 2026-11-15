@@ -3,7 +3,7 @@ from app.main import app
 from app.db.session import SessionLocal
 from app.domain.auth.models import AuthUser
 from app.domain.matching_diagnosis.models import TalentReport
-from app.services.auth import ROLE_HR, ROLE_ADMIN
+from app.services.auth import ROLE_HR, ROLE_ADMIN, ROLE_EXPERT
 from tests.conftest import register_test_user
 from tests.test_resume_ownership import setup_function, teardown_function
 from tests.test_talent_modules_flow import _confirmed_profile
@@ -42,16 +42,16 @@ def test_private_archive_opt_in_revocation_and_delete():
         assert client.get('/api/v1/resumes').json()['data'][0]['original_file_retained']
         assert client.get('/api/v1/enterprise/talent-pool').status_code == 403
         assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': 'false'}).status_code == 422
-        orgs = [make_org_user(client, role) for role in (ROLE_HR, ROLE_ADMIN)]
+        orgs = [make_org_user(client, role) for role in (ROLE_HR, ROLE_ADMIN, ROLE_EXPERT)]
         for user in orgs:
             login(client, user)
             assert client.get('/api/v1/enterprise/talent-pool').json()['data'] == []
             for suffix in ('', '/file'):
                 assert client.get(f'/api/v1/enterprise/talent-pool/{rid}{suffix}').status_code == 404
             for suffix in ('', '/file', '/profile'):
-                assert client.get(f'/api/v1/resumes/{rid}{suffix}').status_code == 404
-            assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': True}).status_code == 404
-            assert client.delete(f'/api/v1/resumes/{rid}').status_code == 404
+                assert client.get(f'/api/v1/resumes/{rid}{suffix}').status_code == 403
+            assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': True}).status_code == 403
+            assert client.delete(f'/api/v1/resumes/{rid}').status_code == 403
         login(client, owner)
         assert client.put(f'/api/v1/resumes/{rid}/visibility', json={'talent_pool_visible': True}).status_code == 200
         for user in orgs:
@@ -106,3 +106,18 @@ def test_migrated_original_download_and_delete_use_current_archive_root():
         assert client.get(f'/api/v1/resumes/{rid}/file').content == b'%PDF-Migrated'
         assert client.delete(f'/api/v1/resumes/{rid}').status_code == 200
         assert not real_path.exists()
+
+def test_legacy_hr_owned_private_resume_is_inaccessible():
+    with TestClient(app) as client:
+        owner = register(client, "legacy")
+        upload = client.post("/api/v1/resumes", files={"file": ("old.pdf", b"%PDF-Test")})
+        rid = upload.json()["data"]["resume_id"]
+        with SessionLocal() as session:
+            session.get(AuthUser, owner["id"]).role = ROLE_HR
+            session.commit()
+        for path in ("resumes", f"resumes/{rid}", f"resumes/{rid}/profile", f"resumes/{rid}/file", "path-plans/active", "matches/old-match"):
+            assert client.get(f"/api/v1/{path}").status_code == 403
+        assert client.put(f"/api/v1/resumes/{rid}/visibility", json={"talent_pool_visible": True}).status_code == 403
+        assert client.delete(f"/api/v1/resumes/{rid}").status_code == 403
+        assert client.get("/api/v1/enterprise/talent-pool").json()["data"] == []
+        assert client.get(f"/api/v1/enterprise/talent-pool/{rid}").status_code == 404

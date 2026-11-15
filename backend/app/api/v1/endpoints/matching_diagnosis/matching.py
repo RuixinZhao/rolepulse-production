@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_candidate_user
 from app.api.v1.placeholders import api_error_response, api_response
 from app.db.session import get_db
 from app.domain.auth.models import AuthUser
@@ -78,7 +78,7 @@ async def create_version_comparison(
 async def create_match(
     payload: CreateMatchRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         result = MatchingService(session, current_user.id).create(payload.model_dump())
@@ -91,7 +91,7 @@ async def create_match(
 async def rank_matches(
     payload: RankMatchesRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         result = MatchingService(session, current_user.id).rank(
@@ -107,7 +107,7 @@ async def rank_matches(
 async def get_match(
     match_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         result = MatchingService(session, current_user.id).get(match_id)
@@ -120,7 +120,7 @@ async def get_match(
 async def get_match_explanation(
     match_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     service = MatchingService(session, current_user.id)
     try:
@@ -134,7 +134,7 @@ async def get_match_explanation(
 async def get_match_graph_overlay(
     match_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         result = MatchingService(session, current_user.id).get(match_id)

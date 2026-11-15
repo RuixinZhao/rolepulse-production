@@ -5,7 +5,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, File, Form, UploadFile
 from fastapi.responses import JSONResponse, FileResponse
 from sqlalchemy.orm import Session
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_candidate_user
 from app.api.v1.placeholders import api_error_response, api_response
 from app.core.config import settings
 from app.db.session import get_db
@@ -34,7 +34,7 @@ async def upload_resume(
     file: UploadFile = File(...),
     storage_policy: str = Form("private"),
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     service = ResumeService(
         repository=ResumeRepository(session),
@@ -73,7 +73,7 @@ async def upload_resume(
 @router.get("")
 async def list_resumes(
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     resumes = ResumeRepository(session).list_for_owner(current_user.id)
     return api_response([{
@@ -106,7 +106,7 @@ async def parse_resume(
     background_tasks: BackgroundTasks,
     reparse: bool = False,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     service = ProfileService(session, current_user.id)
     try:
@@ -129,7 +129,7 @@ async def parse_resume(
 async def cancel_resume_parse(
     resume_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         task = ProfileService(session, current_user.id).cancel_parse_task(resume_id)
@@ -150,7 +150,7 @@ async def cancel_resume_parse(
 async def get_resume(
     resume_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     resume = ResumeRepository(session).get_for_owner(resume_id, current_user.id)
     if resume is None:
@@ -177,7 +177,7 @@ async def get_resume(
 async def get_parse_status(
     resume_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         task = ProfileService(session, current_user.id).latest_task(resume_id)
@@ -197,7 +197,7 @@ async def get_parse_status(
 async def get_resume_profile(
     resume_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         profile = ProfileService(session, current_user.id).get_profile(resume_id)
@@ -215,7 +215,7 @@ def classify_segments(
     resume_id: str,
     payload: ClassifySegmentsRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     from app.services.talent_profile.resume_blocks import ResumeTextBlock
     from app.services.talent_profile.resume_semantic_assistant import assist_unclassified
@@ -244,7 +244,7 @@ async def update_resume_profile(
     resume_id: str,
     payload: ProfileUpdateRequest,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         profile = ProfileService(session, current_user.id).update_profile(
@@ -260,7 +260,7 @@ async def confirm_resume(
     resume_id: str,
     payload: ConfirmProfileRequest | None = None,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         profile = ProfileService(session, current_user.id).confirm(
@@ -275,7 +275,7 @@ async def confirm_resume(
 async def delete_resume(
     resume_id: str,
     session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     try:
         stored_path = ProfileService(session, current_user.id).delete_resume(resume_id)
@@ -292,7 +292,7 @@ class ResumeVisibilityRequest(BaseModel):
 @router.put("/{resume_id}/visibility")
 def set_resume_visibility(
     resume_id: str, payload: ResumeVisibilityRequest,
-    session: Session = Depends(get_db), current_user: AuthUser = Depends(get_current_user),
+    session: Session = Depends(get_db), current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     from app.services.talent_profile.resume_privacy import resume_metadata, remove_from_reports
     resume = ResumeRepository(session).get_for_owner(resume_id, current_user.id)
@@ -310,7 +310,7 @@ def set_resume_visibility(
 @router.get("/{resume_id}/file")
 def download_resume(
     resume_id: str, session: Session = Depends(get_db),
-    current_user: AuthUser = Depends(get_current_user),
+    current_user: AuthUser = Depends(get_candidate_user),
 ) -> Any:
     from app.services.talent_profile.resume_privacy import original_file
     resume = ResumeRepository(session).get_for_owner(resume_id, current_user.id)

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.db.session import get_db
 from app.domain.auth.models import AuthUser
-from app.services.auth import AuthError, AuthService
+from app.services.auth import AuthError, AuthService, ROLE_USER
 
 
 def get_current_user(
@@ -26,3 +26,6 @@ def require_roles(*allowed_roles: str) -> Callable[..., AuthUser]:
         return user
 
     return dependency
+
+
+get_candidate_user = require_roles(ROLE_USER)
