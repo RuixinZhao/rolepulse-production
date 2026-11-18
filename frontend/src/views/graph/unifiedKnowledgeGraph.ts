@@ -470,9 +470,8 @@ export function projectClassicOverviewGraph(
     .filter((node) => rolesLinkedToSelection.has(node.id))
     .slice(0, roleLimit)
   const selectedRoleIds = new Set(selectedRoles.map((node) => node.id))
-  const connectedSkills = selectedSkills.filter((node) => requirementEdges.some((edge) => (
-    edge.target === node.id && selectedRoleIds.has(edge.source)
-  )))
+  const connectedSkillIds = new Set(requirementEdges.filter(edge => selectedRoleIds.has(edge.source)).map(edge => edge.target))
+  const connectedSkills = selectedSkills.filter(node => connectedSkillIds.has(node.id))
   const nodes = [...selectedRoles, ...connectedSkills]
   const nodeIds = new Set(nodes.map((node) => node.id))
   const connectedRequirementEdges = requirementEdges
@@ -483,12 +482,12 @@ export function projectClassicOverviewGraph(
       || left.id.localeCompare(right.id)
     ))
   const mandatoryEdgeIds = new Set<string>()
-  nodes.forEach((node) => {
-    const edge = connectedRequirementEdges.find((item) => (
-      item.source === node.id || item.target === node.id
-    ))
-    if (edge) mandatoryEdgeIds.add(edge.id)
-  })
+  const covered = new Set<string>()
+  for (const edge of connectedRequirementEdges) {
+    if (!covered.has(edge.source) || !covered.has(edge.target)) mandatoryEdgeIds.add(edge.id)
+    covered.add(edge.source)
+    covered.add(edge.target)
+  }
   const otherEdges = graph.edges.filter((edge) => (
     edge.kind !== 'requirement'
     && nodeIds.has(edge.source)

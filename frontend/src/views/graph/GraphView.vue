@@ -929,6 +929,8 @@ async function loadCatalog() {
     getKnowledgeGraphPanorama('all'),
   ]))
   if (!loaded) return
+  // Warm the optional renderer once the panorama data has arrived.
+  void import('@/components/graph/UnifiedG6Graph.vue').catch(() => {})
   const [catalog, allPanorama] = loaded
   const projected = projectIndexedKnowledgeGraph(allPanorama)
   panoramaGraph.value = projected
@@ -1314,26 +1316,28 @@ onBeforeUnmount(() => {
           >
             <el-button size="small" @click="selectRole(selectedGraphId)">重新加载</el-button>
           </el-alert>
-          <Nebula3DGraph
-            v-if="graphViewMode === 'nebula'"
-            ref="graphCanvas"
-            :graph-data="displayedGraph"
-            :selected-node-id="canvasSelectedNodeId"
-            :show-all-labels="showAllLabels"
-            :theme="nebulaTheme"
-            :height="graphCanvasHeight"
-            @node-select="handleNodeSelect"
-          />
-          <ClassicGraphView
-            v-else
-            ref="graphCanvas"
-            :graph-data="displayedGraph"
-            :selected-node-id="canvasSelectedNodeId"
-            :show-all-labels="showAllLabels"
-            :height="graphCanvasHeight"
-            @role-select="selectRole"
-            @node-select="handleNodeSelect"
-          />
+          <KeepAlive>
+            <Nebula3DGraph
+              v-if="graphViewMode === 'nebula'"
+              ref="graphCanvas"
+              :graph-data="displayedGraph"
+              :selected-node-id="canvasSelectedNodeId"
+              :show-all-labels="showAllLabels"
+              :theme="nebulaTheme"
+              :height="graphCanvasHeight"
+              @node-select="handleNodeSelect"
+            />
+            <ClassicGraphView
+              v-else
+              ref="graphCanvas"
+              :graph-data="displayedGraph"
+              :selected-node-id="canvasSelectedNodeId"
+              :show-all-labels="showAllLabels"
+              :height="graphCanvasHeight"
+              @role-select="selectRole"
+              @node-select="handleNodeSelect"
+            />
+          </KeepAlive>
         </section>
 
         <aside class="panel graph-overview">

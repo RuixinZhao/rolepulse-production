@@ -277,11 +277,13 @@ test('classic graph shows the current nodes and edges while the renderer loads',
   const canvas = graph.locator('canvas').first()
   await expect(canvas).toBeVisible()
   await expect(preview).toBeHidden()
+  const originalCanvas = await canvas.elementHandle()
   await page.getByTestId('graph-mode-nebula').click()
   await expect(page.getByTestId('nebula-3d-canvas')).toBeVisible()
   await classic.click()
   await expect(canvas).toBeVisible()
   await expect(preview).toBeHidden()
+  expect(await canvas.evaluate((current, original) => current === original, originalCanvas)).toBe(true)
 })
 
 test('knowledge graph shows the complete 3D nebula and preserves classic two-hop search', async ({ page }) => {

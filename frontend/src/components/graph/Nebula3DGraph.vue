@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import * as THREE from 'three'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onActivated, onDeactivated, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type {
   UnifiedKnowledgeGraph,
   UnifiedKnowledgeGraphEdge,
@@ -698,7 +698,9 @@ function unbindInteractions() {
   element.removeEventListener('wheel', onWheel)
 }
 
+let paused = false
 function animate() {
+  if (paused) return
   animationFrame = window.requestAnimationFrame(animate)
   if (!renderer || !scene || !camera || !graphGroup) return
   if (centralCore) {
@@ -844,6 +846,16 @@ watch(() => props.theme, () => void initialize())
 watch(() => props.selectedNodeId, () => applySelectionHighlight())
 
 onMounted(() => void initialize())
+onDeactivated(() => {
+  paused = true
+  window.cancelAnimationFrame(animationFrame)
+})
+onActivated(() => {
+  if (!paused) return
+  paused = false
+  resize()
+  if (renderer) animate()
+})
 onBeforeUnmount(destroyScene)
 
 defineExpose({ fitView, applySelectionHighlight })
