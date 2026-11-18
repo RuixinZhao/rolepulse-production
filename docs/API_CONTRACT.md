@@ -741,6 +741,8 @@ GET /api/v1/graph/relations/{relationId}/evidences
 - 任务状态逐次写入图谱目录 `.sync/tasks/{taskId}.json`，完成结果可在重启后查询；
   进程重启中断的运行任务标为失败，已保存的图谱不删除。API Key 不写入任务记录。
 
+- 专家端默认增量检查。首次处理无基线的旧岗位需要调用模型；后续按岗位核对招聘证据、输入字段和生成配置，输入相同则复用现有图谱。显式传入 `?force_rebuild=true` 会对全部合格岗位重新调用模型。相同输出复用已有版本，有变化才保存新草稿。
+- 新任务的 `skipped_count` 记录输入相同而跳过的岗位数，`compared_unchanged_count` 记录重新生成后与上版相同的岗位数。两者之和为 `unchanged_count`。旧任务只保留原有合计。
 - 图谱手动同步任务使用 `KNOWLEDGE_GRAPH_SYNC_SOURCE=auto|postgresql|file` 选择输入。
   `auto` 在主业务库为 PostgreSQL 或已启用治理存储时读取 PG，否则读取
   `GOVERNED_JDS_PATH`；默认 Docker Compose 显式使用 `postgresql`。
@@ -824,9 +826,9 @@ GET /api/v1/graph/relations/{relationId}/evidences
 
 ### 8.5 展示与同步约束
 
-- 选定模型每次同步都必须重新执行专业技能复核，并输出内部草稿字段 `graph_eligible`；清洗后没有任何“带直接证据的专业技能岗位要求”时，该岗位的最新 v2.0 版本保留用于审计，但不进入可视图谱目录。
+- 需要生成或主动全量重算时，选定模型执行专业技能复核，并输出内部草稿字段 `graph_eligible`；清洗后没有任何“带直接证据的专业技能岗位要求”时，该岗位的最新 v2.0 版本保留用于审计，但不进入可视图谱目录。
 - 后端会再次确定性校验 `skills` 和 `requirements`，不能仅依赖模型自报结果。
-- 仅专家管理员可创建全量同步任务；企业 HR 与专家管理员可查看任务状态；个人用户调用 `sync-tasks` 接口统一返回 `403`，前端也不展示同步入口。
+- 专家管理员可发起增量更新、全量重算及查看构建任务。HR 和个人账号访问构建任务的创建、列表和详情接口均返回 `403`。HR 可继续使用原有图谱查询。
 
 ---
 
@@ -1322,7 +1324,7 @@ explicit_interval_hints仅从原文明示日期区间计算包含首尾月的长
 - `GET /enterprise/talent-pool`、`GET /enterprise/talent-pool/{id}`、`GET /enterprise/talent-pool/{id}/file`：仅 HR、专家、管理员；仅授权简历。详情返回 `{resume, profile}`，未解析时 profile 为 null。撤回后详情和下载返回 404。
 - Enterprise 全部接口要求组织角色；历史报告仅创建者读取，且读取时按当前授权再次过滤，避免旧报告绕过撤回。
 - 文件下载使用附件响应、`Cache-Control: private, no-store` 和 `nosniff`；原文件未留存返回 404104。
-- `GET /graph/knowledge-graphs/sync-tasks`：组织用户读取最近 20 项服务器图谱任务；重启中断的任务显示失败，不自动再次调用模型。
+- `GET /graph/knowledge-graphs/sync-tasks`：专家管理员读取最近 20 项服务器图谱任务；重启中断的任务显示失败，不自动再次调用模型。
 - 图谱 Agent 创建任务后立即进入全局后台任务 Store；切换页面继续轮询，刷新恢复任务 ID。`succeeded` 显示“已完成”。
 - `BACKEND_LLM_PROVIDER=spark|deepseek` 指定默认模型，默认 spark 保持兼容。deepseek 复用现有 `BACKEND_RESUME_LLM_BASE_URL/API_KEY/MODEL`；配置只在服务端保存。图谱同步、学习指南、证据辅助、岗位雏形、演化分析、治理报告与 JD 标准化使用所选提供方；简历专用模型仍由其独立配置控制。
 - DeepSeek 采用 JSON Object 或强制函数工具调用，去除星火专有参数。模型来源元数据记录实际模型名；提供方变更不自动发起任务或重跑全库。

@@ -286,6 +286,66 @@ def build_evidence_catalog(candidate: RoleCandidate) -> EvidenceCatalog:
     return EvidenceCatalog(tuple(records), tuple(prompt_items))
 
 
+def _source_observations(candidate: RoleCandidate) -> dict[str, list[Any]]:
+    return {
+        "experience_years_min": sorted(
+            {
+                record["experience_min_years"]
+                for record in candidate.records
+                if record.get("experience_min_years") is not None
+            }
+        ),
+        "experience_years_max": sorted(
+            {
+                record["experience_max_years"]
+                for record in candidate.records
+                if record.get("experience_max_years") is not None
+            }
+        ),
+        "education": sorted(
+            {
+                str(
+                    record.get("normalized_education")
+                    or record.get("education")
+                ).strip()
+                for record in candidate.records
+                if str(
+                    record.get("normalized_education")
+                    or record.get("education")
+                    or ""
+                ).strip()
+            }
+        ),
+        "industries": sorted(
+            {
+                str(record.get("industry") or "").strip()
+                for record in candidate.records
+                if str(record.get("industry") or "").strip()
+            }
+        ),
+    }
+
+
+def graph_input_digest(
+    candidate: RoleCandidate, catalog: EvidenceCatalog, *, provider: str, model: str,
+) -> str:
+    # Evidence IDs are assigned in traversal order. Hash the actual source and
+    # excerpt instead, so reordering a JD's requirements does not trigger a run.
+    def canonical(value: Any) -> str:
+        return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+
+    facts = sorted(
+        canonical({**{k: v for k, v in evidence.items() if k != "id"}, "kind": prompt["kind"]})
+        for evidence, prompt in zip(catalog.records, catalog.prompt_items, strict=True)
+    )
+    payload = {
+        "policy": "two-stage-professional-v1",  # bump when synthesis rules change
+        "provider": provider, "model": model, "role": candidate.title,
+        "observations": _source_observations(candidate), "evidence": facts,
+    }
+    return hashlib.sha256(canonical(payload).encode("utf-8")).hexdigest()
+
+
 def _prompt(candidate: RoleCandidate, catalog: EvidenceCatalog) -> str:
     schema_example = {
         "graph_eligible": True,
@@ -332,43 +392,7 @@ def _prompt(candidate: RoleCandidate, catalog: EvidenceCatalog) -> str:
             }
         ],
     }
-    source_observations = {
-        "experience_years_min": sorted(
-            {
-                record["experience_min_years"]
-                for record in candidate.records
-                if record.get("experience_min_years") is not None
-            }
-        ),
-        "experience_years_max": sorted(
-            {
-                record["experience_max_years"]
-                for record in candidate.records
-                if record.get("experience_max_years") is not None
-            }
-        ),
-        "education": sorted(
-            {
-                str(
-                    record.get("normalized_education")
-                    or record.get("education")
-                ).strip()
-                for record in candidate.records
-                if str(
-                    record.get("normalized_education")
-                    or record.get("education")
-                    or ""
-                ).strip()
-            }
-        ),
-        "industries": sorted(
-            {
-                str(record.get("industry") or "").strip()
-                for record in candidate.records
-                if str(record.get("industry") or "").strip()
-            }
-        ),
-    }
+    source_observations = _source_observations(candidate)
     return f"""目标岗位：{candidate.title}
 
 证据目录（只能引用其中的 id，摘录不得改写）：

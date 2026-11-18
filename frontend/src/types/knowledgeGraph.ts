@@ -204,6 +204,9 @@ export interface KnowledgeGraphSyncTask {
   candidate_role_count: number
   generated_count: number
   unchanged_count: number
+  skipped_count?: number | null
+  compared_unchanged_count?: number | null
+  force_rebuild?: boolean
   excluded_record_count: number
   graph_ids: string[]
   role_errors: Record<string, string>

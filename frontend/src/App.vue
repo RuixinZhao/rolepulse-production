@@ -6,9 +6,9 @@ import { useTaskStore } from '@/stores/task'
 const app = useAppStore()
 const background = useBackgroundTaskStore()
 const tasks = useTaskStore()
-watch(() => app.authUser?.id ?? '', id => {
+watch([() => app.authUser?.id ?? '', () => app.activeRole === 'admin'], ([id, allowGraphTasks]) => {
   tasks.clearWorkspaceTasks()
-  background.setOwner(id)
+  background.setOwner(id, allowGraphTasks)
 }, { immediate: true, flush: 'sync' })
 watch(() => background.entries.map(entry => ({ id: entry.id, kind: entry.kind, status: entry.data?.status, progress: entry.data?.progress })), () => {
   for (const kind of ['upload', 'crawl', 'evidence'] as const) {

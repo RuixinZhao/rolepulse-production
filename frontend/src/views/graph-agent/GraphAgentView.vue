@@ -119,10 +119,11 @@ async function confirmAgent() {
 }
 onMounted(() => { void run(async () => {
   await loadCatalog()
+  if (!isAdmin.value) return
   // Recover the server's graph jobs even when this browser did not create them.
   const owner = background.owner
   const recent = await listKnowledgeGraphSyncTasks()
-  if (background.owner !== owner) return
+  if (background.owner !== owner || !isAdmin.value) return
   for (const item of [...recent.items].reverse()) background.track('graph', item)
 }) })
 watch(() => task.value?.status, (status, previous) => {
@@ -156,9 +157,19 @@ async function search() {
 async function openMatch(item: KnowledgeGraphSearchMatch, graphId: string) {
   await locate(graphId, item.source_ids_by_graph?.[graphId] ?? (item.graph_ids.length === 1 ? item.source_ids : []))
 }
-async function startSync() {
+async function startSync(forceRebuild = false) {
+  if (!isAdmin.value || syncing.value) return
+  if (forceRebuild) {
+    try {
+      await ElMessageBox.confirm('本次会为每个候选岗位调用模型，按用量计费。生成的草稿供专家审核。', '重新构建全部岗位图谱', {
+        confirmButtonText: '重新构建全部',
+        cancelButtonText: '取消',
+      })
+    } catch { return }
+  }
+  if (!isAdmin.value || syncing.value) return
   await run(async () => {
-    const created = await submitTask('graph', () => createKnowledgeGraphSyncTask())
+    const created = await submitTask('graph', () => createKnowledgeGraphSyncTask(forceRebuild))
     if (created) result.value = '已启动治理数据图谱构建任务，可在后台任务中持续查看。'
   })
 }
@@ -214,7 +225,7 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
 
 <template>
   <div class="agent-page" data-testid="graph-agent">
-    <header class="intro"><div><span class="eyebrow">GRAPH OPERATIONS</span><h2>图谱 Agent 工作台</h2><p>选择任务，查看执行结果、版本与证据。构建任务基于已治理的岗位数据。</p></div><RouterLink to="/graph">打开全景图谱 →</RouterLink></header>
+    <header class="intro"><div><span class="eyebrow">GRAPH OPERATIONS</span><h2>图谱 Agent 工作台</h2><p>查询岗位、技能和关联证据，查看图谱版本。</p></div><RouterLink to="/graph">打开全景图谱 →</RouterLink></header>
     <section class="panel" data-testid="agent-natural-language"><div class="heading"><span>AI</span><div><h3>用自然语言操作图谱</h3><p>可查询岗位、技能、职责、证据和版本；专家管理员可新增、删除、更名、调整权重及回退版本。</p></div></div>
       <el-input v-model="prompt" type="textarea" :rows="3" maxlength="1000" show-word-limit placeholder="例如：后端工程师的技能权重各占多少？后端工程师的 Python 权重占比是多少？" data-testid="agent-prompt" @input="plan = null" />
       <div class="agent-actions"><el-button type="primary" :loading="busy" data-testid="agent-plan" @click="prepareAgent">理解并处理</el-button><small v-if="!isAdmin">查询可用；写操作需要专家管理员身份</small></div>
@@ -269,17 +280,27 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
     <el-alert v-if="error" :title="error" type="error" :closable="false" show-icon data-testid="agent-error" />
     <el-alert v-if="result" :title="result" type="success" :closable="false" show-icon data-testid="agent-result" />
     <el-alert v-for="warning in warnings" :key="warning" :title="warning" type="warning" :closable="false" />
-    <div class="grid">
-      <section class="panel"><div class="heading"><span>01</span><div><h3>构建与更新</h3><p>从已清洗的招聘信息中提取岗位职责、技能要求和原文证据，生成供专家审核的草稿。</p></div></div>
-        <p v-if="!isAdmin" class="meta">HR 可查询图谱和查看构建进度。</p><el-button v-else type="primary" :loading="busy" :disabled="syncing" data-testid="agent-sync" @click="startSync">启动图谱构建</el-button>
-        <div v-if="task" class="task" data-testid="agent-task"><small>{{ historicalBuild ? '历史构建' : '最近构建' }} · {{ buildTime(task.created_at) }} <RouterLink v-if="historicalBuild" to="/graph-agent">查看最近构建</RouterLink></small><strong>{{ task.message }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" /><small>{{ buildStatus[task.status] }} · 候选 {{ task.candidate_role_count }} · 生成 {{ task.generated_count }} · 未变化 {{ task.unchanged_count }}</small><p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p></div>
+    <div :class="{ grid: isAdmin }">
+      <section v-if="isAdmin" class="panel" data-testid="agent-build">
+        <div class="heading"><span>01</span><div><h3>构建与更新</h3><p>检查招聘依据，更新有变化的岗位。首次核对旧图谱会调用模型建立基线，按用量计费。</p></div></div>
+        <el-button type="primary" :disabled="syncing || busy" data-testid="agent-sync" @click="startSync()">检查更新</el-button>
+        <el-button :disabled="syncing || busy" data-testid="agent-rebuild" @click="startSync(true)">重新构建全部</el-button>
+        <div v-if="task" class="task" data-testid="agent-task">
+          <small>{{ historicalBuild ? '历史构建' : '最近构建' }} · {{ buildTime(task.created_at) }} <RouterLink v-if="historicalBuild" to="/graph-agent">查看最近构建</RouterLink></small>
+          <strong>{{ task.message }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" />
+          <small>{{ buildStatus[task.status] }} · 候选 {{ task.candidate_role_count }} · 新草稿 {{ task.generated_count }}
+            <template v-if="task.skipped_count != null && task.compared_unchanged_count != null"> · 输入未变，已跳过 {{ task.skipped_count }} · 重新生成后内容相同 {{ task.compared_unchanged_count }}</template>
+            <template v-else> · 与上版内容相同 {{ task.unchanged_count }}</template>
+          </small>
+          <p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p>
+        </div>
       </section>
-      <section class="panel"><div class="heading"><span>02</span><div><h3>查询图谱</h3><p>搜索岗位、职责或技能</p></div></div>
+      <section class="panel"><div class="heading"><span v-if="isAdmin">02</span><div><h3>查询图谱</h3><p>搜索岗位、职责或技能</p></div></div>
         <div class="inline"><el-input v-model="keyword" placeholder="例如：数据分析" data-testid="agent-search-input" @keyup.enter="search" /><el-button :loading="busy" type="primary" data-testid="agent-search" @click="search">查询</el-button></div>
         <div v-if="matches.length" class="matches"><div v-for="item in matches" :key="item.node_id"><strong>{{ item.label }}</strong><small> · {{ item.meta }}</small><button v-for="id in item.graph_ids" :key="id" type="button" @click="openMatch(item, id)">{{ catalog.find(g => g.graph_id === id)?.role_name ?? id }} · {{ id }} →</button></div></div><el-empty v-else-if="searched" description="没有找到匹配节点" :image-size="60" />
       </section>
     </div>
-    <section ref="inspector" class="panel"><div class="heading"><span>03</span><div><h3>查看与维护</h3><p>选择岗位图谱及节点，检查关联证据后操作</p></div></div>
+    <section ref="inspector" class="panel"><div class="heading"><span v-if="isAdmin">03</span><div><h3>{{ isAdmin ? '查看与维护' : '图谱详情' }}</h3><p>选择岗位和节点，查看关联证据</p></div></div>
       <div class="fields"><el-select v-model="graphId" filterable :loading="loadingCatalog" placeholder="选择岗位图谱" data-testid="agent-graph-select" @change="selectGraph"><el-option v-for="item in catalog" :key="item.graph_id" :value="item.graph_id" :label="`${item.role_name} · v${item.content_version} · ${item.status === 'draft' ? '草稿' : '已发布'}`" /></el-select>
         <el-select v-model="selectedNode" filterable placeholder="选择节点" data-testid="agent-node-select"><el-option v-for="item in nodes" :key="item.id" :value="item.id" :label="`${item.kind} · ${item.name}`" /></el-select></div>
       <p v-if="graph" class="meta">{{ graph.graph_id }} · v{{ graph.version_meta.content_version }} · {{ graph.version_meta.status === 'draft' ? '草稿' : '已发布' }} · {{ graph.skills.length }} 个技能 · {{ graph.evidences.length }} 条证据</p>
@@ -289,7 +310,6 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
       <div v-if="isAdmin && graph" class="operations"><div class="inline"><el-input v-model="newName" placeholder="节点新名称" data-testid="agent-new-name" /><el-button :disabled="!selected" :loading="busy" data-testid="agent-rename" @click="renameNode">修改名称</el-button><el-button type="danger" plain :disabled="!selected || selected.kind === '岗位'" :loading="busy" data-testid="agent-delete" @click="deleteNode">删除节点</el-button></div>
         <div v-if="requirement" class="inline"><span>岗位技能权重</span><el-input-number v-model="weight" :min="0" :max="1" :step="0.05" :precision="3" /><el-button :disabled="weight === requirement.weight" :loading="busy" data-testid="agent-weight" @click="previewSkill('update_weight')">预览权重修改</el-button></div>
         <div class="inline"><el-input v-model="skillName" placeholder="新增技能名称" data-testid="agent-skill-name" /><el-select v-model="category" aria-label="技能类别"><el-option label="专业领域" value="domain" /><el-option label="工具" value="tool" /><el-option label="框架" value="framework" /><el-option label="编程语言" value="programming_language" /><el-option label="基础" value="foundation" /><el-option label="软技能" value="soft_skill" /></el-select><el-button :disabled="!skillName.trim()" :loading="busy" data-testid="agent-add-skill" @click="previewSkill('add_skill')">预览新增技能</el-button></div><small>确认后生成新的岗位图谱草稿，可在图谱治理中补证、审核并发布。</small></div>
-      <p v-else-if="graph" class="meta">节点维护需要专家管理员身份。</p>
       <RouterLink v-if="graph && isAdmin" :to="{ path: '/graph-governance', query: { graph: graph.graph_id } }">前往图谱治理 →</RouterLink>
     </section>
   </div>

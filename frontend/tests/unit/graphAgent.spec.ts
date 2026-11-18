@@ -1,7 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { useBackgroundTaskStore } from '@/stores/backgroundTasks'
 import { flushPromises, mount } from '@vue/test-utils'
-import ElementPlus from 'element-plus'
+import ElementPlus, { ElMessageBox } from 'element-plus'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import GraphAgentView from '@/views/graph-agent/GraphAgentView.vue'
 import { knowledgeGraphData } from '@/mocks/knowledgeGraph'
@@ -23,7 +23,7 @@ describe('graph agent workspace', () => {
     vi.clearAllMocks()
     sessionStorage.clear()
     setActivePinia(createPinia())
-    useBackgroundTaskStore().setOwner('test-owner')
+    useBackgroundTaskStore().setOwner('test-owner', true)
     api.listKnowledgeGraphSyncTasks.mockResolvedValue({ items: [] })
     api.listKnowledgeGraphs.mockResolvedValue({ items: [{ graph_id: knowledgeGraphData.graph_id, role_name: knowledgeGraphData.role.name, status: 'draft', content_version: 1 }] })
     api.getKnowledgeGraph.mockResolvedValue(knowledgeGraphData)
@@ -47,6 +47,30 @@ describe('graph agent workspace', () => {
     expect(store.latest('graph')?.progress).toBe(100)
     expect(store.activeCount).toBe(0)
     store.$dispose()
+  })
+
+  it('allows another build after completion and confirms a full rebuild before submission', async () => {
+    const done = { task_id: 'kg_sync_done', status: 'succeeded', progress: 100, created_at: '2026-11-18T11:58:12Z', role_errors: {} }
+    api.listKnowledgeGraphSyncTasks.mockResolvedValue({ items: [done] })
+    api.createKnowledgeGraphSyncTask.mockResolvedValue({ ...done, task_id: 'kg_sync_again', skipped_count: 2, compared_unchanged_count: 1 })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-sync"]').trigger('click')
+    await flushPromises()
+    expect(api.createKnowledgeGraphSyncTask).toHaveBeenLastCalledWith(false)
+    expect(wrapper.get('[data-testid="agent-task"]').text()).toContain('已跳过 2')
+    const confirm = vi.spyOn(ElMessageBox, 'confirm').mockRejectedValueOnce('cancel').mockResolvedValueOnce('confirm')
+    try {
+      await wrapper.get('[data-testid="agent-rebuild"]').trigger('click')
+      await flushPromises()
+      expect(api.createKnowledgeGraphSyncTask).toHaveBeenCalledTimes(1)
+      await wrapper.get('[data-testid="agent-rebuild"]').trigger('click')
+      await flushPromises()
+      expect(api.createKnowledgeGraphSyncTask).toHaveBeenLastCalledWith(true)
+    } finally {
+      confirm.mockRestore()
+      wrapper.unmount()
+    }
   })
 
   it('recovers an existing server task without starting another model task', async () => {
@@ -120,6 +144,7 @@ describe('graph agent workspace', () => {
 
   it('allows HR to open an exact related skill without any write control', async () => {
     session.activeRole = 'enterprise_admin'
+    useBackgroundTaskStore().setOwner('hr-user', false)
     const { graph_id, skills, role } = knowledgeGraphData
     api.planGraphAgent.mockResolvedValue({ kind: 'query', description: '关联岗位', details: [], token: null,
       targets: [{ graph_id, node_id: skills[0].id, label: role.name, skill: skills[0].name, weight: 1, status: 'published', version: 1 }] })
@@ -131,7 +156,8 @@ describe('graph agent workspace', () => {
     await wrapper.get('[data-testid="agent-related-role"]').trigger('click')
     await flushPromises()
     expect(wrapper.get('.evidence').text()).toContain(skills[0].name)
-    for (const id of ['agent-sync', 'agent-execute', 'agent-rename', 'agent-add-skill', 'agent-weight']) {
+    expect(api.listKnowledgeGraphSyncTasks).not.toHaveBeenCalled()
+    for (const id of ['agent-build', 'agent-task', 'agent-rebuild', 'agent-sync', 'agent-execute', 'agent-rename', 'agent-add-skill', 'agent-weight']) {
       expect(wrapper.find(`[data-testid="${id}"]`).exists()).toBe(false)
     }
     wrapper.unmount()

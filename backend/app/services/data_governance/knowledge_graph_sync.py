@@ -5,6 +5,7 @@ from __future__ import annotations
 from copy import deepcopy
 import asyncio
 from datetime import datetime, timezone
+import hashlib
 import json
 from pathlib import Path
 from threading import RLock
@@ -32,6 +33,7 @@ from app.services.data_governance.spark_knowledge_graph import (
     build_evidence_catalog,
     finalize_role_graph,
     graph_content_is_unchanged,
+    graph_input_digest,
     select_role_candidates,
     synthesize_role_draft,
 )
@@ -95,7 +97,7 @@ class KnowledgeGraphSyncManager:
             raise SparkConfigurationError("尚未配置模型服务端认证信息")
         return client
 
-    def create_task(self) -> KnowledgeGraphSyncTask:
+    def create_task(self, *, force_rebuild: bool = False) -> KnowledgeGraphSyncTask:
         with self._lock:
             for task in self._tasks.values():
                 if task["status"] in {"queued", "running"}:
@@ -112,6 +114,9 @@ class KnowledgeGraphSyncManager:
                 "candidate_role_count": 0,
                 "generated_count": 0,
                 "unchanged_count": 0,
+                "skipped_count": 0,
+                "compared_unchanged_count": 0,
+                "force_rebuild": force_rebuild,
                 "excluded_record_count": 0,
                 "graph_ids": [],
                 "role_errors": {},
@@ -219,6 +224,45 @@ class KnowledgeGraphSyncManager:
         finally:
             driver.close()
 
+    def _baseline_path(self, candidate: RoleCandidate) -> Path:
+        key = json.dumps([self.source, candidate.role_id, None if candidate.role_id else candidate.title])
+        name = hashlib.sha256(key.encode("utf-8")).hexdigest()
+        return self._repository.root / ".sync" / "input-baselines" / f"{name}.json"
+
+    def _matches_baseline(self, path: Path, previous: JobKnowledgeGraph, digest: str) -> bool:
+        if not path.exists():
+            return False
+        baseline = json.loads(path.read_text(encoding="utf-8"))
+        return (
+            baseline["digest"] == digest
+            and baseline["role_id"] == previous.role.id
+            and baseline["version"] <= previous.version_meta.content_version
+            and (self._repository.root / f"{baseline['graph_id']}.json").is_file()
+        )
+
+    def _commit_result(
+        self, candidate: RoleCandidate, previous: JobKnowledgeGraph | None,
+        graph: JobKnowledgeGraph, baseline: Path, digest: str,
+    ) -> tuple[JobKnowledgeGraph, bool]:
+        # The model may take minutes. Check the exact starting document under
+        # the same lock used by publication, including edits to existing drafts.
+        with self._repository.write_lock():
+            current = self._repository.latest_for_source_role(candidate.role_id, candidate.title)
+            if current != previous:
+                raise RuntimeError("构建期间此岗位图谱已被修改，本次结果未写入，请重新检查更新")
+            changed = previous is None or not graph_content_is_unchanged(previous, graph)
+            saved = graph if changed else previous
+            assert saved is not None
+            if changed:
+                self._repository.save(saved)
+            if candidate.role_id:
+                self._repository.bind_source_role(candidate.role_id, saved.role.id)
+            self._repository.write_json(baseline, {
+                "digest": digest, "role_id": saved.role.id, "graph_id": saved.graph_id,
+                "version": saved.version_meta.content_version,
+            })
+            return saved, changed
+
     async def run_task(self, task_id: str) -> None:
         client = None
         self._update(
@@ -240,7 +284,8 @@ class KnowledgeGraphSyncManager:
             )
             if not candidates:
                 raise ValueError("没有治理记录通过岗位图谱同步门禁")
-            client = self._client_factory()
+            force = self._tasks[task_id]["force_rebuild"]
+            skipped_count = 0
             role_errors: dict[str, str] = {}
             graph_ids: list[str] = []
             generated_count = 0
@@ -249,45 +294,43 @@ class KnowledgeGraphSyncManager:
             semaphore = asyncio.Semaphore(self._settings.knowledge_graph_sync_concurrency)
 
             async def process(candidate: RoleCandidate) -> None:
-                nonlocal generated_count, unchanged_count, completed_count
+                nonlocal client, generated_count, unchanged_count, completed_count, skipped_count
                 self._update(
                     task_id,
                     current_role=candidate.title,
-                    message=f"{self._settings.generation_label}正在总结岗位：{candidate.title}",
+                    message=f"正在核对招聘依据：{candidate.title}",
                 )
                 try:
-                    previous = self._repository.latest_for_source_role(
-                        candidate.role_id, candidate.title
+                    previous = await asyncio.to_thread(
+                        self._repository.latest_for_source_role, candidate.role_id, candidate.title,
                     )
                     catalog = build_evidence_catalog(candidate)
-                    draft = await synthesize_role_draft(
-                        client,
-                        candidate,
-                        catalog,
+                    digest = graph_input_digest(
+                        candidate, catalog, provider=self._settings.llm_provider,
+                        model=self._settings.generation_model,
                     )
-                    synthesized = finalize_role_graph(
-                        candidate=candidate,
-                        catalog=catalog,
-                        draft=draft,
-                        previous=previous,
-                    )
-                    if (
-                        previous is not None
-                        and graph_content_is_unchanged(
-                            previous,
-                            synthesized.graph,
-                        )
-                    ):
-                        unchanged_count += 1
-                        graph_ids.append(previous.graph_id)
+                    baseline = self._baseline_path(candidate)
+                    if not force and previous is not None and self._matches_baseline(baseline, previous, digest):
                         saved_graph = previous
+                        skipped_count += 1
+                        unchanged_count += 1
                     else:
-                        self._repository.save(synthesized.graph)
-                        generated_count += 1
-                        graph_ids.append(synthesized.graph.graph_id)
-                        saved_graph = synthesized.graph
-                    if candidate.role_id:
-                        self._repository.bind_source_role(candidate.role_id, saved_graph.role.id)
+                        if client is None:
+                            client = self._client_factory()
+                        self._update(task_id, current_role=candidate.title,
+                                     message=f"{self._settings.generation_label}正在总结岗位：{candidate.title}")
+                        draft = await synthesize_role_draft(client, candidate, catalog)
+                        synthesized = finalize_role_graph(
+                            candidate=candidate, catalog=catalog, draft=draft, previous=previous,
+                        )
+                        saved_graph, changed = await asyncio.to_thread(
+                            self._commit_result, candidate, previous, synthesized.graph, baseline, digest,
+                        )
+                        if changed:
+                            generated_count += 1
+                        else:
+                            unchanged_count += 1
+                    graph_ids.append(saved_graph.graph_id)
                     # Retrying unchanged versions also repairs a failed mirror.
                     await asyncio.to_thread(self.mirror_graph, saved_graph)
                 except Exception as error:
@@ -298,6 +341,8 @@ class KnowledgeGraphSyncManager:
                     progress=8 + int(completed_count / len(candidates) * 86),
                     generated_count=generated_count,
                     unchanged_count=unchanged_count,
+                    skipped_count=skipped_count,
+                    compared_unchanged_count=unchanged_count - skipped_count,
                     graph_ids=graph_ids,
                     role_errors=role_errors,
                 )
@@ -322,13 +367,13 @@ class KnowledgeGraphSyncManager:
                 final_status = "partial"
                 message = (
                     f"同步完成：生成 {generated_count} 个，"
-                    f"未变化 {unchanged_count} 个，失败 {failed_count} 个"
+                    f"输入相同跳过 {skipped_count} 个，重算后内容相同 {unchanged_count - skipped_count} 个，失败 {failed_count} 个"
                 )
             else:
                 final_status = "succeeded"
                 message = (
                     f"同步完成：生成 {generated_count} 个，"
-                    f"未变化 {unchanged_count} 个"
+                    f"输入相同跳过 {skipped_count} 个，重算后内容相同 {unchanged_count - skipped_count} 个"
                 )
             self._update(
                 task_id,

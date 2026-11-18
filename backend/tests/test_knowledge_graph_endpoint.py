@@ -63,7 +63,6 @@ from app.api.v1.endpoints.panorama_graph.graph import (
     list_knowledge_graphs,
     publish_knowledge_graph,
     require_graph_mutation_role,
-    require_graph_sync_role,
     rollback_knowledge_graph,
     sync_manager,
     update_knowledge_graph_node,
@@ -789,17 +788,23 @@ class KnowledgeGraphEndpointTests(unittest.TestCase):
         featured.assert_called_once_with()
         all_visual.assert_not_called()
 
-    def test_personal_user_cannot_start_or_inspect_graph_sync(self):
-        with self.assertRaises(HTTPException) as raised:
-            require_graph_sync_role(SimpleNamespace(role="ROLE_USER"))
-
-        self.assertEqual(raised.exception.status_code, 403)
-        self.assertIn("个人用户", raised.exception.detail)
-
-    def test_institutional_roles_can_sync_graphs(self):
-        for role in ("ROLE_HR", "ROLE_ADMIN"):
-            with self.subTest(role=role):
-                require_graph_sync_role(SimpleNamespace(role=role))
+    def test_graph_build_history_and_status_require_an_expert_admin(self):
+        for role in ("ROLE_USER", "ROLE_HR"):
+            user = SimpleNamespace(role=role)
+            for endpoint, args in (
+                (graph_endpoint.list_knowledge_graph_sync_tasks, {}),
+                (graph_endpoint.create_knowledge_graph_sync_task, {"background_tasks": Mock()}),
+                (graph_endpoint.get_knowledge_graph_sync_task, {"task_id": "kg_sync_test"}),
+            ):
+                with self.subTest(role=role, endpoint=endpoint.__name__):
+                    with self.assertRaises(HTTPException) as raised:
+                        endpoint(current_user=user, **args)
+                    self.assertEqual(raised.exception.status_code, 403)
+        with patch.object(sync_manager, "recent_tasks", return_value=[]):
+            self.assertEqual(
+                graph_endpoint.list_knowledge_graph_sync_tasks(SimpleNamespace(role="ROLE_ADMIN")),
+                {"items": []},
+            )
 
     def test_only_admin_can_mutate_graph_versions(self):
         require_graph_mutation_role(SimpleNamespace(role="ROLE_ADMIN"))

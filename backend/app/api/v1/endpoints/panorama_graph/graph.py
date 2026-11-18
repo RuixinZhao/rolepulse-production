@@ -26,7 +26,7 @@ from app.schemas.data_governance.knowledge_graph_sync import (
     KnowledgeGraphList,
     KnowledgeGraphSyncTask,
 )
-from app.services.auth import ORGANIZATION_ROLES, ROLE_ADMIN
+from app.services.auth import ROLE_ADMIN
 from app.services.data_governance.knowledge_graph_sync import (
     KnowledgeGraphSyncManager,
     graph_summary,
@@ -90,16 +90,6 @@ def _refresh_graph_projections(
         sync_manager.mirror_graph(graph)
     except Exception:
         warnings.append("Neo4j 镜像同步失败，请检查图谱存储服务。")
-
-
-def require_graph_sync_role(current_user: AuthUser) -> None:
-    """Allow organization accounts to start full graph synchronization."""
-
-    if current_user.role not in ORGANIZATION_ROLES:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="个人用户不能同步全部岗位图谱",
-        )
 
 
 def require_graph_admin_role(current_user: AuthUser) -> None:
@@ -204,7 +194,7 @@ def list_knowledge_graphs() -> KnowledgeGraphCatalog:
 def list_knowledge_graph_sync_tasks(
     current_user: AuthUser = Depends(get_current_user),
 ) -> dict[str, list[KnowledgeGraphSyncTask]]:
-    require_graph_sync_role(current_user)
+    require_graph_admin_role(current_user)
     return {"items": sync_manager.recent_tasks()}
 
 
@@ -216,6 +206,7 @@ def list_knowledge_graph_sync_tasks(
 def create_knowledge_graph_sync_task(
     background_tasks: BackgroundTasks,
     current_user: AuthUser = Depends(get_current_user),
+    force_rebuild: bool = False,
 ) -> KnowledgeGraphSyncTask:
     """Start a manual model sync using PostgreSQL or an explicit file source."""
 
@@ -233,7 +224,7 @@ def create_knowledge_graph_sync_task(
             detail=f"治理数据文件不存在：{settings.governed_jds_path}",
         )
     try:
-        task = sync_manager.create_task()
+        task = sync_manager.create_task(force_rebuild=force_rebuild)
     except RuntimeError as error:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
@@ -251,7 +242,7 @@ def get_knowledge_graph_sync_task(
     task_id: str,
     current_user: AuthUser = Depends(get_current_user),
 ) -> KnowledgeGraphSyncTask:
-    require_graph_sync_role(current_user)
+    require_graph_admin_role(current_user)
     task = sync_manager.get_task(task_id)
     if task is None:
         raise HTTPException(

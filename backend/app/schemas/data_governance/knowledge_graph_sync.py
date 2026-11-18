@@ -56,6 +56,9 @@ class KnowledgeGraphSyncTask(_ApiModel):
     candidate_role_count: int
     generated_count: int
     unchanged_count: int
+    skipped_count: int | None = None
+    compared_unchanged_count: int | None = None
+    force_rebuild: bool = False
     excluded_record_count: int
     graph_ids: list[str]
     role_errors: dict[str, str]

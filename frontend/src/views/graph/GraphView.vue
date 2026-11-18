@@ -964,7 +964,7 @@ async function loadCatalog() {
 }
 
 async function synchronizeGraphs() {
-  if (syncing.value) return
+  if (!canSynchronizeGraphs.value || syncing.value) return
   try {
     await submitTask('graph', () => createKnowledgeGraphSyncTask())
   } catch (error) {
@@ -973,7 +973,7 @@ async function synchronizeGraphs() {
 }
 
 watch(syncTask, async (task, previous) => {
-  if (!task || taskIsActive(task.status) || !previous || !taskIsActive(previous.status)) return
+  if (!canSynchronizeGraphs.value || !task || taskIsActive(task.status) || !previous || !taskIsActive(previous.status)) return
   if (task.status === 'failed') { ElMessage.error(task.message); return }
   if (task.status === 'partial') ElMessage.warning(task.message)
   else ElMessage.success(task.message)
@@ -1146,7 +1146,7 @@ onBeforeUnmount(() => {
           <el-button @click="graphCanvas?.fitView()">居中当前视图</el-button>
           <el-popconfirm
             v-if="canSynchronizeGraphs"
-            title="将同步企业端全部岗位图谱，是否继续？"
+            title="检查治理数据并为需要处理的岗位生成草稿？"
             confirm-button-text="继续同步"
             cancel-button-text="取消"
             @confirm="synchronizeGraphs"
@@ -1157,7 +1157,7 @@ onBeforeUnmount(() => {
                 :loading="syncing"
                 data-testid="knowledge-graph-sync"
               >
-                {{ syncing ? '正在同步' : '机构图谱同步' }}
+                {{ syncing ? '正在同步' : '检查图谱更新' }}
               </el-button>
             </template>
           </el-popconfirm>
@@ -1177,7 +1177,7 @@ onBeforeUnmount(() => {
       </p>
 
       <div
-        v-if="syncTask"
+        v-if="canSynchronizeGraphs && syncTask"
         class="sync-status"
         data-testid="knowledge-graph-sync-status"
       >
@@ -1191,7 +1191,8 @@ onBeforeUnmount(() => {
         />
         <span class="muted">
           候选 {{ syncTask.candidate_role_count }} · 新版本 {{ syncTask.generated_count }} ·
-          未变化 {{ syncTask.unchanged_count }} · 排除记录 {{ syncTask.excluded_record_count }}
+          <template v-if="syncTask.skipped_count != null && syncTask.compared_unchanged_count != null">输入未变，已跳过 {{ syncTask.skipped_count }} · 重新生成后内容相同 {{ syncTask.compared_unchanged_count }}</template>
+          <template v-else>与上版内容相同 {{ syncTask.unchanged_count }}</template> · 排除记录 {{ syncTask.excluded_record_count }}
         </span>
       </div>
 

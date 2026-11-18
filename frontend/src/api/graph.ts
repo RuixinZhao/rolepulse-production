@@ -619,7 +619,7 @@ export async function listKnowledgeGraphSyncTasks(): Promise<{ items: KnowledgeG
     () => apiGet<{ items: KnowledgeGraphSyncTask[] }>('/graph/knowledge-graphs/sync-tasks'))
 }
 
-export async function createKnowledgeGraphSyncTask(): Promise<KnowledgeGraphSyncTask> {
+export async function createKnowledgeGraphSyncTask(forceRebuild = false): Promise<KnowledgeGraphSyncTask> {
   return mockOrRequest(async () => {
     await wait(240)
     const createdAt = new Date().toISOString()
@@ -630,6 +630,9 @@ export async function createKnowledgeGraphSyncTask(): Promise<KnowledgeGraphSync
       status: 'queued',
       progress: 0,
       message: '同步任务已创建',
+      force_rebuild: forceRebuild,
+      skipped_count: 0,
+      compared_unchanged_count: 0,
       current_role: null,
       input_record_count: 5,
       candidate_role_count: catalog.length,
@@ -643,7 +646,8 @@ export async function createKnowledgeGraphSyncTask(): Promise<KnowledgeGraphSync
     }
     return mockSyncTask
   }, async () => apiPost<KnowledgeGraphSyncTask>(
-    '/graph/knowledge-graphs/sync-tasks',
+    '/graph/knowledge-graphs/sync-tasks', undefined,
+    forceRebuild ? { params: { force_rebuild: true } } : undefined,
   ))
 }
 
@@ -669,6 +673,8 @@ export async function getKnowledgeGraphSyncTask(
       candidate_role_count: catalog.length,
       generated_count: 0,
       unchanged_count: catalog.length,
+      skipped_count: mockSyncTask?.force_rebuild ? 0 : catalog.length,
+      compared_unchanged_count: mockSyncTask?.force_rebuild ? catalog.length : 0,
       excluded_record_count: 2,
       graph_ids: catalog.map((item) => item.graph_id),
       role_errors: {},

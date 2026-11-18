@@ -97,6 +97,12 @@ describe('application background tasks', () => {
     expect(store.entries).toHaveLength(0)
     expect(store.activeCount).toBe(0)
   })
+  it('ignores saved graph jobs and direct graph task links for non-expert accounts', () => {
+    sessionStorage.setItem('jobgraph:background-tasks:v1:hr', JSON.stringify([{ kind: 'graph', id: 'prior-job' }]))
+    store.setOwner('hr', false)
+    store.restore('graph', 'linked-job')
+    expect(store.entries).toHaveLength(0)
+  })
   it('restores a known task link once and rejects malformed task IDs', async () => {
     vi.mocked(getTask).mockResolvedValue(task('known', 'success'))
     store.restore('upload', 'known')

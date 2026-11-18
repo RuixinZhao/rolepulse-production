@@ -48,8 +48,8 @@ def manager(tmp_path: Path, **values) -> KnowledgeGraphSyncManager:
     return KnowledgeGraphSyncManager(config, client_factory=lambda: client)
 
 
-def run_sync(sync, records):
-    task = sync.create_task()
+def run_sync(sync, records, *, force=False):
+    task = sync.create_task(force_rebuild=force)
     with patch(
         "app.services.data_governance.knowledge_graph_sync.KnowledgeGraphSourceRepository"
     ) as repository:
@@ -84,6 +84,58 @@ def test_postgres_generation_reaches_panorama_and_is_idempotent(tmp_path):
     assert len(sync.repository.all_versions()) == 1
     restarted = manager(tmp_path)
     assert restarted.get_task(second.task_id) == second
+
+
+def test_incremental_build_uses_source_after_restart_but_force_runs_model(tmp_path):
+    rows = [pg_record(), pg_record("jd_2")]
+    first = run_sync(manager(tmp_path), rows)
+    assert first.generated_count == 1
+    sync = manager(tmp_path)
+    with patch.object(sync, "_client_factory", side_effect=AssertionError("Unexpected model call")):
+        skipped = run_sync(sync, rows[::-1])
+    assert (skipped.status, skipped.skipped_count, skipped.compared_unchanged_count) == ("succeeded", 1, 0)
+    assert skipped.graph_ids == first.graph_ids
+
+    with patch.object(sync, "_client_factory", wraps=sync._client_factory) as client:
+        forced = run_sync(sync, rows, force=True)
+        client.assert_called_once()
+    assert forced.force_rebuild
+    assert (forced.generated_count, forced.skipped_count, forced.compared_unchanged_count) == (0, 0, 1)
+
+    rows[0]["industry"] = "测试行业"
+    changed = run_sync(sync, rows)
+    assert (changed.generated_count, changed.skipped_count, changed.compared_unchanged_count) == (1, 0, 0)
+
+
+def test_force_rebuild_keeps_expert_edits_made_during_generation(tmp_path):
+    sync = manager(tmp_path)
+    rows = [pg_record()]
+    run_sync(sync, rows)
+    previous = sync.repository.latest()[0]
+    expert = previous.model_copy(deep=True)
+    expert.role.definition = "专家在构建期间核实了新的职责。"
+
+    async def generate(_client, _candidate, _catalog):
+        sync.repository.replace_draft(expert)
+        return draft()
+
+    with patch("app.services.data_governance.knowledge_graph_sync.synthesize_role_draft", generate):
+        conflict = run_sync(sync, rows, force=True)
+    assert conflict.status == "failed"
+    assert "构建期间此岗位图谱已被修改" in next(iter(conflict.role_errors.values()))
+    assert conflict.generated_count == 0
+    assert sync.repository.all_versions() == (expert,)
+
+
+def test_legacy_version_without_matching_inputs_requires_one_comparison(tmp_path):
+    sync = manager(tmp_path)
+    rows = [pg_record()]
+    first = run_sync(sync, rows)
+    next((sync.repository.root / ".sync" / "input-baselines").glob("*.json")).unlink()
+    checked = run_sync(sync, rows)
+    assert checked.graph_ids == first.graph_ids
+    assert (checked.skipped_count, checked.compared_unchanged_count) == (0, 1)
+    assert run_sync(sync, rows).skipped_count == 1
 
 
 def test_existing_graph_id_survives_source_binding_and_canonical_rename(tmp_path):
@@ -220,9 +272,10 @@ def test_pg_endpoint_creates_background_task_without_legacy_file(tmp_path):
     background = BackgroundTasks()
     config = replace(sync._settings, spark_api_password="test-placeholder")
     with patch.object(endpoint, "settings", config), patch.object(endpoint, "sync_manager", sync):
-        result = endpoint.create_knowledge_graph_sync_task(background, SimpleNamespace(role="ROLE_ADMIN"))
+        result = endpoint.create_knowledge_graph_sync_task(background, SimpleNamespace(role="ROLE_ADMIN"), force_rebuild=True)
     assert result.status == "queued"
     assert result.source == "postgresql"
+    assert result.force_rebuild
     assert len(background.tasks) == 1
     assert not config.governed_jds_path.exists()
 

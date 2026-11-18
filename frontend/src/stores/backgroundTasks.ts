@@ -57,6 +57,8 @@ export const useBackgroundTaskStore = defineStore('backgroundTasks', () => {
   const entries = ref<BackgroundTask[]>([])
   const submitting = ref<Partial<Record<TaskKind, boolean>>>({})
   const ending = ref<Record<string, boolean>>({})
+  let graphTasksAllowed = false
+  const canTrack = (kind: TaskKind) => kind !== 'graph' || graphTasksAllowed
   let generation = 0
   const runners = new Map<string, { token: symbol; timer?: ReturnType<typeof setTimeout> }>()
   const activeCount = computed(() => entries.value.filter(e => !e.paused && e.data !== null && taskIsActive(e.data.status)).length)
@@ -108,6 +110,7 @@ export const useBackgroundTaskStore = defineStore('backgroundTasks', () => {
     void tick()
   }
   function track<K extends TaskKind>(kind: K, data: TaskTypes[K], resourceId?: string) {
+    if (!canTrack(kind)) return data
     const id = 'id' in data ? data.id : data.task_id
     const key = `${kind}:${id}`
     let entry = entries.value.find(e => e.key === key)
@@ -127,7 +130,7 @@ export const useBackgroundTaskStore = defineStore('backgroundTasks', () => {
     return data
   }
   async function submit<K extends TaskKind>(kind: K, create: () => Promise<TaskTypes[K]>, resourceId?: string) {
-    if (submitting.value[kind]) return null
+    if (!canTrack(kind) || submitting.value[kind]) return null
     const initialOwner = owner.value
     const initialGeneration = generation
     submitting.value[kind] = true
@@ -186,15 +189,16 @@ export const useBackgroundTaskStore = defineStore('backgroundTasks', () => {
     } finally { ending.value[key] = false }
   }
   function restore(kind: TaskKind, id: string, resourceId?: string) {
-    if (!owner.value || !/^[a-zA-Z0-9_-]{1,160}$/.test(id)) return
+    if (!canTrack(kind) || !owner.value || !/^[a-zA-Z0-9_-]{1,160}$/.test(id)) return
     const key = `${kind}:${id}`
     if (entries.value.some(e => e.key === key)) return
     entries.value.push({ key, kind, id, resourceId, data: null, warning: '', paused: false })
     persist()
     poll(entries.value[entries.value.length - 1]!)
   }
-  function setOwner(id: string) {
-    if (owner.value === id) return
+  function setOwner(id: string, allowGraphTasks = false) {
+    if (owner.value === id && graphTasksAllowed === allowGraphTasks) return
+    graphTasksAllowed = allowGraphTasks
     generation += 1
     reset()
     owner.value = id
@@ -204,6 +208,7 @@ export const useBackgroundTaskStore = defineStore('backgroundTasks', () => {
       if (!Array.isArray(saved)) return
       for (const item of saved) {
         if (!item || typeof item !== 'object' || !Object.prototype.hasOwnProperty.call(taskLabels, item.kind) || typeof item.id !== 'string') continue
+        if (!canTrack(item.kind)) continue
         const key = `${item.kind}:${item.id}`
         if (entries.value.some(e => e.key === key)) continue
         entries.value.push({ key, kind: item.kind, id: item.id, resourceId: typeof item.resourceId === 'string' ? item.resourceId : undefined, data: null, warning: '', paused: false })
