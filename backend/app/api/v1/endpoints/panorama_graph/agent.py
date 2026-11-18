@@ -5,6 +5,7 @@ import asyncio
 import hashlib
 import json
 import re
+import unicodedata
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -19,6 +20,7 @@ from app.api.v1.endpoints.panorama_graph.graph import (
 from app.schemas.data_governance.knowledge_graph_mutation import KnowledgeGraphNodeUpdate
 from app.schemas.data_governance.knowledge_graph import KnowledgeGraphValidationError, SkillCategory
 from app.services.auth import ORGANIZATION_ROLES, ROLE_ADMIN
+from app.services.data_governance.skill_weights import published_for_role, published_role_summaries, weight_snapshot
 from app.services.data_governance.graph_agent import is_write_request, interpret, sign_plan, verify_plan
 from app.services.data_governance.knowledge_graph_mutation import (
     KnowledgeGraphMutationConflictError, KnowledgeGraphMutationNotFoundError,
@@ -29,6 +31,7 @@ router = APIRouter()
 
 class AgentRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
+    weight_role_id: str | None = Field(default=None, min_length=1, max_length=200)
 
 
 class SelectedSkillRequest(BaseModel):
@@ -107,6 +110,91 @@ def _mentions(text: str, name: str) -> bool:
     # C, C++, C# and Java/JavaScript must not select each other on a write.
     return bool(name and re.search(r"(?<![A-Za-z0-9_+#])" + re.escape(name) +
                                    r"(?![A-Za-z0-9_+#])", text, re.I))
+
+
+_WEIGHT_TERM = re.compile(r"权重|占比|比重|份额|占多少")
+_WEIGHT_QUERY_WORDS = re.compile(r"查询|查一下|看看|查看|展示|列出|多少|什么|哪些|如何|怎样|[？?]")
+_WEIGHT_BOILERPLATE = re.compile(
+    r"分别|各项|各个|每一项|每项|每个|每种|所有|全部|哪些|哪个|哪项|哪种|请问|请帮我|帮我|能否|能不能|"
+    r"查询|查一下|查查|看看|看一下|看下|查看|展示|显示|列出|给我|告诉我|当前|目前|现在|这个|该岗位|"
+    r"已发布|选中|岗位|的|技能|能力|要求|原始|权重|占比|比重|份额|百分比|分布|分配|情况|明细|排名|排行|排序|列表|总共|"
+    r"快速|识别|想了解|想知道|我想|可以|看|具体|对应|相关|中|最高|最大|最低|最小|最重要|从高到低|"
+    r"各自|各|都|为|是|有|所占|占|多少|什么|如何|怎样|请|呢|吗|一下|[，。！？、：:,%?！!（）()“”‘’\s]"
+)
+
+
+def _read_weights(text: str, role_id: str | None) -> dict[str, Any] | None:
+    """Resolve live published names and stable selection without consulting a model."""
+    normalized = unicodedata.normalize("NFKC", text).casefold()
+    compact = "".join(normalized.split())
+    if role_id:
+        try:
+            graph = published_for_role(sync_manager.repository, role_id)
+        except LookupError:
+            graph = None
+        names = [graph.role.name] if graph is not None else []
+    else:
+        directory = published_role_summaries(sync_manager.repository)
+        found = []
+        for role in directory:
+            key = "".join(unicodedata.normalize("NFKC", role["role_name"]).casefold().split())
+            if key and key in compact:
+                found.append((key, role))
+        # A short job title may be contained in a more specific one.
+        longest = max((key for key, _ in found), key=len, default="")
+        remainder = compact.replace(longest, "", 1) if longest else compact
+        matches = [role for key, role in found if key == longest or key in remainder]
+        names = [role["role_name"] for role in matches]
+        graph = published_for_role(sync_manager.repository, matches[0]["role_id"]) if len(matches) == 1 else None
+    remaining = normalized
+    for name in names:
+        chars = "".join(unicodedata.normalize("NFKC", name).casefold().split())
+        if chars:
+            remaining = re.sub(r"\s*".join(re.escape(c) for c in chars), " ", remaining, count=1)
+    mentions: dict[str, set[str]] = {}
+    if graph is not None:
+        for skill in graph.skills:
+            for alias in (skill.name, *skill.aliases):
+                name = unicodedata.normalize("NFKC", alias).casefold().strip()
+                if _mentions(remaining, name):
+                    mentions.setdefault(name, set()).add(skill.id)
+    other = remaining
+    for alias in sorted(mentions, key=len, reverse=True):
+        other = other.replace(alias, " ")
+    # Target names can contain operation words, e.g. “故障恢复”.
+    if is_write_request(other) or re.search(r"权重\s*(?:设置|设定|设)?(?:为|到|至)\s*\d", other):
+        if role_id or _WEIGHT_QUERY_WORDS.search(other):
+            raise HTTPException(422, "请分别提交权重查询和修改。")
+        return None  # Existing signed write-plan workflow.
+    if not names:
+        raise HTTPException(404, "没有定位到已发布的岗位权重。请使用完整岗位名称，或选择岗位后点击“查看已发布权重”。")
+    if graph is None:
+        raise HTTPException(409, "匹配到多个已发布岗位。请在下方选择具体岗位后点击“查看已发布权重”。")
+    snapshot = weight_snapshot(graph)
+    skills = snapshot["skills"]
+    if any(len(ids) != 1 for ids in mentions.values()):
+        raise HTTPException(409, "技能别名对应多个节点，请使用完整且唯一的技能名称。")
+    if mentions:
+        other = re.sub(r"以及|和|与|、", "", other)
+    if _WEIGHT_BOILERPLATE.sub("", other).strip():
+        raise HTTPException(422, "未识别指定的技能。请使用图谱中的技能名称或别名，或只查询该岗位的技能权重占比。")
+    if mentions:
+        selected_ids = set.union(*mentions.values())
+        skills = [row for row in skills if row["skill_id"] in selected_ids]
+        if selected_ids.difference(row["skill_id"] for row in skills):
+            raise HTTPException(404, "指定技能未列入此岗位的已发布技能要求。")
+    if skills and re.search(r"最高|最大|最重要|最低|最小", other):
+        extreme = min if re.search(r"最低|最小", other) else max
+        threshold = extreme(row["weight"] for row in skills)
+        skills = [row for row in skills if row["weight"] == threshold]
+    return {
+        "kind": "query", "description": f"{graph.role.name} · 已发布技能权重（v{snapshot['version']}）",
+        "details": [], "source": "已发布岗位图谱", "token": None, "graph_id": graph.graph_id,
+        "weight_breakdown": {
+            "role_id": graph.role.id, "graph_id": graph.graph_id, "version": snapshot["version"],
+            "total_weight": snapshot["total_weight"], "requirement_count": len(snapshot["skills"]), "skills": skills,
+        },
+    }
 
 
 def _resolve_node(graph: Any, text: str, kind: str) -> Any:
@@ -214,6 +302,10 @@ async def plan_operation(payload: AgentRequest, user: AuthUser = Depends(get_cur
     if user.role not in ORGANIZATION_ROLES:
         raise HTTPException(403, "图谱 Agent 仅供企业 HR 与专家管理员使用")
     text = payload.text.strip()
+    if payload.weight_role_id or _WEIGHT_TERM.search(text):
+        result = _read_weights(text, payload.weight_role_id)
+        if result is not None:
+            return result
     graphs = sync_manager.repository.latest()
     names = list({item.role.name for item in graphs})
     intent = interpret(text, names)

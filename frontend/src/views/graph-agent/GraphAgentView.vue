@@ -88,7 +88,23 @@ async function run(action: () => Promise<void>) {
 async function prepareAgent() {
   plan.value = null
   if (!prompt.value.trim()) { error.value = '请输入想要执行的图谱操作'; return }
-  await run(async () => { plan.value = await planGraphAgent(prompt.value.trim()) })
+  const text = prompt.value.trim()
+  const contextual = /(?:当前|这个|选中的?|该)岗位/.test(text) && /权重|占比|比重|份额|占多少/.test(text)
+  await run(async () => {
+    plan.value = contextual && graph.value ? await planGraphAgent(text, graph.value.role.id) : await planGraphAgent(text)
+  })
+}
+async function checkSelectedWeights() {
+  const current = graph.value
+  if (!current) return
+  plan.value = null
+  const question = '查看当前岗位的技能权重占比'
+  prompt.value = question
+  await run(async () => {
+    plan.value = await planGraphAgent(question, current.role.id)
+    await nextTick()
+    preview.value?.scrollIntoView?.({ block: 'center' })
+  })
 }
 async function confirmAgent() {
   if (!plan.value?.token) return
@@ -200,9 +216,52 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
   <div class="agent-page" data-testid="graph-agent">
     <header class="intro"><div><span class="eyebrow">GRAPH OPERATIONS</span><h2>图谱 Agent 工作台</h2><p>选择任务，查看执行结果、版本与证据。构建任务基于已治理的岗位数据。</p></div><RouterLink to="/graph">打开全景图谱 →</RouterLink></header>
     <section class="panel" data-testid="agent-natural-language"><div class="heading"><span>AI</span><div><h3>用自然语言操作图谱</h3><p>可查询岗位、技能、职责、证据和版本；专家管理员可新增、删除、更名、调整权重及回退版本。</p></div></div>
-      <el-input v-model="prompt" type="textarea" :rows="3" maxlength="1000" show-word-limit placeholder="例如：查询后端工程师有哪些技能；把后端工程师的 Python 技能权重改为 0.8" data-testid="agent-prompt" @input="plan = null" />
+      <el-input v-model="prompt" type="textarea" :rows="3" maxlength="1000" show-word-limit placeholder="例如：后端工程师的技能权重各占多少？后端工程师的 Python 权重占比是多少？" data-testid="agent-prompt" @input="plan = null" />
       <div class="agent-actions"><el-button type="primary" :loading="busy" data-testid="agent-plan" @click="prepareAgent">理解并处理</el-button><small v-if="!isAdmin">查询可用；写操作需要专家管理员身份</small></div>
-      <div v-if="plan" ref="preview" class="plan" data-testid="agent-plan-preview"><strong>{{ plan.description }}</strong><p v-for="item in plan.details" :key="item">{{ item }}</p><div v-if="visibleTargets.length" class="matches">
+      <div v-if="plan" ref="preview" class="plan" data-testid="agent-plan-preview"><strong>{{ plan.description }}</strong>
+        <div
+          v-if="plan.weight_breakdown"
+          class="weight-results"
+          data-testid="agent-weight-results"
+        >
+          <p>本岗位共 {{ plan.weight_breakdown.requirement_count }} 项技能要求，权重合计 {{ plan.weight_breakdown.total_weight.toLocaleString('zh-CN', { maximumFractionDigits: 8 }) }}。占比按该技能权重除以岗位全部技能要求权重之和计算。</p>
+          <p v-if="!plan.weight_breakdown.total_weight">
+            当前权重合计为零，无法计算占比。
+          </p>
+          <div class="weight-table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">技能</th>
+                  <th scope="col">权重</th>
+                  <th scope="col">岗位内占比</th>
+                  <th scope="col">证据</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in plan.weight_breakdown.skills" :key="row.skill_id">
+                  <th scope="row">{{ row.name }}</th>
+                  <td>{{ row.weight }}</td>
+                  <td>{{ row.share == null ? '—' : (row.share * 100).toFixed(2) + '%' }}</td>
+                  <td>
+                    <el-button
+                      v-if="row.evidence_ids.length"
+                      link
+                      type="primary"
+                      :aria-label="'查看' + row.name + '的证据'"
+                      data-testid="agent-weight-evidence"
+                      @click="locate(plan.weight_breakdown.graph_id, [row.skill_id])"
+                    >
+                      {{ row.evidence_ids.length }} 条
+                    </el-button>
+                    <span v-else>暂无</span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <p v-for="item in plan.details" :key="item">{{ item }}</p><div v-if="visibleTargets.length" class="matches">
         <button v-for="hit in visibleTargets" :key="hit.graph_id + hit.node_id" type="button" data-testid="agent-related-role" @click="locate(hit.graph_id, [hit.node_id])"><strong>{{ hit.label }} · {{ hit.skill }}</strong><small>v{{ hit.version }} · {{ hit.status === 'draft' ? '草稿' : '已发布' }} · {{ hit.requirement_type === 'required' ? '必备' : '可选' }} · 权重 {{ hit.weight }} · {{ hit.evidence_count }} 条证据 →</small></button>
         <el-pagination v-if="(plan.targets?.length ?? 0) > 10" v-model:current-page="page" :page-size="10" :total="plan.targets?.length" layout="prev, pager, next" />
       </div><small>{{ plan.source }}<template v-if="plan.token"> · 计划 10 分钟内有效</template></small><div class="agent-actions"><el-button v-if="plan.token" type="primary" :loading="busy" data-testid="agent-execute" @click="confirmAgent">确认执行</el-button><RouterLink v-if="plan.graph_id && isAdmin" :to="{ path: '/graph-governance', query: { graph: plan.graph_id } }">查看图谱治理 →</RouterLink><el-button @click="plan = null">关闭</el-button></div></div>
@@ -225,6 +284,7 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
         <el-select v-model="selectedNode" filterable placeholder="选择节点" data-testid="agent-node-select"><el-option v-for="item in nodes" :key="item.id" :value="item.id" :label="`${item.kind} · ${item.name}`" /></el-select></div>
       <p v-if="graph" class="meta">{{ graph.graph_id }} · v{{ graph.version_meta.content_version }} · {{ graph.version_meta.status === 'draft' ? '草稿' : '已发布' }} · {{ graph.skills.length }} 个技能 · {{ graph.evidences.length }} 条证据</p>
       <el-empty v-else-if="!loadingCatalog" description="暂无可用图谱" :image-size="60" />
+      <el-button v-if="graph" :disabled="busy" data-testid="agent-selected-weights" @click="checkSelectedWeights">查看已发布权重</el-button>
       <div v-if="selected" class="evidence"><strong>“{{ selected.name }}”的关联证据</strong><p v-if="!evidence.length">该节点当前没有可展示的直接关联证据。</p><ul v-else><li v-for="item in evidence" :key="item.id"><b>{{ item.source_ref }}</b> · {{ item.observed_at }} · 置信度 {{ item.confidence }}<br>{{ item.excerpt }}</li></ul></div>
       <div v-if="isAdmin && graph" class="operations"><div class="inline"><el-input v-model="newName" placeholder="节点新名称" data-testid="agent-new-name" /><el-button :disabled="!selected" :loading="busy" data-testid="agent-rename" @click="renameNode">修改名称</el-button><el-button type="danger" plain :disabled="!selected || selected.kind === '岗位'" :loading="busy" data-testid="agent-delete" @click="deleteNode">删除节点</el-button></div>
         <div v-if="requirement" class="inline"><span>岗位技能权重</span><el-input-number v-model="weight" :min="0" :max="1" :step="0.05" :precision="3" /><el-button :disabled="weight === requirement.weight" :loading="busy" data-testid="agent-weight" @click="previewSkill('update_weight')">预览权重修改</el-button></div>
@@ -237,4 +297,5 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
 
 <style scoped>
 .agent-page{max-width:1400px;margin:auto;display:grid;gap:18px}.intro{display:flex;justify-content:space-between;align-items:center;gap:16px}.intro h2{margin:5px 0;font-size:26px}.intro p,.heading p,.meta,.operations small{color:#667085}.intro a,a{color:#006cff;text-decoration:none}.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.panel{background:#fff;border:1px solid #e6eaf2;border-radius:10px;padding:24px}.heading{display:flex;gap:12px;align-items:flex-start;margin-bottom:18px}.heading>span{color:#006cff;background:#eef5ff;padding:8px;border-radius:8px;font-weight:700}.heading h3{margin:0 0 4px}.heading p{margin:0;font-size:13px}.inline,.fields{display:flex;gap:10px}.fields>*{flex:1}.inline .el-input{flex:1}.inline .el-select{width:150px}.task,.evidence,.plan{background:#f5f8fc;border-radius:8px;margin-top:18px;padding:14px}.agent-actions{display:flex;align-items:center;gap:12px;margin-top:14px}.plan p,.plan small{color:#667085}.task small{display:block;color:#667085;margin-top:8px}.task p{color:#b42318}.matches{max-height:240px;overflow:auto;margin-top:12px}.matches button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:10px;border:0;border-bottom:1px solid #edf0f5;background:white;text-align:left;cursor:pointer}.matches small{color:#667085}.evidence ul{padding-left:20px;max-height:240px;overflow:auto}.evidence li{margin:10px 0;line-height:1.6}.operations{display:grid;gap:10px;margin:18px 0}@media(max-width:800px){.grid{grid-template-columns:1fr}.fields,.inline{flex-wrap:wrap}.intro{align-items:flex-start;flex-direction:column}}
+.weight-results p{font-size:13px}.weight-table-scroll{max-height:340px;overflow:auto}.weight-results table{width:100%;border-collapse:collapse;text-align:left}.weight-results td,.weight-results th{padding:8px 10px;border-bottom:1px solid #e3e8ee}.weight-results thead th{position:sticky;top:0;background:#f5f8fc}.weight-results td{font-variant-numeric:tabular-nums}
 </style>

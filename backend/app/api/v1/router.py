@@ -10,7 +10,7 @@ from app.api.v1.endpoints.emerging_role_radar import (
 from app.api.v1.endpoints.evaluation_ops import dashboard, evaluation, health, system
 from app.api.v1.endpoints.evidence_audit import evidences, external_evidence, reviews
 from app.api.v1.endpoints.matching_diagnosis import enterprise, matching
-from app.api.v1.endpoints.panorama_graph import agent, graph
+from app.api.v1.endpoints.panorama_graph import agent, graph, weights
 from app.api.v1.endpoints.role_evolution import evolution, jobs
 from app.api.v1.endpoints.talent_profile import resumes
 from app.api.v1.endpoints import auth
@@ -35,6 +35,7 @@ api_router.include_router(jobs.router, prefix="/jobs", tags=["jobs"])
 api_router.include_router(enterprise.router, prefix="/enterprise", tags=["enterprise"])
 api_router.include_router(evolution.router, prefix="/evolution", tags=["evolution"])
 api_router.include_router(graph.router, prefix="/graph", tags=["graph"])
+api_router.include_router(weights.router, prefix="/graph/weights", tags=["graph-weights"])
 api_router.include_router(agent.router, prefix="/graph/agent", tags=["graph-agent"])
 api_router.include_router(evidences.router, tags=["evidences"])
 api_router.include_router(external_evidence.router, prefix="/external-evidence", tags=["external-evidence"])

@@ -137,6 +137,32 @@ describe('graph agent workspace', () => {
     wrapper.unmount()
   })
 
+  it('shows the normalized shares for the selected published role in HR mode', async () => {
+    session.activeRole = 'enterprise_admin'
+    const source = knowledgeGraphData
+    api.planGraphAgent.mockResolvedValue({
+      kind: 'query', description: source.role.name, details: [], source: '已发布岗位图谱', token: null,
+      weight_breakdown: {
+        graph_id: source.graph_id, role_id: source.role.id, version: 1, total_weight: 2, requirement_count: 3,
+        skills: [{ skill_id: source.skills[0].id, name: source.skills[0].name, weight: .8, share: .4, evidence_ids: [source.evidences[0].id] }],
+      },
+    })
+    const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })
+    await flushPromises()
+    await wrapper.get('[data-testid="agent-selected-weights"]').trigger('click')
+    await flushPromises()
+    expect(api.planGraphAgent).toHaveBeenCalledWith('查看当前岗位的技能权重占比', source.role.id)
+    const panel = wrapper.get('[data-testid="agent-weight-results"]')
+    expect(panel.text()).toContain('权重合计 2')
+    expect(panel.text()).toContain('40.00%')
+    expect(panel.get('tbody tr').text()).toContain('0.8')
+    expect(wrapper.find('[data-testid="agent-execute"]').exists()).toBe(false)
+    await panel.get('[data-testid="agent-weight-evidence"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.evidence').text()).toContain(source.skills[0].name)
+    wrapper.unmount()
+  })
+
   it('shows read-only query results without an execute button', async () => {
     api.planGraphAgent.mockResolvedValue({ kind: 'query', description: '岗位技能', details: ['Python · 必备'], source: '规则识别', token: null })
     const wrapper = mount(GraphAgentView, { global: { plugins: [ElementPlus], stubs: { RouterLink: true } } })

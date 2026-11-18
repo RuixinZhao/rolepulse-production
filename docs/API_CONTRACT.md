@@ -1346,3 +1346,11 @@ HR 和专家通过 `GET /enterprise/talent-pool` 选择已授权简历，通过 
 图谱 Agent：`POST /graph/agent/plan` 支持按技能名或别名反查岗位（如“c++和什么岗位有关系”），逐条返回含 graph_id、node_id 的实际岗位技能要求，包含版本状态、权重及证据数。无关联返回空结果，查询不签发执行令牌。企业 HR 可查询当前图谱；完整草稿历史、启动构建与修改仅限专家管理员。搜索结果的 source_ids_by_graph 标记每个版本内对应的节点。
 
 专家可用 `POST /graph/agent/selected-plan` 指定 graph_id，按 node_id 调整技能权重，或指定技能名和类别新增岗位技能关系。预览后经 `POST /graph/agent/execute` 确认，执行时检查用户、版本、内容签名及权限，另存为新草稿，不覆盖原图。
+
+图谱 Agent 的已发布权重快查沿用 `POST /graph/agent/plan`。HR 或专家可用完整岗位名查询“后端工程师的技能权重占比”，也可询问其中一项技能或别名。已选择岗位时传入 `weight_role_id` 和文本“查看当前岗位的技能权重占比”可消除同名歧义。响应中的 `weight_breakdown` 包含发布版本、全岗位要求数、总权重和技能明细。`weight` 是原始权重；`share` 是该权重除以该岗位全部已发布要求的权重之和，即使筛选单项技能也使用相同分母。总权重为零时占比为空。该查询返回 `kind=query` 与 `token=null`。
+
+### 岗位技能权重与需求趋势
+
+登录账号可读取 `GET /graph/weights/roles`、`GET /graph/weights/roles/{role_id}` 和对应的 `/skills/{skill_id}/history`、`/skills/{skill_id}/market`。原始权重取自岗位已发布的技能要求，占比分母为该版全部要求的权重之和，分母为零时占比为空。历史按已发布版本排序，旧记录缺少的发布时间保留为空。岗位或技能缺少唯一市场映射时，市场接口返回状态和空序列。可计算季度中的零提及和无法计算季度的空值分别保留。
+
+专家在 `/skill-weights` 核对证据，通过 `POST /graph/weights/roles/{role_id}/publish` 提交基准图谱 ID、发布理由和各技能的新权重及关联证据 ID。相同请求可安全重试。待处理的新草稿或基准版本过期返回冲突。发布时间和发布人保存在图谱存储的版本审计记录中。发布后图谱与匹配目录使用同一版要求。需要修正权重时可基于现行版本恢复原值并说明原因，以保留版本历史。

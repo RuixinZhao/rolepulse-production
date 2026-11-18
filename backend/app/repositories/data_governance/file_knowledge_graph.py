@@ -3,16 +3,49 @@
 from __future__ import annotations
 
 import json
+import os
+import re
+from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
-from threading import RLock
+from threading import RLock, local
 from typing import Iterable
 
 from pydantic import ValidationError
 
 from app.schemas.data_governance.knowledge_graph import (
+    GRAPH_ID_PATTERN,
     JobKnowledgeGraph,
     KnowledgeGraphValidationError,
 )
+
+
+_PROCESS_LOCK = RLock()
+_HELD_ROOTS = local()
+
+
+@contextmanager
+def _interprocess_lock(path: Path):
+    with path.open("a+b") as handle:
+        if os.name == "nt":
+            import msvcrt
+            if handle.seek(0, os.SEEK_END) == 0:
+                handle.write(b"0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 class FileKnowledgeGraphRepository:
@@ -20,7 +53,61 @@ class FileKnowledgeGraphRepository:
 
     def __init__(self, root: Path) -> None:
         self._root = root.resolve()
-        self._lock = RLock()
+
+    @contextmanager
+    def write_lock(self):
+        """Serialize version allocation, file replacement and catalogue publication."""
+        with _PROCESS_LOCK:
+            held = getattr(_HELD_ROOTS, "roots", set())
+            if self.root in held:
+                yield
+                return
+            self.root.mkdir(parents=True, exist_ok=True)
+            with _interprocess_lock(self.root / ".evolution-publication.lock"):
+                _HELD_ROOTS.roots = held | {self.root}
+                try:
+                    yield
+                finally:
+                    _HELD_ROOTS.roots = held
+
+    def weight_intent_path(self, role_id: str) -> Path:
+        if not re.fullmatch(r"role_[a-z0-9]+(?:_[a-z0-9]+)*", role_id):
+            raise ValueError("无效岗位编号")
+        return self.root / ".sync" / "weight-intents" / f"{role_id}.json"
+
+    def _check_reservation(self, graph: JobKnowledgeGraph, request_key: str | None = None) -> None:
+        path = self.weight_intent_path(graph.role.id)
+        if path.exists():
+            intent = json.loads(path.read_text(encoding="utf-8"))
+            if not request_key or intent["request_key"] != request_key:
+                raise FileExistsError("此岗位有待完成的权重发布，请先在权重中心重试发布")
+
+    @staticmethod
+    def write_json(path: Path, payload: dict) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_name(f".{path.name}.tmp")
+        with temporary.open("w", encoding="utf-8") as stream:
+            json.dump(payload, stream, ensure_ascii=False, indent=2)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        temporary.replace(path)
+
+    def _receipt_path(self, graph_id: str) -> Path:
+        return self.root / ".sync" / "publications" / f"{graph_id}.json"
+
+    def publication_record(self, graph: JobKnowledgeGraph) -> dict:
+        path = self._receipt_path(graph.graph_id)
+        if graph.version_meta.status != "published" or not path.exists():
+            return {}
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def _record_publication(self, graph: JobKnowledgeGraph, *, actor: str | None, reason: str | None = None, request_key: str | None = None) -> None:
+        self.write_json(self._receipt_path(graph.graph_id), {
+            "graph_id": graph.graph_id,
+            "published_at": datetime.now(timezone.utc).isoformat(),
+            "actor_id": actor, "reason": reason, "request_key": request_key,
+        })
 
     @property
     def root(self) -> Path:
@@ -96,15 +183,17 @@ class FileKnowledgeGraphRepository:
     def versions_for_role(self, role_id: str) -> tuple[JobKnowledgeGraph, ...]:
         """Return every immutable version for one stable canonical role ID."""
 
-        return tuple(sorted(
-            (
-                graph
-                for graph in self.all_versions()
-                if graph.role.id == role_id
-            ),
-            key=lambda graph: graph.version_meta.content_version,
-            reverse=True,
-        ))
+        if not re.fullmatch(r"role_[a-z0-9]+(?:_[a-z0-9]+)*", role_id):
+            return ()
+        versions = []
+        slug = role_id.removeprefix("role_")
+        for path in self.root.glob(f"{slug}_v*.json"):
+            match = GRAPH_ID_PATTERN.fullmatch(path.stem)
+            if match and match["role_name"] == slug:
+                graph = self.get(path.stem)
+                if graph:
+                    versions.append(graph)
+        return tuple(sorted(versions, key=lambda g: g.version_meta.content_version, reverse=True))
 
     def _source_bindings(self) -> dict[str, str]:
         path = self._root / ".sync" / "source-role-bindings.json"
@@ -140,7 +229,7 @@ class FileKnowledgeGraphRepository:
         return legacy
 
     def bind_source_role(self, source_role_id: str, graph_role_id: str) -> None:
-        with self._lock:
+        with self.write_lock():
             bindings = self._source_bindings()
             if bindings.get(source_role_id) == graph_role_id:
                 return
@@ -156,60 +245,44 @@ class FileKnowledgeGraphRepository:
             )
             temporary.replace(path)
 
-    def save(self, graph: JobKnowledgeGraph) -> Path:
+    def save(self, graph: JobKnowledgeGraph, *, publication: dict | None = None) -> Path:
         validated = self._validate(graph.model_dump(mode="json"))
         path = self._path(validated.graph_id)
-        payload = (
-            json.dumps(
-                validated.model_dump(mode="json"),
-                ensure_ascii=False,
-                indent=2,
-            )
-            + "\n"
-        )
-        with self._lock:
-            self._root.mkdir(parents=True, exist_ok=True)
+        payload = validated.model_dump(mode="json")
+        with self.write_lock():
+            self._check_reservation(validated, (publication or {}).get("request_key"))
             if path.exists():
-                existing = path.read_text(encoding="utf-8")
-                if existing != payload:
-                    raise FileExistsError(
-                        f"图谱版本 {validated.graph_id} 已存在且内容不同"
-                    )
+                if self.get(graph.graph_id) != validated:
+                    raise FileExistsError(f"图谱版本 {validated.graph_id} 已存在且内容不同")
                 return path
-            temporary = path.with_name(f".{path.name}.tmp")
-            temporary.write_text(payload, encoding="utf-8")
-            temporary.replace(path)
+            if publication:
+                self._record_publication(validated, **publication)
+            self.write_json(path, payload)
         return path
 
-    def replace_draft(self, graph: JobKnowledgeGraph) -> Path:
+    def replace_draft(self, graph: JobKnowledgeGraph, *, published_by: str | None = None) -> Path:
         validated = self._validate(graph.model_dump(mode="json"))
         path = self._path(validated.graph_id)
-        existing = self.get(validated.graph_id)
-        if existing is None:
-            raise FileNotFoundError(f"知识图谱 {validated.graph_id} 不存在")
-        if existing.version_meta.status != "draft":
-            raise PermissionError("已发布图谱不可直接修改，请先创建新草稿版本")
-        payload = (
-            json.dumps(
-                validated.model_dump(mode="json"),
-                ensure_ascii=False,
-                indent=2,
-            )
-            + "\n"
-        )
-        with self._lock:
-            temporary = path.with_name(f".{path.name}.tmp")
-            temporary.write_text(payload, encoding="utf-8")
-            temporary.replace(path)
+        with self.write_lock():
+            self._check_reservation(validated)
+            existing = self.get(validated.graph_id)
+            if existing is None:
+                raise FileNotFoundError(f"知识图谱 {validated.graph_id} 不存在")
+            if existing.version_meta.status != "draft":
+                raise PermissionError("已发布图谱不可直接修改，请先创建新草稿版本")
+            if validated.version_meta.status == "published":
+                self._record_publication(validated, actor=published_by)
+            self.write_json(path, validated.model_dump(mode="json"))
         return path
 
     def delete_draft(self, graph_id: str) -> None:
-        graph = self.get(graph_id)
-        if graph is None:
-            raise FileNotFoundError(f"知识图谱 {graph_id} 不存在")
-        if graph.version_meta.status != "draft":
-            raise PermissionError("已发布图谱不可删除")
-        with self._lock:
+        with self.write_lock():
+            graph = self.get(graph_id)
+            if graph is None:
+                raise FileNotFoundError(f"知识图谱 {graph_id} 不存在")
+            self._check_reservation(graph)
+            if graph.version_meta.status != "draft":
+                raise PermissionError("已发布图谱不可删除")
             self._path(graph_id).unlink()
 
     def save_many(

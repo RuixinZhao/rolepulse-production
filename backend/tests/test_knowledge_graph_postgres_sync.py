@@ -220,7 +220,7 @@ def test_pg_endpoint_creates_background_task_without_legacy_file(tmp_path):
     background = BackgroundTasks()
     config = replace(sync._settings, spark_api_password="test-placeholder")
     with patch.object(endpoint, "settings", config), patch.object(endpoint, "sync_manager", sync):
-        result = endpoint.create_knowledge_graph_sync_task(background, SimpleNamespace(role="ROLE_HR"))
+        result = endpoint.create_knowledge_graph_sync_task(background, SimpleNamespace(role="ROLE_ADMIN"))
     assert result.status == "queued"
     assert result.source == "postgresql"
     assert len(background.tasks) == 1
@@ -291,7 +291,7 @@ def test_sync_requires_spark_credentials_but_does_not_delete_saved_graphs(tmp_pa
     saved = sync.repository.all_versions()
     with patch.object(endpoint, "settings", sync._settings), patch.object(endpoint, "sync_manager", sync):
         with pytest.raises(HTTPException) as error:
-            endpoint.create_knowledge_graph_sync_task(BackgroundTasks(), SimpleNamespace(role="ROLE_HR"))
+            endpoint.create_knowledge_graph_sync_task(BackgroundTasks(), SimpleNamespace(role="ROLE_ADMIN"))
     assert error.value.status_code == 503
     assert sync.repository.all_versions() == saved
 

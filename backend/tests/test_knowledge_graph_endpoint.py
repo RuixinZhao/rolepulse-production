@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from contextlib import nullcontext
+
 import json
 import sys
 from types import ModuleType
@@ -376,6 +378,7 @@ class KnowledgeGraphEndpointTests(unittest.TestCase):
         admin = SimpleNamespace(role="ROLE_ADMIN")
         session = Mock()
         repository = Mock()
+        repository.write_lock.return_value = nullcontext()
         publication = JobCatalogPublication(
             job_id=draft.role.id,
             job_version_id=draft.graph_id,
@@ -406,7 +409,7 @@ class KnowledgeGraphEndpointTests(unittest.TestCase):
             patch.object(graph_endpoint, "_refresh_graph_projections"),
         ):
             repository.replace_draft.side_effect = (
-                lambda *_: events.append("file")
+                lambda *_, **kwargs: events.append("file")
             )
             result = publish_knowledge_graph(draft.graph_id, admin, session)
 
@@ -417,6 +420,7 @@ class KnowledgeGraphEndpointTests(unittest.TestCase):
         draft = graph_version(2)
         admin = SimpleNamespace(role="ROLE_ADMIN")
         repository = Mock()
+        repository.write_lock.return_value = nullcontext()
 
         with (
             patch.object(

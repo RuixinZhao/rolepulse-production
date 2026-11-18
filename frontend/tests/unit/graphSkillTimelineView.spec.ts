@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   getSkillTimeline: vi.fn(),
 }))
 vi.mock('@/api/graph', () => api)
-vi.mock('@/stores/app', () => ({ useAppStore: () => ({ activeRole: 'user' }) }))
+vi.mock('@/stores/app', () => ({ useAppStore: () => ({ activeRole: 'admin' }) }))
 vi.mock('vue-router', () => ({ useRoute: () => ({ query: {} }), useRouter: () => ({ replace: vi.fn() }) }))
 
 const skill = { id: 'skill:python', label: 'Python', kind: 'skill', graphIds: ['g_v1'], sourceIds: ['skill_python'], records: [] }
@@ -37,7 +37,7 @@ describe('skill time details', () => {
     const wrapper = mount(GraphView, { global: {
       plugins: [createPinia()],
       directives: { loading: {} },
-      stubs: { DataState: SlotStub, Nebula3DGraph: CanvasStub, ClassicGraphView: CanvasStub, RouterLink: SlotStub,
+      stubs: { GraphSkillWeights: true, DataState: SlotStub, Nebula3DGraph: CanvasStub, ClassicGraphView: CanvasStub, RouterLink: SlotStub,
         'el-button': SlotStub, 'el-tag': SlotStub, 'el-select': SlotStub, 'el-option': SlotStub,
         'el-switch': SlotStub, 'el-input': SlotStub, 'el-tooltip': SlotStub, 'el-dialog': SlotStub,
         'el-pagination': SlotStub, 'el-skeleton': SlotStub, 'el-alert': SlotStub,

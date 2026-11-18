@@ -133,3 +133,23 @@ def test_two_verified_product_manager_ids_share_one_evidence_scope(monkeypatch):
     unrelated = svc.quarter_workspace("different-role-with-same-name")
     assert not unrelated["shared_evidence"] and not unrelated["skills"]
     assert requested == [AI_PRODUCT_MANAGER_ROLE_IDS] * 4 + ["different-role-with-same-name"]
+
+
+def test_published_skill_market_preserves_gaps_aliases_and_punctuation(monkeypatch):
+    data = [
+        record("a", "2025-10-01", ["C++", "C#", "Kubernetes"], source_url="https://example.org/jobs/a"),
+        record("b", "2026-04-01", ["C#"], source_url="javascript:alert(1)"),
+    ]
+    svc = service_for(data, monkeypatch)
+    cpp = svc.published_skill_market("ios", "graph_cpp", "C++", [])
+    p = {x["period"]: x for x in cpp["points"]}
+    assert cpp["status"] == "available" and cpp["skill_id"] == "graph_cpp"
+    assert p["2025-Q4"]["mentions"] == 1 and p["2025-Q4"]["rate"] == 1
+    assert p["2025-Q4"]["evidences"][0]["source_url"] == "https://example.org/jobs/a"
+    assert p["2026-Q1"]["rate"] is None and p["2026-Q2"]["rate"] == 0
+    assert not p["2025-Q4"]["sufficient"]
+    assert svc.published_skill_market("ios", "local", "K8s", ["Kubernetes"])["status"] == "available"
+    assert svc.published_skill_market("ios", "local", "unknown", ["C++", "C#"])["status"] == "unmapped_skill"
+    assert svc.published_skill_market("wrong", "local", "C++", [])["status"] == "unmapped_role"
+    sharp = svc.published_skill_market("ios", "sharp", "C#", [])
+    assert next(x for x in sharp["points"] if x["period"] == "2026-Q2")["evidences"][0]["source_url"] is None

@@ -48,11 +48,20 @@ def test_skill_timeline_uses_only_linked_evidence_and_preserves_version_dates(tm
     monkeypatch.setattr(endpoints, "_refresh_local_graph_index", lambda: repository.latest())
     monkeypatch.setattr(endpoints, "sync_manager", SimpleNamespace(repository=repository))
     with TestClient(app) as client:
-        response = client.get("/api/v1/graph/skill-timeline", params={"node_id": node.node_id})
-        assert response.status_code == 200
-        assert response.json()["versions"] == result["versions"]
-        missing = client.get("/api/v1/graph/skill-timeline", params={"node_id": "missing"})
-        assert missing.status_code == 404
+        params = {"node_id": node.node_id}
+        assert client.get("/api/v1/graph/skill-timeline", params=params).status_code == 401
+        from app.api.dependencies import get_current_user
+        from app.services.auth import ROLE_ADMIN, ROLE_USER
+        for role in (ROLE_USER, ROLE_ADMIN):
+            app.dependency_overrides[get_current_user] = lambda role=role: SimpleNamespace(role=role)
+            try:
+                response = client.get("/api/v1/graph/skill-timeline", params=params)
+                assert response.status_code == 200
+                expected = [v for v in result["versions"] if role == ROLE_ADMIN or v["status"] == "published"]
+                assert response.json()["versions"] == expected
+                assert client.get("/api/v1/graph/skill-timeline", params={"node_id": "missing"}).status_code == 404
+            finally:
+                app.dependency_overrides.pop(get_current_user)
 
 
 def test_unrelated_role_with_same_skill_id_is_not_mixed(tmp_path):

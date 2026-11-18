@@ -1,3 +1,4 @@
+import { getRoleWeights, type WeightedSkill } from './skillWeights'
 import { apiDelete, apiGet, apiPatch, apiPost, mockOrRequest, wait } from './client'
 import {
   knowledgeGraphData,
@@ -40,6 +41,14 @@ export interface GraphAgentPlan {
   source: string
   token: string | null
   graph_id?: string
+  weight_breakdown?: {
+    role_id: string
+    graph_id: string
+    version: number
+    total_weight: number
+    requirement_count: number
+    skills: WeightedSkill[]
+  }
   targets?: Array<{ graph_id: string; node_id: string; label: string; skill: string; status: string; version: number; requirement_type: string; weight: number; evidence_count: number }>
 }
 
@@ -51,10 +60,20 @@ export interface GraphAgentResult {
   warnings: string[]
 }
 
-export async function planGraphAgent(text: string): Promise<GraphAgentPlan> {
-  return mockOrRequest(
-    () => { throw new Error('自然语言操作需要连接真实后端，请切换到真实服务模式。') },
-    () => apiPost<GraphAgentPlan>('/graph/agent/plan', { text }),
+export async function planGraphAgent(text: string, weightRoleId?: string): Promise<GraphAgentPlan> {
+  return mockOrRequest<GraphAgentPlan>(
+    async () => {
+      if (!weightRoleId || text !== '查看当前岗位的技能权重占比') {
+        throw new Error('自然语言操作需要连接真实后端，请切换到真实服务模式。')
+      }
+      const role = await getRoleWeights(weightRoleId)
+      return {
+        kind: 'query', token: null, graph_id: role.graph_id, details: [], source: '示例岗位图谱',
+        description: role.role_name + ' · 已发布技能权重（v' + role.version + '）',
+        weight_breakdown: { ...role, requirement_count: role.skills.length },
+      }
+    },
+    () => apiPost<GraphAgentPlan>('/graph/agent/plan', { text, weight_role_id: weightRoleId }),
   )
 }
 
@@ -225,7 +244,7 @@ function mockCollectionField(collection: KnowledgeGraphCollection) {
       : collection
 }
 
-function saveMockGraph(graph: JobKnowledgeGraph) {
+export function saveMockGraph(graph: JobKnowledgeGraph) {
   mockKnowledgeGraphs.set(graph.graph_id, structuredClone(graph))
   return structuredClone(graph)
 }

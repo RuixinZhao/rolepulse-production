@@ -6,7 +6,7 @@ import hashlib
 import json
 import unicodedata
 from typing import Any
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
@@ -535,6 +535,61 @@ class RoleEvolutionService:
             return self.temporal.quarter_history(previous_period, current_period)
         except ValueError as error:
             raise RoleEvolutionServiceError(str(error), 400207, 400) from error
+
+    def published_skill_market(self, role_id: str, skill_id: str, name: str, aliases: list[str]) -> dict[str, Any]:
+        """Quarter observations for one verified requirement in a published graph."""
+        result = {"role_id": role_id, "skill_id": skill_id, "status": "unmapped_role", "points": []}
+        try:
+            role = self._role(role_id)
+        except RoleEvolutionServiceError as error:
+            if error.http_status == 404:
+                return result
+            raise
+        # The management lookup also accepts display names. Public charts require
+        # an exact canonical role ID, so duplicate names can never pool data here.
+        if role.id != role_id:
+            return result
+        history = self._quarter_analysis(role, None, None)
+        quarters = history["quarters"]
+        observed = {key: item["name"] for q in quarters for key, item in q["skills"].items()}
+        if not observed:
+            return {**result, "status": "no_data"}
+        names = {_normalized(name)}
+        candidates = [key for key, label in observed.items() if _normalized(label) in names]
+        if not candidates:
+            names = {_normalized(alias) for alias in aliases}
+            candidates = [key for key, label in observed.items() if _normalized(label) in names]
+        if len(candidates) != 1:
+            return {**result, "status": "unmapped_skill"}
+        key = candidates[0]
+        points = []
+        ids = set()
+        for q in quarters:
+            entry = q["skills"].get(key, {})
+            rate = skill_frequency(q, key)
+            refs = entry.get("evidence_ids", [])[:3]
+            ids.update(refs)
+            count, companies, sources = (q[k] for k in ("observable_jd_count", "observable_company_count", "observable_source_count"))
+            points.append({
+                "period": q["id"], "rate": rate, "mentions": entry.get("evidence_count", 0) if rate is not None else None,
+                "sample_count": count, "company_count": companies, "source_count": sources,
+                "sufficient": rate is not None and count >= 10 and companies >= 3 and sources >= 2,
+                "observation_only_count": q.get("observation_only_count", 0), "evidence_ids": refs,
+            })
+        excerpts = {}
+        for item in self.temporal.evidences(ids, skill_name=observed[key]):
+            evidence = {k: item.get(k) for k in ("id", "excerpt", "company", "title")}
+            url = item.get("source_url")
+            try:
+                parsed = urlsplit(url) if isinstance(url, str) else None
+                valid = parsed and parsed.scheme in {"http", "https"} and parsed.hostname and not parsed.username and not parsed.password
+            except ValueError:
+                valid = False
+            evidence["source_url"] = url if valid else None
+            excerpts[item["id"]] = evidence
+        for point in points:
+            point["evidences"] = [excerpts[ref] for ref in point["evidence_ids"] if ref in excerpts]
+        return {**result, "status": "available", "points": points}
 
     def quarter_workspace(
         self, job_id: str, previous_period: str | None = None, current_period: str | None = None, skill_id: str = "all"

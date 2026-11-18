@@ -4,6 +4,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from 'vue-router'
 import DataState from '@/components/DataState.vue'
+import GraphSkillWeights from '../skill-weights/GraphSkillWeights.vue'
 import ClassicGraphView from '@/components/graph/ClassicGraphView.vue'
 import { useBackgroundTaskStore, taskIsActive } from '@/stores/backgroundTasks'
 import {
@@ -196,6 +197,25 @@ const selectedSummary = computed(() => graphCatalog.value.find(
 ) ?? null)
 
 const selectedGraph = computed(() => graphCache.value[selectedGraphId.value] ?? null)
+const trendFocus = ref<{graphId: string; skillId: string; name: string} | null>(null)
+const trendArea = ref<HTMLElement>()
+const weightRoles = computed(() => {
+  if (selectedNode.value?.kind === 'skill' && !trendFocus.value) {
+    const ids = new Set(selectedNode.value.graphIds)
+    const items = graphCatalog.value.filter(item => ids.has(item.graph_id))
+    return Array.from(new Map(items.map(item => [item.role_id, item])).values())
+  }
+  return selectedSummary.value ? [selectedSummary.value] : []
+})
+const trendName = computed(() => trendFocus.value?.name || (selectedNode.value?.kind === 'skill' ? selectedNode.value.label : ''))
+function showRoleSkill(skillId: string) {
+  const graph = selectedGraph.value
+  const skill = graph?.skills.find(item => item.id === skillId)
+  if (!graph || !skill) return
+  trendFocus.value = {graphId: graph.graph_id, skillId, name: skill.name}
+  void nextTick(() => trendArea.value?.scrollIntoView?.({block: 'nearest'}))
+}
+watch([selectedNodeId, selectedGraphId], () => {trendFocus.value = null})
 const rollbackVersionOptions = computed(() => graphVersions.value.filter(
   (item) => item.graph_id !== selectedGraphId.value,
 ))
@@ -292,18 +312,12 @@ const selectedRelatedResponsibilities = computed(() => selectedRelatedNodes.valu
 const selectedGraphResponsibilities = computed(() => {
   const graph = selectedGraph.value
   if (!graph) return []
-  const skillById = new Map(graph.skills.map((skill) => [skill.id, skill.name] as const))
-  const skillIdsByResponsibility = new Map<string, string[]>()
-  graph.responsibility_skills.forEach((relation) => {
-    const skillName = skillById.get(relation.skill_id)
-    if (!skillName) return
-    const names = skillIdsByResponsibility.get(relation.responsibility_id) ?? []
-    names.push(skillName)
-    skillIdsByResponsibility.set(relation.responsibility_id, names)
-  })
-  return graph.responsibilities.map((responsibility) => ({
+  const skillById = new Map(graph.skills.map(skill => [skill.id, skill]))
+  return graph.responsibilities.map(responsibility => ({
     ...responsibility,
-    skillNames: skillIdsByResponsibility.get(responsibility.id) ?? [],
+    skills: graph.responsibility_skills
+      .filter(relation => relation.responsibility_id === responsibility.id)
+      .flatMap(relation => skillById.get(relation.skill_id) ?? []),
   }))
 })
 
@@ -709,7 +723,8 @@ async function highlightNebulaSearchNode(nodeId: string) {
     searchedDetailGraph.value = detailGraph
     selectedNode.value = target
     selectedNodeId.value = nodeId
-    selectedGraphId.value = ''
+    if (target?.kind === 'role' && target.graphIds[0]) await loadRoleDetail(target.graphIds[0])
+    else if (!target?.graphIds.includes(selectedGraphId.value)) selectedGraphId.value = ''
 
     if (target?.kind === 'responsibility') {
       selectedNodeId.value = target.graphIds
@@ -748,7 +763,7 @@ async function handleSearchSelection(nodeId: string) {
   const graphId = option.graphId ?? (option.graphIds.length === 1 ? option.graphIds[0] : '')
   if (graphId) {
     await loadRoleDetail(graphId)
-  } else {
+  } else if (!option.graphIds.includes(selectedGraphId.value)) {
     selectedGraphId.value = ''
   }
 }
@@ -758,7 +773,8 @@ function handleNodeSelect(node: UnifiedKnowledgeGraphNode | null) {
     selectedNode.value = node
     selectedNodeId.value = node?.id ?? ''
     searchSelection.value = node?.id ?? ''
-    selectedGraphId.value = ''
+    if (node?.kind === 'role' && node.graphIds[0]) void loadRoleDetail(node.graphIds[0])
+    else if (!node?.graphIds.includes(selectedGraphId.value)) selectedGraphId.value = ''
     searchedDetailGraph.value = null
     return
   }
@@ -1003,7 +1019,7 @@ watch(
 )
 
 watch(
-  () => selectedNode.value?.kind === 'skill' ? selectedNode.value.id : '',
+  () => canManageGraphNodes.value && selectedNode.value?.kind === 'skill' ? selectedNode.value.id : '',
   async (nodeId) => {
     const version = ++skillTimelineRequestVersion
     skillTimeline.value = null
@@ -1341,6 +1357,10 @@ onBeforeUnmount(() => {
         </section>
 
         <aside class="panel graph-overview">
+          <div v-if="selectedGraph || selectedNode?.kind === 'skill'" ref="trendArea">
+            <GraphSkillWeights :roles="weightRoles" :preferred-role="selectedSummary?.role_id ?? ''"
+              :skill-id="trendFocus?.skillId" :skill-name="trendName" />
+          </div>
           <el-skeleton v-if="detailLoading && !selectedGraph" :rows="8" animated />
           <template v-else-if="selectedGraph">
             <div>
@@ -1398,10 +1418,9 @@ onBeforeUnmount(() => {
                 >
                   <strong>{{ item.name }}</strong>
                   <p>{{ item.description }}</p>
-                  <div v-if="item.skillNames.length" class="responsibility-skills">
-                    <span v-for="skillName in item.skillNames" :key="skillName">
-                      {{ skillName }}
-                    </span>
+                  <div v-if="item.skills.length" class="responsibility-skills">
+                    <button v-for="skill in item.skills" :key="skill.id" type="button" :data-testid="'role-trend-'+skill.id"
+                      @click="showRoleSkill(skill.id)">{{ skill.name }}</button>
                   </div>
                   <small>证据 {{ item.evidence_ids.length }} 条</small>
                 </article>
@@ -1607,7 +1626,7 @@ onBeforeUnmount(() => {
                   操作会生成新的 v2.0 草稿版本，历史版本不会被覆盖。
                 </small>
               </div>
-              <section v-if="selectedNode.kind === 'skill'" class="skill-timeline" data-testid="skill-timeline">
+              <section v-if="canManageGraphNodes && selectedNode.kind === 'skill'" class="skill-timeline" data-testid="skill-timeline">
                 <h4>能力时间信息</h4>
                 <p v-if="skillTimelineLoading" class="muted">正在加载证据日期和版本记录…</p>
                 <p v-else-if="skillTimelineError" class="muted">加载失败：{{ skillTimelineError }}</p>
@@ -2165,7 +2184,9 @@ onBeforeUnmount(() => {
   margin: 8px 0;
 }
 
-.responsibility-skills span {
+.responsibility-skills button {
+  cursor: pointer;
+  border: 1px solid #c4d6ef;
   padding: 3px 6px;
   border-radius: 6px;
   color: #1677a6;

@@ -168,6 +168,11 @@ def test_query_same_name_roles_shows_both_but_mutation_stays_blocked(tmp_path, m
     monkeypatch.setattr(agent, "mutation_service", KnowledgeGraphMutationService(repo))
     user = SimpleNamespace(id="admin", role="ROLE_ADMIN")
     role = original.role.name
+    with pytest.raises(HTTPException) as ambiguous:
+        asyncio.run(agent.plan_operation(agent.AgentRequest(text=f"查询{role}的技能权重"), user))
+    assert ambiguous.value.status_code == 409
+    selected = asyncio.run(agent.plan_operation(agent.AgentRequest(text="查看当前岗位的技能权重占比", weight_role_id=alternate.role.id), user))
+    assert selected["graph_id"] == alternate.graph_id and selected["token"] is None
     result = asyncio.run(agent.plan_operation(agent.AgentRequest(text=f"查询{role}有哪些技能"), user))
     assert result["kind"] == "query"
     assert result["token"] is None
@@ -227,3 +232,73 @@ def test_hr_cannot_start_build():
     with pytest.raises(HTTPException) as error:
         create_knowledge_graph_sync_task(None, SimpleNamespace(role="ROLE_HR"))
     assert error.value.status_code == 403
+
+
+def test_published_weight_queries_are_read_only_and_normalize_over_the_entire_role(tmp_path, monkeypatch):
+    original = JobKnowledgeGraph.model_validate_json(
+        (Path(__file__).resolve().parents[1] / "examples" / "backend_engineer_v1.json").read_text()
+    )
+    repo = FileKnowledgeGraphRepository(tmp_path)
+    repo.save(original)
+    # HR and expert look up the same published weights even when a newer draft differs.
+    draft = original.model_copy(deep=True)
+    draft.graph_id = "backend_engineer_v2"
+    draft.version_meta.status = "draft"
+    draft.version_meta.content_version = 2
+    draft.version_meta.based_on = original.graph_id
+    draft.requirements[0].weight = 0
+    repo.save(draft)
+    monkeypatch.setattr(agent, "sync_manager", SimpleNamespace(repository=repo))
+    monkeypatch.setattr(agent, "_model_interpret", lambda *_: pytest.fail("A weight query must not call a model"))
+
+    def ask(text, role, selected_role=None):
+        payload = agent.AgentRequest(text=text, weight_role_id=selected_role)
+        return asyncio.run(agent.plan_operation(payload, SimpleNamespace(id="tester", role=role)))
+
+    total = sum(edge.weight for edge in original.requirements)
+    for user_role in ("ROLE_HR", "ROLE_ADMIN"):
+        answer = ask(f"查看{original.role.name}的技能权重占比", user_role)
+        assert answer["token"] is None and answer["kind"] == "query"
+        assert answer["graph_id"] == original.graph_id
+        summary = answer["weight_breakdown"]
+        assert summary["total_weight"] == pytest.approx(total)
+        assert sum(r["share"] for r in summary["skills"]) == pytest.approx(1, abs=.0001)
+        one = ask(f"{original.role.name}的Python3权重占比是多少？", user_role)["weight_breakdown"]
+        assert one["requirement_count"] == len(original.requirements)
+        row, = one["skills"]
+        assert row["name"] == "Python"
+        assert row["weight"] == original.requirements[0].weight
+        assert row["share"] == pytest.approx(row["weight"] / total, abs=.00001)
+        selected = ask("查看当前岗位的技能权重占比", user_role, original.role.id)
+        assert selected["weight_breakdown"] == summary
+        leading = ask(f"我想看{original.role.name}哪个技能权重最高", user_role)["weight_breakdown"]
+        assert {item["weight"] for item in leading["skills"]} == {max(edge.weight for edge in original.requirements)}
+        assert leading["total_weight"] == pytest.approx(total)
+    with pytest.raises(HTTPException) as error:
+        ask("查询后端工程师的Python和假技能权重", "ROLE_ADMIN")
+    assert error.value.status_code == 422
+    with pytest.raises(HTTPException) as error:
+        ask("查询后端工程师技能权重并改为0.9", "ROLE_ADMIN")
+    assert error.value.status_code == 422
+    with pytest.raises(HTTPException) as error:
+        ask("查询后端工程师技能权重", "ROLE_USER")
+    assert error.value.status_code == 403
+    assert repo.get(original.graph_id) == original and repo.get(draft.graph_id) == draft
+
+
+def test_zero_weights_leave_share_undefined_and_recovery_role_name_is_queryable(tmp_path, monkeypatch):
+    original = JobKnowledgeGraph.model_validate_json(
+        (Path(__file__).resolve().parents[1] / "examples" / "backend_engineer_v1.json").read_text()
+    )
+    original.role.name = "智能体工作流恢复工程师"
+    for edge in original.requirements:
+        edge.weight = 0
+    repo = FileKnowledgeGraphRepository(tmp_path)
+    repo.save(original)
+    monkeypatch.setattr(agent, "sync_manager", SimpleNamespace(repository=repo))
+    monkeypatch.setattr(agent, "_model_interpret", lambda *_: pytest.fail("This is a read"))
+    hr = SimpleNamespace(id="hr", role="ROLE_HR")
+    plan = asyncio.run(agent.plan_operation(agent.AgentRequest(text=f"查一下{original.role.name}的Python权重占比"), hr))
+    assert plan["token"] is None
+    assert plan["weight_breakdown"]["total_weight"] == 0
+    assert plan["weight_breakdown"]["skills"][0]["share"] is None

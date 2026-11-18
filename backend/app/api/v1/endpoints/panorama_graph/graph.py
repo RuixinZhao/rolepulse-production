@@ -451,24 +451,26 @@ def publish_knowledge_graph(
     session: Session = Depends(get_db),
 ) -> KnowledgeGraphPublishResponse:
     require_graph_admin_role(current_user)
-    graph = _get_local_graph_for_edit(graph_id)
-    _ensure_draft(graph)
-    _governance_call(lambda: GraphGovernanceService(_repository())._latest(graph_id, draft=True))
-    graph_payload = graph.model_dump(mode="json")
-    graph_payload["version_meta"] = {
-        **graph_payload["version_meta"],
-        "status": "published",
-    }
-    updated = JobKnowledgeGraph.model_validate(graph_payload)
-    updated.validate_semantics().raise_for_errors()
-    try:
-        publication: JobCatalogPublication = publish_graph_to_job_catalog(session, updated)
-    except JobCatalogPublishError as error:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
-    # Publish the retry-safe database projection first. If the atomic file
-    # replacement fails, the source document remains a draft and this endpoint
-    # can be retried; the catalogue publisher is intentionally idempotent.
-    _repository().replace_draft(updated)
+    repository = _repository()
+    with repository.write_lock():
+        graph = _get_local_graph_for_edit(graph_id)
+        _ensure_draft(graph)
+        _governance_call(lambda: GraphGovernanceService(_repository())._latest(graph_id, draft=True))
+        graph_payload = graph.model_dump(mode="json")
+        graph_payload["version_meta"] = {
+            **graph_payload["version_meta"],
+            "status": "published",
+        }
+        updated = JobKnowledgeGraph.model_validate(graph_payload)
+        updated.validate_semantics().raise_for_errors()
+        try:
+            publication: JobCatalogPublication = publish_graph_to_job_catalog(session, updated)
+        except JobCatalogPublishError as error:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(error)) from error
+        # Publish the retry-safe database projection first. If the atomic file
+        # replacement fails, the source document remains a draft and this endpoint
+        # can be retried; the catalogue publisher is intentionally idempotent.
+        repository.replace_draft(updated, published_by=getattr(current_user, "id", None))
     warnings: list[str] = []
     try:
         _refresh_graph_projections(updated, warnings)
@@ -629,15 +631,39 @@ def get_panorama(
     return graph_index.all_visual() if scope == "all" else graph_index.featured()
 
 
+@router.get("/weights/roles/{role_id}/skills/{skill_id}/market")
+def get_published_skill_market(
+    role_id: str, skill_id: str, session: Session = Depends(get_db),
+    current_user: AuthUser = Depends(get_current_user),
+) -> dict:
+    from app.services.data_governance.skill_weights import published_for_role
+    from app.services.role_evolution.evolution_service import RoleEvolutionService, RoleEvolutionServiceError
+
+    try:
+        graph = published_for_role(_repository(), role_id)
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail="未找到已发布的岗位") from error
+    skill = next((s for s in graph.skills if s.id == skill_id), None)
+    if skill is None or not any(r.skill_id == skill_id for r in graph.requirements):
+        raise HTTPException(status_code=404, detail="该岗位的已发布要求中没有此技能")
+    try:
+        return RoleEvolutionService(session).published_skill_market(role_id, skill_id, skill.name, skill.aliases)
+    except RoleEvolutionServiceError as error:
+        raise HTTPException(status_code=error.http_status, detail=error.message) from error
+
+
 @router.get("/skill-timeline")
-def get_skill_timeline(node_id: str) -> dict:
+def get_skill_timeline(node_id: str, current_user: AuthUser = Depends(get_current_user)) -> dict:
     """Return graph-version and source-evidence dates for a unified skill."""
     _refresh_local_graph_index()
     sources = graph_index.skill_sources(node_id)
     if sources is None:
         raise HTTPException(status_code=404, detail="技能节点不存在")
     from app.services.data_governance.graph_skill_timeline import build_skill_timeline
-    return build_skill_timeline(node_id, sources, sync_manager.repository.all_versions())
+    versions = sync_manager.repository.all_versions()
+    if current_user.role != ROLE_ADMIN:
+        versions = tuple(g for g in versions if g.version_meta.status == "published")
+    return build_skill_timeline(node_id, sources, versions)
 
 
 @router.get("/subgraph")
