@@ -4,6 +4,7 @@ import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, r
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRoute } from 'vue-router'
 import DataState from '@/components/DataState.vue'
+import ClassicGraphView from '@/components/graph/ClassicGraphView.vue'
 import { useBackgroundTaskStore, taskIsActive } from '@/stores/backgroundTasks'
 import {
   createKnowledgeGraphSyncTask,
@@ -44,7 +45,6 @@ import {
 } from './unifiedKnowledgeGraph'
 
 const Nebula3DGraph = defineAsyncComponent(() => import('@/components/graph/Nebula3DGraph.vue'))
-const UnifiedG6Graph = defineAsyncComponent(() => import('@/components/graph/UnifiedG6Graph.vue'))
 
 type RelationKind = Extract<UnifiedEdgeKind, 'requirement' | 'prerequisite' | 'related_role'>
 type SearchEntityKind = Extract<UnifiedNodeKind, 'role' | 'responsibility' | 'skill'>
@@ -645,11 +645,8 @@ async function deleteSelectedNode() {
   }
 }
 
-async function changeGraphViewMode(mode: GraphViewMode) {
-  if (graphViewMode.value === mode) return
+function changeGraphViewMode(mode: GraphViewMode) {
   graphViewMode.value = mode
-  await nextTick()
-  await graphCanvas.value?.fitView()
 }
 
 function updateSearchQuery(query: string) {
@@ -1327,7 +1324,7 @@ onBeforeUnmount(() => {
             :height="graphCanvasHeight"
             @node-select="handleNodeSelect"
           />
-          <UnifiedG6Graph
+          <ClassicGraphView
             v-else
             ref="graphCanvas"
             :graph-data="displayedGraph"

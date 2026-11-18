@@ -117,7 +117,7 @@ function mountView(component: Parameters<typeof mount>[0]): VueWrapper {
         DataState: SlotStub,
         EvidenceDrawer: SlotStub,
         Nebula3DGraph: SlotStub,
-        UnifiedG6Graph: SlotStub,
+        ClassicGraphView: SlotStub,
         MetricCard: SlotStub,
         ResumeSkillAudit: SlotStub,
         ArrowDown: SlotStub,

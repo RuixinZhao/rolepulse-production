@@ -244,6 +244,46 @@ test('enterprise admin can inspect evolution analysis', async ({ page }) => {
   await expect(page.getByTestId('evolution-event-event_001')).toBeVisible()
 })
 
+test('classic graph shows the current nodes and edges while the renderer loads', async ({ page }) => {
+  let releaseRenderer!: () => void
+  const rendererReady = new Promise<void>(resolve => { releaseRenderer = resolve })
+  const rendererModule = /\/UnifiedG6Graph(?:\.vue(?:\?.*)?|-[^/]+\.js)$/
+  await page.route(rendererModule, async route => {
+    await rendererReady
+    await route.continue()
+  })
+
+  await loginAs(page, 'candidate')
+  await page.getByTestId('nav--graph').click()
+  const classic = page.getByTestId('graph-mode-classic')
+  const preview = page.getByTestId('classic-graph-preview')
+  try {
+    await classic.click()
+    await expect(preview).toBeVisible()
+    const count = await page.getByTestId('graph-visible-count').innerText()
+    const counts = /当前\s*(\d+)\s*个节点\s*·\s*(\d+)\s*条关系/.exec(count)
+    if (!counts) throw new Error(`Missing graph counts in ${count}`)
+    const nodeCount = Number(counts[1])
+    const edgeCount = Number(counts[2])
+    expect(nodeCount).toBeGreaterThan(0)
+    expect(edgeCount).toBeGreaterThan(0)
+    await expect(preview.locator('circle')).toHaveCount(nodeCount)
+    await expect(preview.locator('line')).toHaveCount(edgeCount)
+  } finally {
+    releaseRenderer()
+  }
+
+  const graph = page.getByTestId('knowledge-graph')
+  const canvas = graph.locator('canvas').first()
+  await expect(canvas).toBeVisible()
+  await expect(preview).toBeHidden()
+  await page.getByTestId('graph-mode-nebula').click()
+  await expect(page.getByTestId('nebula-3d-canvas')).toBeVisible()
+  await classic.click()
+  await expect(canvas).toBeVisible()
+  await expect(preview).toBeHidden()
+})
+
 test('knowledge graph shows the complete 3D nebula and preserves classic two-hop search', async ({ page }) => {
   await loginAs(page, 'enterprise')
   await page.getByTestId('nav--graph').click()

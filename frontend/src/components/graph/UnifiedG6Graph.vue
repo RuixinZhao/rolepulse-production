@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CanvasEvent, Graph, GraphEvent, NodeEvent } from '@antv/g6'
+import { CanvasEvent, Graph, NodeEvent } from '@antv/g6'
 import type { EdgeData, IElementEvent, NodeData } from '@antv/g6'
 import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type {
@@ -9,6 +9,7 @@ import type {
   UnifiedNodeKind,
 } from '@/views/graph/unifiedKnowledgeGraph'
 import { getUnifiedHighlightScope } from '@/views/graph/unifiedKnowledgeGraph'
+import { classicOverviewSixRingLayout, twoHopRingLayout } from './classicGraphLayout'
 import {
   getGraphLayout,
   setGraphLayout,
@@ -27,6 +28,9 @@ const props = withDefaults(defineProps<{
 })
 
 const emit = defineEmits<{
+  rendering: []
+  ready: []
+  renderError: [error: Error]
   roleSelect: [graphId: string]
   nodeSelect: [node: UnifiedKnowledgeGraphNode | null]
 }>()
@@ -36,6 +40,7 @@ const graphInstance = shallowRef<Graph | null>(null)
 const rendering = ref(true)
 let resizeObserver: ResizeObserver | null = null
 let renderVersion = 0
+let graphWork = Promise.resolve()
 
 const detailViewportNodeThreshold = 220
 
@@ -88,118 +93,6 @@ function visualNodeSize(datum: NodeData) {
   return nodeSizes[kind]
 }
 
-function twoHopRingLayout(
-  graph: UnifiedKnowledgeGraph,
-  focusNodeId: string,
-): GraphLayoutPositions | null {
-  if (!focusNodeId || !graph.nodes.some((node) => node.id === focusNodeId)) return null
-
-  const adjacency = new Map(graph.nodes.map((node) => [node.id, new Set<string>()]))
-  graph.edges.forEach((edge) => {
-    adjacency.get(edge.source)?.add(edge.target)
-    adjacency.get(edge.target)?.add(edge.source)
-  })
-  const depthByNodeId = new Map<string, number>([[focusNodeId, 0]])
-  let frontier = [focusNodeId]
-  for (let depth = 1; depth <= 2; depth += 1) {
-    const next: string[] = []
-    frontier.forEach((nodeId) => {
-      adjacency.get(nodeId)?.forEach((neighborId) => {
-        if (depthByNodeId.has(neighborId)) return
-        depthByNodeId.set(neighborId, depth)
-        next.push(neighborId)
-      })
-    })
-    frontier = next
-  }
-
-  const kindOrder: Record<UnifiedNodeKind, number> = {
-    role: 0,
-    responsibility: 1,
-    skill: 2,
-    evidence: 3,
-  }
-  const orderedLayer = (depth: number) => graph.nodes
-    .filter((node) => (depthByNodeId.get(node.id) ?? 2) === depth)
-    .sort((left, right) => (
-      kindOrder[left.kind] - kindOrder[right.kind]
-      || (adjacency.get(right.id)?.size ?? 0) - (adjacency.get(left.id)?.size ?? 0)
-      || (left.graphIds[0] ?? '').localeCompare(right.graphIds[0] ?? '', 'zh-CN')
-      || left.label.localeCompare(right.label, 'zh-CN')
-    ))
-
-  const positions: GraphLayoutPositions = { [focusNodeId]: { x: 0, y: 0 } }
-  let radius = 280
-  let ringIndex = 0
-  ;[1, 2].forEach((depth) => {
-    const remaining = orderedLayer(depth)
-    while (remaining.length > 0) {
-      const capacity = Math.max(12, Math.floor((2 * Math.PI * radius) / 112))
-      const ring = remaining.splice(0, capacity)
-      const step = (2 * Math.PI) / ring.length
-      const startAngle = -Math.PI / 2 + (ringIndex % 2 === 0 ? 0 : step / 2)
-      ring.forEach((node, index) => {
-        const angle = startAngle + index * step
-        positions[node.id] = {
-          x: Math.cos(angle) * radius,
-          y: Math.sin(angle) * radius,
-        }
-      })
-      radius += depth === 1 ? 170 : 145
-      ringIndex += 1
-    }
-    radius += 90
-  })
-  return positions
-}
-
-function classicOverviewSixRingLayout(
-  graph: UnifiedKnowledgeGraph,
-): GraphLayoutPositions | null {
-  if (
-    graph.nodes.length < 24
-    || graph.nodes.some((node) => node.kind !== 'role' && node.kind !== 'skill')
-  ) return null
-
-  const roles = graph.nodes.filter((node) => node.kind === 'role')
-  const skills = graph.nodes.filter((node) => node.kind === 'skill')
-  if (roles.length === 0 || skills.length === 0) return null
-  const splitIntoThreeRings = (nodes: UnifiedKnowledgeGraphNode[]) => {
-    const base = Math.floor(nodes.length / 3)
-    const remainder = nodes.length % 3
-    let offset = 0
-    return Array.from({ length: 3 }, (_, index) => {
-      const size = base + (index < remainder ? 1 : 0)
-      const ring = nodes.slice(offset, offset + size)
-      offset += size
-      return ring
-    })
-  }
-  const roleRings = splitIntoThreeRings(roles)
-  const skillRings = splitIntoThreeRings(skills)
-  const rings = [
-    { nodes: roleRings[0], radius: 145, phase: -Math.PI / 2 },
-    { nodes: roleRings[1], radius: 220, phase: -Math.PI / 2 + 0.04 },
-    { nodes: roleRings[2], radius: 295, phase: -Math.PI / 2 + 0.02 },
-    { nodes: skillRings[0], radius: 365, phase: -Math.PI / 2 + 0.03 },
-    { nodes: skillRings[1], radius: 435, phase: -Math.PI / 2 + 0.01 },
-    { nodes: skillRings[2], radius: 505, phase: -Math.PI / 2 + 0.025 },
-  ]
-  const positions: GraphLayoutPositions = {}
-  rings.forEach((ring) => {
-    if (ring.nodes.length === 0) return
-    const step = (2 * Math.PI) / ring.nodes.length
-    ring.nodes.forEach((node, index) => {
-      const angle = ring.phase + index * step
-      positions[node.id] = {
-        x: Math.cos(angle) * ring.radius,
-        y: Math.sin(angle) * ring.radius,
-      }
-    })
-  })
-  return positions
-}
-
 function toG6Data(
   data: UnifiedKnowledgeGraph,
   positions: GraphLayoutPositions | null,
@@ -247,7 +140,6 @@ function createGraph(
     && props.graphData.nodes.every((node) => node.kind === 'role' || node.kind === 'skill')
   return new Graph({
     container: element,
-    autoResize: true,
     autoFit: hasSearchFocus && useDetailViewport ? 'center' : 'view',
     ...(hasSearchFocus && useDetailViewport
       ? { zoom: initialViewportZoom(props.graphData.nodes.length) }
@@ -435,137 +327,144 @@ function rememberCurrentLayout(
   setGraphLayout(graph, positions, variant)
 }
 
-async function applySelectionHighlight(nodeId = props.selectedNodeId) {
+let highlightedNodeId = ''
+
+function destroyGraph() {
   const instance = graphInstance.value
-  const version = renderVersion
-  if (!instance || rendering.value) return
-  const renderedNodeIds = new Set(instance.getNodeData().map((node) => String(node.id)))
-  const renderedEdgeIds = new Set(instance.getEdgeData().map((edge) => String(edge.id)))
-  if (nodeId && !renderedNodeIds.has(nodeId)) return
+  graphInstance.value = null
+  highlightedNodeId = ''
+  if (instance && !instance.destroyed) instance.destroy()
+}
+
+// G6 render, highlight and camera updates are asynchronous. Keep disposal behind
+// outstanding work, even when Vue has already removed the component's element.
+function enqueue(version: number, operation: () => Promise<void> | void) {
+  graphWork = graphWork.then(async () => {
+    if (version === renderVersion) await operation()
+  }).catch((error: unknown) => {
+    if (version !== renderVersion) return
+    rendering.value = false
+    emit('renderError', error instanceof Error ? error : new Error(String(error)))
+  })
+  return graphWork
+}
+
+async function highlightSelection(instance: Graph, nodeId: string, version: number) {
+  if (nodeId === highlightedNodeId) return
+  const renderedNodeIds = instance.getNodeData().map((node) => String(node.id))
+  const renderedEdgeIds = instance.getEdgeData().map((edge) => String(edge.id))
+  if (nodeId && !renderedNodeIds.includes(nodeId)) return
   const scope = getUnifiedHighlightScope(props.graphData, nodeId)
   const animate = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-
-  if (!scope) {
-    const clearStates = Object.fromEntries([
-      ...[...renderedNodeIds].map((id) => [id, []]),
-      ...[...renderedEdgeIds].map((id) => [id, []]),
-    ])
-    await instance.setElementState(clearStates, animate)
-    if (version !== renderVersion || instance !== graphInstance.value) return
-    if (!nodeId) {
-      await instance.fitView({ when: 'always' }, animate)
-    }
-    return
-  }
-
   const states = Object.fromEntries([
-    ...[...renderedNodeIds].map((id) => [
+    ...renderedNodeIds.map((id) => [
       id,
-      id === scope.target.id
+      id === scope?.target.id
         ? ['selected']
-        : scope.nodeIds.has(id)
-          ? ['highlight']
-          : [],
+        : scope?.nodeIds.has(id) ? ['highlight'] : [],
     ]),
-    ...[...renderedEdgeIds].map((id) => [
-      id,
-      scope.edgeIds.has(id) ? ['highlight'] : [],
-    ]),
+    ...renderedEdgeIds.map((id) => [id, scope?.edgeIds.has(id) ? ['highlight'] : []]),
   ])
   await instance.setElementState(states, animate)
-  if (version !== renderVersion || instance !== graphInstance.value) return
-  if (props.graphData.nodes.length > detailViewportNodeThreshold) {
+  highlightedNodeId = nodeId
+  if (version !== renderVersion || nodeId !== props.selectedNodeId) return
+  if (scope && props.graphData.nodes.length > detailViewportNodeThreshold) {
     await instance.zoomTo(0.5, animate)
-    await instance.focusElement(nodeId, animate)
+    if (version === renderVersion && nodeId === props.selectedNodeId) {
+      await instance.focusElement(nodeId, animate)
+    }
   } else {
     await instance.fitView({ when: 'always' }, animate)
   }
 }
 
-async function rebuildGraph() {
-  const version = ++renderVersion
-  const renderedGraph = props.graphData
-  const layoutVariant = props.selectedNodeId
-  const cachedLayout = getGraphLayout(renderedGraph, layoutVariant)
-  const resolvedLayout = cachedLayout
-    ?? (layoutVariant
-      ? twoHopRingLayout(renderedGraph, layoutVariant)
-      : classicOverviewSixRingLayout(renderedGraph))
-  if (cachedLayout === null && resolvedLayout !== null) {
-    setGraphLayout(renderedGraph, resolvedLayout, layoutVariant)
-  }
-  rendering.value = resolvedLayout === null
-  await nextTick()
-  if (!container.value || version !== renderVersion) return
-
-  graphInstance.value?.destroy()
-  const instance = createGraph(container.value, resolvedLayout)
-  graphInstance.value = instance
-
-  instance.on(NodeEvent.CLICK, (event: IElementEvent) => {
-    const node = renderedGraph.nodes.find(
-      (item) => item.id === String(event.target.id),
-    )
-    if (!node) return
-    emit('nodeSelect', node)
-    if (node.kind === 'role' && !node.external && node.graphIds[0]) {
-      emit('roleSelect', node.graphIds[0])
+function applySelectionHighlight(nodeId = props.selectedNodeId) {
+  const version = renderVersion
+  return enqueue(version, async () => {
+    if (graphInstance.value && !rendering.value && nodeId === props.selectedNodeId) {
+      await highlightSelection(graphInstance.value, nodeId, version)
     }
   })
-  instance.on(CanvasEvent.CLICK, () => {
-    emit('nodeSelect', null)
-  })
-  instance.on(GraphEvent.AFTER_LAYOUT, () => {
-    rememberCurrentLayout(instance, renderedGraph, layoutVariant)
-    void nextTick().then(() => applySelectionHighlight())
-  })
-
-  await instance.render()
-  if (version !== renderVersion) {
-    instance.destroy()
-    return
-  }
-  rememberCurrentLayout(instance, renderedGraph, layoutVariant)
-  rendering.value = false
-  await applySelectionHighlight()
 }
 
-async function fitView() {
-  await graphInstance.value?.fitView({ when: 'always' }, true)
+function rebuildGraph() {
+  const version = ++renderVersion
+  rendering.value = true
+  emit('rendering')
+  return enqueue(version, async () => {
+    await nextTick()
+    if (!container.value || version !== renderVersion) return
+    destroyGraph()
+
+    const renderedGraph = props.graphData
+    const layoutVariant = props.selectedNodeId
+    const cachedLayout = getGraphLayout(renderedGraph, layoutVariant)
+    const resolvedLayout = cachedLayout ?? (layoutVariant
+      ? twoHopRingLayout(renderedGraph, layoutVariant)
+      : classicOverviewSixRingLayout(renderedGraph))
+    const instance = createGraph(container.value, resolvedLayout)
+    graphInstance.value = instance
+
+    instance.on(NodeEvent.CLICK, (event: IElementEvent) => {
+      if (version !== renderVersion || rendering.value) return
+      const node = renderedGraph.nodes.find((item) => item.id === String(event.target.id))
+      if (!node) return
+      emit('nodeSelect', node)
+      if (node.kind === 'role' && !node.external && node.graphIds[0]) {
+        emit('roleSelect', node.graphIds[0])
+      }
+    })
+    instance.on(CanvasEvent.CLICK, () => {
+      if (version === renderVersion && !rendering.value) emit('nodeSelect', null)
+    })
+
+    try {
+      await instance.render()
+      if (version !== renderVersion) return
+      if (!cachedLayout) {
+        if (resolvedLayout) setGraphLayout(renderedGraph, resolvedLayout, layoutVariant)
+        else rememberCurrentLayout(instance, renderedGraph, layoutVariant)
+      }
+      if (props.selectedNodeId) {
+        await highlightSelection(instance, props.selectedNodeId, version)
+      }
+      if (version !== renderVersion) return
+      rendering.value = false
+      emit('ready')
+    } catch (error) {
+      destroyGraph()
+      throw error
+    }
+  })
 }
 
-watch(
-  () => props.graphData,
-  () => void rebuildGraph(),
-)
-watch(
-  () => props.showAllLabels,
-  () => void rebuildGraph(),
-)
-watch(
-  () => props.selectedNodeId,
-  () => {
-    void applySelectionHighlight()
-  },
-)
+function fitView() {
+  const version = renderVersion
+  return enqueue(version, async () => {
+    if (graphInstance.value && !rendering.value) {
+      await graphInstance.value.fitView({ when: 'always' }, true)
+    }
+  })
+}
+
+watch([() => props.graphData, () => props.showAllLabels], rebuildGraph)
+watch(() => props.selectedNodeId, () => { void applySelectionHighlight() })
 
 onMounted(() => {
   void rebuildGraph()
   if (container.value) {
-    resizeObserver = new ResizeObserver(() => graphInstance.value?.resize())
+    resizeObserver = new ResizeObserver(() => {
+      if (!rendering.value) graphInstance.value?.resize()
+    })
     resizeObserver.observe(container.value)
   }
 })
 
 onBeforeUnmount(() => {
-  renderVersion += 1
+  const version = ++renderVersion
   resizeObserver?.disconnect()
   resizeObserver = null
-  if (graphInstance.value) {
-    rememberCurrentLayout(graphInstance.value, props.graphData, props.selectedNodeId)
-  }
-  graphInstance.value?.destroy()
-  graphInstance.value = null
+  void enqueue(version, destroyGraph)
 })
 
 defineExpose({ fitView, applySelectionHighlight })
@@ -599,7 +498,6 @@ defineExpose({ fitView, applySelectionHighlight })
 .g6-shell {
   position: relative;
   overflow: hidden;
-  min-height: 560px;
   border: 1px solid #e3eaf2;
   border-radius: 14px;
   background:

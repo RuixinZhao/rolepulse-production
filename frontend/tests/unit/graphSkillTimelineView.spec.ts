@@ -37,7 +37,7 @@ describe('skill time details', () => {
     const wrapper = mount(GraphView, { global: {
       plugins: [createPinia()],
       directives: { loading: {} },
-      stubs: { DataState: SlotStub, Nebula3DGraph: CanvasStub, UnifiedG6Graph: CanvasStub, RouterLink: SlotStub,
+      stubs: { DataState: SlotStub, Nebula3DGraph: CanvasStub, ClassicGraphView: CanvasStub, RouterLink: SlotStub,
         'el-button': SlotStub, 'el-tag': SlotStub, 'el-select': SlotStub, 'el-option': SlotStub,
         'el-switch': SlotStub, 'el-input': SlotStub, 'el-tooltip': SlotStub, 'el-dialog': SlotStub,
         'el-pagination': SlotStub, 'el-skeleton': SlotStub, 'el-alert': SlotStub,
