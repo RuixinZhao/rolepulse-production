@@ -96,6 +96,8 @@ button { font: inherit; }
 .online-dot { display: inline-block; width: 7px; height: 7px; border-radius: 99px; background: #18b66a; box-shadow: 0 0 0 4px rgba(24, 182, 106, .1); margin-right: 7px; }
 .topbar { min-height: 64px; display: flex; align-items: center; justify-content: space-between; padding: 0 24px; border-bottom: 1px solid rgba(226, 232, 241, .85); background: rgba(255, 255, 255, .72); backdrop-filter: blur(16px); box-shadow: 0 4px 16px rgba(50, 76, 120, .035); }
 .topbar h1 { margin: 3px 0 0; font-size: 18px; font-weight: 780; color: var(--color-text-primary); }
+.model-support-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; color: #465773; font-size: 11px; line-height: 16px; }
+.model-support-line .runtime-provider { color: var(--color-text-muted); }
 .topbar-actions { display: flex; align-items: center; gap: 10px; width: min(720px, 60%); justify-content: flex-end; }
 .topbar-actions > div:first-child { flex: 1; max-width: 320px; }
 .profile-menu {

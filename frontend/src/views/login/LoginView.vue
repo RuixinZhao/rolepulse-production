@@ -11,6 +11,7 @@ import type { Metric, Evidence } from '@/types/domain'
 import { getDashboardEvidencePreview } from '@/api/dashboard'
 import { getKnowledgeGraphPanorama, listKnowledgeGraphs, searchKnowledgeGraph } from '@/api/graph'
 import BrandMark from '@/components/BrandMark.vue'
+import SparkSupportMark from '@/components/SparkSupportMark.vue'
 import OpeningGraphSplash from '@/components/OpeningGraphSplash.vue'
 import SpotlightCard from '@/components/react-bits/SpotlightCard.vue'
 import AnimatedContent from '@/components/react-bits/AnimatedContent.vue'
@@ -87,7 +88,7 @@ const registerRules: FormRules<RegisterFormModel> = {
 const capabilityItems = [
   { index: '01', kicker: 'DISCOVER', title: '发现岗位的新可能', description: '从真实岗位和技能组合中，发现正在发生的变化。', action: '探索岗位', icon: 'TrendCharts' },
   { index: '02', kicker: 'VERIFY', title: '让结论有据可循', description: '保留来源、时间与原文，让每条岗位判断都能回溯。', action: '查看证据', icon: 'DocumentChecked' },
-  { index: '03', kicker: 'DIAGNOSE', title: '看清自己的能力坐标', description: '支持科大讯飞星火大模型辅助简历解析，当前使用 DeepSeek 提取技能与项目证据。', action: '开始诊断', icon: 'DataAnalysis' },
+  { index: '03', kicker: 'DIAGNOSE', title: '看清自己的能力坐标', description: '从简历中提取技能和项目经历，逐项回看原文。', action: '开始诊断', icon: 'DataAnalysis' },
   { index: '04', kicker: 'GROW', title: '让下一步更清晰', description: '从能力差距出发，把学习、实践和目标岗位连成一条成长路径。', action: '规划成长', icon: 'Guide' },
 ] as const
 
@@ -1216,7 +1217,9 @@ onBeforeUnmount(() => {
                 </template>
               </div>
               <div class="capability-card-copy">
-                <span class="eyebrow">{{ item.index }} / {{ item.kicker }}</span><h3>{{ item.title }}</h3><p>{{ item.description }}</p><button
+                <span class="eyebrow">{{ item.index }} / {{ item.kicker }}</span><h3>{{ item.title }}</h3><p>{{ item.description }}</p>
+                <div v-if="item.kicker === 'DIAGNOSE'" class="capability-model"><SparkSupportMark /></div>
+                <button
                   type="button"
                   class="text-link"
                   :data-testid="`home-capability-${item.index}`"
@@ -1797,6 +1800,7 @@ onBeforeUnmount(() => {
 .capability-card-copy .eyebrow { font-size: 12px; color: var(--landing-meta); }
 .capability-card-copy h3 { margin: 10px 0 9px; font-size: 21px; font-weight: 720; letter-spacing: -.015em; color: #18385f; }
 .capability-card-copy p { margin: 0; color: var(--landing-muted); font-size: 15px; line-height: 1.8; }
+.capability-model { margin-top: 6px; }
 .capability-card-copy .text-link { margin-top: 17px; color: #5273a1; font-size: 13px; }
 .preview-list { width: min(100%, 450px); display: grid; gap: 8px; transform: translateY(6px); transition: transform .6s var(--landing-ease); }
 .capability-card:hover .preview-list { transform: translateY(0); }

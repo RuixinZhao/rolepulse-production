@@ -14,6 +14,7 @@ import {
 } from '@/api/evolution'
 import { getRoleAssignmentCandidates, getRoleNormalizationSummary, getUnassignedRoleClusters, listJobs, reviewRoleAssignment, type RoleAssignmentCandidate, type RoleNormalizationSummary, type UnassignedRoleAction, type UnassignedRoleClusterResult } from '@/api/jobs'
 import { useAsync } from '@/composables/useAsync'
+import { providerName } from '@/utils/modelBrand'
 import { buildEvolutionReportMarkdown, downloadMarkdownReport } from '@/utils/reportExport'
 import type {
   Evidence,
@@ -907,7 +908,7 @@ onMounted(async () => {
                 type="success"
                 effect="dark"
               >
-                {{ aiAnalysis.provider === 'deepseek' ? 'DeepSeek' : aiAnalysis.provider === 'spark' ? '大模型' : '规则预览' }} · {{ Math.round(aiAnalysis.confidence * 100) }}%
+                {{ aiAnalysis.provider === 'mock' ? '规则预览' : providerName(aiAnalysis.provider) }} · {{ Math.round(aiAnalysis.confidence * 100) }}%
               </el-tag>
             </div>
             <div

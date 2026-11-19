@@ -5,15 +5,23 @@ import type { ResumeUploadResult } from '@/api/resumes'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useFileUpload } from '@/composables/useFileUpload'
+import SparkSupportMark from '@/components/SparkSupportMark.vue'
+import { resumeExtensions, resumeFormatHint, resumeParsingNotice } from '@/features/resume/parserNotice'
+import { useAppStore } from '@/stores/app'
+const appStore = useAppStore()
 const route = useRoute()
 const router = useRouter()
 const records = ref<TalentCandidate[]>([])
 const scope = computed(() => route.query.source === 'own' ? 'own' : 'pool')
 const term = ref('')
 const rows = computed(() => records.value.filter(item => [item.candidate_name, item.candidate_title, ...(item.tags ?? [])].join(' ').toLowerCase().includes(term.value.trim().toLowerCase())))
-const extensions = ['.pdf', '.doc', '.docx', '.txt', '.jpg', '.jpeg', '.png', '.webp']
-const upload = useFileUpload<ResumeUploadResult>({ allowedExtensions: extensions, maxSizeMb: 15 })
+const upload = useFileUpload<ResumeUploadResult>({ allowedExtensions: resumeExtensions, maxSizeMb: 15 })
+// The organization uploader submits to the backend even when the surrounding UI uses mocks.
+const parserNotice = computed(() => appStore.resumeModelProvider === 'mock'
+  ? '机构上传会把文件提交到后端。' + resumeParsingNotice('unknown')
+  : resumeParsingNotice(appStore.resumeModelProvider))
 const consent = ref(false)
+watch(() => appStore.resumeModelProvider, () => { consent.value = false })
 const fileInput = ref<HTMLInputElement>()
 let listGeneration = 0
 const loading = ref(false)
@@ -69,8 +77,13 @@ onBeforeUnmount(() => upload.cancel())
     <div class="tools"><el-radio-group :model-value="scope" @change="switchScope($event === 'own' ? 'own' : 'pool')"><el-radio-button value="pool">授权人才库</el-radio-button><el-radio-button value="own" data-testid="talent-intake">我上传的简历</el-radio-button></el-radio-group>
     <el-input v-model="term" clearable placeholder="搜索姓名、岗位或技能" data-testid="talent-filter" /></div>
     <div v-if="scope === 'own'" class="intake">
-      <input ref="fileInput" type="file" :accept="extensions.join(',')" :disabled="upload.state.uploading" data-testid="intake-file" @change="choose" />
-      <el-checkbox v-model="consent">已获简历持有人授权，可使用 DeepSeek 辅助解析并进行岗位匹配</el-checkbox>
+      <div class="intake-info">
+        <SparkSupportMark />
+        <span class="muted">{{ resumeFormatHint }}</span>
+        <p id="intake-parser-notice" data-testid="intake-parser-notice">{{ parserNotice }}</p>
+      </div>
+      <input ref="fileInput" type="file" :accept="resumeExtensions.join(',')" :disabled="upload.state.uploading" data-testid="intake-file" @change="choose" />
+      <el-checkbox v-model="consent" aria-describedby="intake-parser-notice">已获简历持有人授权，可按上述方式解析并进行岗位匹配</el-checkbox>
       <el-button type="primary" :disabled="!consent || !upload.canUpload.value" :loading="upload.state.uploading" data-testid="intake-submit" @click="submit">上传并解析</el-button>
       <el-button v-if="upload.state.uploading" @click="upload.cancel">取消上传</el-button>
       <el-progress v-if="upload.state.uploading" :percentage="upload.state.progress" />
@@ -88,4 +101,8 @@ onBeforeUnmount(() => upload.cancel())
 
   </section>
 </template>
-<style scoped>.tools,.intake { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0 }.tools .el-input { max-width:300px }.intake .el-progress { width:160px }.panel-header { gap: 16px; flex-wrap: wrap; }.skill { margin: 4px; } .candidate-name { color:#172b4d; font-weight:650; text-decoration:none }.candidate-name:hover { text-decoration:underline }.role-title { display:block; color:#53657d; margin-top:3px }</style>
+<style scoped>
+.intake-info { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; flex-basis: 100%; }
+.intake-info p { flex-basis: 100%; margin: 0; }
+.tools,.intake { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0 }.tools .el-input { max-width:300px }.intake .el-progress { width:160px }.panel-header { gap: 16px; flex-wrap: wrap; }.skill { margin: 4px; } .candidate-name { color:#172b4d; font-weight:650; text-decoration:none }.candidate-name:hover { text-decoration:underline }.role-title { display:block; color:#53657d; margin-top:3px }
+</style>

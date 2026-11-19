@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useMock } from '@/api/client'
 import BackgroundTasks from '@/components/BackgroundTasks.vue'
 import BrandMark from '@/components/BrandMark.vue'
+import SparkSupportMark from '@/components/SparkSupportMark.vue'
+import { providerName } from '@/utils/modelBrand'
 import { dataCenterTitle } from '@/views/data-provenance/copy'
 import { useAppStore, type UserRole } from '@/stores/app'
 import { useMatchingStore } from '@/stores/matching'
@@ -160,7 +162,12 @@ function handleGlobalSearchInput() {
     <el-container>
       <el-header class="topbar">
         <div class="topbar-heading">
-          <span class="eyebrow">LINGSHU / TALENT INTELLIGENCE / {{ route.meta.title }}</span>
+          <div class="model-support-line" data-testid="model-support-line">
+            <SparkSupportMark />
+            <span v-if="appStore.activeModelProvider !== 'unknown'" class="runtime-provider">
+              通用 AI 服务 · {{ providerName(appStore.activeModelProvider) }}
+            </span>
+          </div>
           <h1>{{ route.meta.title }}</h1>
         </div>
         <div class="topbar-actions">

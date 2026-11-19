@@ -43,3 +43,54 @@ def test_deepseek_wire_format_without_spark_extensions(schema):
         try: assert await client.generate_json(system_prompt=system_prompt,user_prompt=user_prompt,response_schema=schema)=={'ok':True}
         finally: await client.aclose()
     asyncio.run(run())
+
+
+def test_health_discloses_separate_destinations_without_secret_configuration(monkeypatch):
+    from app.api.v1.endpoints.evaluation_ops import health
+
+    config = replace(
+        settings, llm_provider="spark", spark_transport="websocket", spark_app_id="synthetic",
+        spark_api_key="synthetic", spark_api_secret="synthetic",
+        spark_ws_url="wss://spark-api.xf-yun.com/v1.1/chat",
+        resume_semantic_enrichment=True, resume_llm_base_url="https://api.deepseek.com/v1",
+        resume_llm_api_key="secret-for-this-test", resume_llm_model="another-model-name",
+    )
+    monkeypatch.setattr(health, "settings", config)
+    result = asyncio.run(health.health_check())["data"]
+    assert result == {
+        "status": "ok", "service": "jobgraph-kg-backend", "mode": "competition_demo",
+        "active_model_provider": "spark", "resume_model_provider": "deepseek",
+    }
+
+
+@pytest.mark.parametrize(("changes", "expected"), [
+    ({}, "rules"),
+    ({"resume_semantic_enrichment": True}, "rules"),
+    ({"resume_layout_normalize": True}, "spark"),
+    ({"resume_layout_normalize": True, "resume_semantic_enrichment": True}, "rules"),
+    ({"resume_layout_normalize": True, "resume_llm_base_url": "https://api.deepseek.com"}, "rules"),
+    ({"resume_semantic_enrichment": True, "resume_llm_base_url": "invalid", "resume_llm_api_key": "synthetic"}, "unknown"),
+    ({"resume_layout_normalize": True, "resume_llm_base_url": "https://api.deepseek.com.example.net/deepseek", "resume_llm_api_key": "synthetic"}, "custom"),
+])
+def test_resume_provider_tracks_the_enabled_parse_steps(changes, expected):
+    from app.integrations.llm.providers import configured_resume_provider
+
+    baseline = replace(
+        settings, resume_full_context_extraction=True, resume_semantic_enrichment=False,
+        resume_layout_normalize=False, resume_llm_base_url="", resume_llm_api_key="",
+        spark_api_base_url="https://maas-api.cn-huabei-1.xf-yun.com/v2", spark_api_password="synthetic",
+    )
+    assert configured_resume_provider(replace(baseline, **changes)) == expected
+
+
+@pytest.mark.parametrize(("changes", "expected"), [
+    ({}, "deepseek"),
+    ({"resume_llm_api_key": ""}, "unknown"),
+    ({"llm_provider": "unconfigured"}, "unknown"),
+    ({"resume_llm_base_url": "https://gateway.example.com/api.deepseek.com"}, "custom"),
+])
+def test_generation_provider_uses_the_actual_transport_host(changes, expected):
+    from app.integrations.llm.providers import configured_generation_provider
+
+    baseline = replace(settings, llm_provider="deepseek", resume_llm_base_url="https://api.deepseek.com/v1", resume_llm_api_key="synthetic")
+    assert configured_generation_provider(replace(baseline, **changes)) == expected

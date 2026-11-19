@@ -55,6 +55,8 @@ export const useAppStore = defineStore('app', {
     serviceHealthy: useMock,
     serviceChecked: useMock,
     healthCheckInFlight: false,
+    activeModelProvider: useMock ? 'mock' : 'unknown',
+    resumeModelProvider: useMock ? 'mock' : 'unknown',
     authUser: null as AuthUser | null,
     authStatus: 'idle' as AuthStatus,
     sessionChecked: false,
@@ -90,9 +92,13 @@ export const useAppStore = defineStore('app', {
       if (this.healthCheckInFlight) return
       this.healthCheckInFlight = true
       try {
-        await apiGet('/health')
+        const health = await apiGet<{ active_model_provider?: string; resume_model_provider?: string }>('/health')
+        this.activeModelProvider = health?.active_model_provider ?? 'unknown'
+        this.resumeModelProvider = health?.resume_model_provider ?? 'unknown'
         this.serviceHealthy = true
       } catch {
+        this.activeModelProvider = 'unknown'
+        this.resumeModelProvider = 'unknown'
         this.serviceHealthy = false
       } finally {
         this.serviceChecked = true

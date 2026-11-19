@@ -5,6 +5,8 @@ import type { UploadFile, UploadInstance } from 'element-plus'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import DataState from '@/components/DataState.vue'
 import ResumeSkillAudit from '@/components/ResumeSkillAudit.vue'
+import SparkSupportMark from '@/components/SparkSupportMark.vue'
+import { resumeExtensions, resumeFormatHint, resumeParsingNotice } from '@/features/resume/parserNotice'
 import ResumeQualityHeader from './ResumeQualityHeader.vue'
 import ResumeArchive from './ResumeArchive.vue'
 import ResumeEvidenceDrawer from './ResumeEvidenceDrawer.vue'
@@ -40,7 +42,7 @@ const manualEntries = ref<Array<{ section: string; text: string; block_id: strin
 const evidenceOpen = ref(false)
 const { status, errorText, run, reset: resetAsync } = useAsync()
 
-const resumeExtensions = ['.pdf', '.doc', '.docx', '.txt', '.jpg', '.jpeg', '.png', '.webp']
+const parserNotice = computed(() => resumeParsingNotice(appStore.resumeModelProvider))
 const upload = useFileUpload<ResumeUploadResult>({
   allowedExtensions: resumeExtensions,
   maxSizeMb: 15,
@@ -319,7 +321,7 @@ async function submitUpload() {
 
 async function reparseResume() {
   try {
-    await ElMessageBox.confirm('重新提取会替换当前画像，需要重新审核。系统将遮蔽识别出的联系方式后发送给DeepSeek，按模型用量计费。', '重新解析简历')
+    await ElMessageBox.confirm(`重新提取会替换当前画像，需要重新审核。${parserNotice.value}`, '重新解析简历')
   } catch { return }
   await submitParse(resumeId.value, true)
 }
@@ -567,8 +569,8 @@ onMounted(async () => {
         data-testid="resume-upload"
         @change="handleFileChange"
       >
-        <div class="upload-hint">支持 PDF、DOC、DOCX、TXT、图片（JPG、PNG、WebP）等格式</div>
-        <p>支持星火大模型辅助解析。</p>
+        <div class="upload-hint">{{ resumeFormatHint }}</div>
+        <SparkSupportMark />
       </el-upload>
 
       <el-alert
@@ -579,6 +581,7 @@ onMounted(async () => {
         :closable="false"
         data-testid="resume-upload-error"
       />
+      <p id="resume-parser-notice" class="parser-notice" data-testid="resume-parser-notice">{{ parserNotice }}</p>
       <div class="resume-actions">
         <el-button
           v-if="!resumeId"
@@ -586,6 +589,7 @@ onMounted(async () => {
           :loading="upload.state.uploading"
           :disabled="!canUpload"
           data-testid="upload-resume"
+          aria-describedby="resume-parser-notice"
           @click="submitUpload"
         >
           上传简历
@@ -605,7 +609,8 @@ onMounted(async () => {
           :loading="isParsing"
           :disabled="isParsing"
           data-testid="parse-resume"
-          @click="submitParse"
+          aria-describedby="resume-parser-notice"
+          @click="submitParse()"
         >
           {{ status === 'error' ? '重新解析' : '开始解析' }}
         </el-button>
@@ -929,6 +934,7 @@ onMounted(async () => {
 .section-kicker { color: var(--color-primary); font-size: 11px; font-weight: 700; }
 .upload-panel { display: grid; align-content: start; gap: 14px; }
 .upload-hint { color: var(--color-text-secondary); font-size: 13px; }
+.parser-notice { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
 .resume-uploader { width: 100%; }
 .resume-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
 .parse-progress-message { margin: 6px 0 0; color: var(--color-text-secondary); font-size: 13px; }

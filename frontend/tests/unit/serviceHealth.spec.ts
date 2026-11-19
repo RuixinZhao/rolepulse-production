@@ -25,6 +25,18 @@ describe('backend health state', () => {
     expect(health).toHaveBeenCalledTimes(2)
   })
 
+  it('uses the configured recipient for each feature and clears stale attribution on failure', async () => {
+    const store = useAppStore()
+    health.mockResolvedValueOnce({ status: 'ok', active_model_provider: 'spark', resume_model_provider: 'deepseek' })
+    await store.checkServiceHealth()
+    expect(store.activeModelProvider).toBe('spark')
+    expect(store.resumeModelProvider).toBe('deepseek')
+    health.mockRejectedValueOnce(new Error('offline'))
+    await store.checkServiceHealth()
+    expect(store.activeModelProvider).toBe('unknown')
+    expect(store.resumeModelProvider).toBe('unknown')
+  })
+
   it('does not send overlapping health requests', async () => {
     const store = useAppStore()
     let complete: (value: unknown) => void = () => undefined

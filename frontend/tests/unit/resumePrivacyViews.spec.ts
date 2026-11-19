@@ -3,9 +3,11 @@ import ElementPlus, { ElMessageBox } from 'element-plus'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ResumeArchive from '@/views/resumes/ResumeArchive.vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { createPinia } from 'pinia'
+import { useAppStore } from '@/stores/app'
 import TalentCandidateView from '@/views/enterprise/TalentCandidateView.vue'
 import TalentPoolView from '@/views/enterprise/TalentPoolView.vue'
-const api = vi.hoisted(() => ({ listResumes: vi.fn(), deleteResume: vi.fn(), setResumeVisibility: vi.fn(), listTalentPool: vi.fn(), getIntakeDetail: vi.fn() }))
+const api = vi.hoisted(() => ({ listResumes: vi.fn(), deleteResume: vi.fn(), setResumeVisibility: vi.fn(), listTalentPool: vi.fn(), listIntakeResumes: vi.fn(), getIntakeDetail: vi.fn() }))
 vi.mock('@/api/resumes', () => api)
 vi.mock('@/api/enterprise', () => api)
 const record = { resume_id: 'resume_unit', filename: '我的简历.pdf', original_file_retained: true, talent_pool_visible: false, created_at: '2026-11-14T00:00:00Z' }
@@ -53,17 +55,38 @@ describe('resume consent views', () => {
   })
 })
 
-async function openPool(path = '/talent-pool') {
+async function openPool(path = '/talent-pool', provider = 'mock') {
+  const pinia = createPinia()
+  const app = useAppStore(pinia)
+  app.resumeModelProvider = provider
   const router = createRouter({ history: createMemoryHistory(), routes: [{
     path: '/talent-pool', name: 'talentPool', component: TalentPoolView,
     children: [{ path: ':resumeId', name: 'talentCandidate', component: TalentCandidateView, props: true }],
   }] })
   api.getIntakeDetail.mockResolvedValue({ resume: { ...record, candidate_name: '周清越', talent_pool_visible: true }, profile: null })
   await router.push(path)
-  const wrapper = mount({ template: '<RouterView />' }, { global: { plugins: [router, ElementPlus] } })
+  const wrapper = mount({ template: '<RouterView />' }, { global: { plugins: [pinia, router, ElementPlus] } })
   await flushPromises()
-  return { wrapper, router }
+  return { wrapper, router, app }
 }
+
+it('identifies the intake processor before consent and resets consent when the processor changes', async () => {
+  api.listIntakeResumes.mockResolvedValue([])
+  const { wrapper, app } = await openPool('/talent-pool?source=own', 'deepseek')
+  const notice = wrapper.get('[data-testid="intake-parser-notice"]')
+  expect(wrapper.text()).toContain('支持讯飞星火 Spark')
+  expect(notice.text()).toContain('发送给 DeepSeek')
+  const consent = wrapper.get('input[type="checkbox"]')
+  await consent.setValue(true)
+  app.resumeModelProvider = 'rules'
+  await flushPromises()
+  expect((consent.element as HTMLInputElement).checked).toBe(false)
+  expect(notice.text()).toContain('系统规则解析')
+  app.resumeModelProvider = 'mock'
+  await flushPromises()
+  expect(notice.text()).toContain('机构上传会把文件提交到后端')
+  wrapper.unmount()
+})
 
 it('keeps filters when returning from a full-page profile and never displays source filenames', async () => {
   api.listTalentPool.mockResolvedValue([

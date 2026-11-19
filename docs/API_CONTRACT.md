@@ -1167,6 +1167,9 @@ GET /api/v1/system/services
 GET /api/v1/system/metrics
 GET /api/v1/system/logs
 ```
+
+公共健康接口在 `data` 中返回 `active_model_provider`（通用生成）和 `resume_model_provider`（简历解析可能使用的服务）。值为 `deepseek`、`spark`、`custom`（自定义服务）或 `unknown`（无法识别）。简历链路仅启用本地处理时返回 `rules`。这两个字段用于提交前展示服务接收方。单次任务的实际结果可能回退为规则解析，历史来源以当次任务记录为准。
+
 ---
 
 ## 16. LLM Data Update
