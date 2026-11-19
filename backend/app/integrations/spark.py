@@ -75,6 +75,9 @@ class SparkClient:
             self._max_tokens,
             max(1, max_tokens),
         )
+        # DeepSeek rejects JSON Object mode unless a message explicitly mentions JSON.
+        if self._provider == "deepseek" and response_schema is None and "json" not in system_prompt.lower():
+            system_prompt += "\n请仅返回一个有效的 JSON 对象。"
         request_payload = {
             "model": self._model,
             "messages": [

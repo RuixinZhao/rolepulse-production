@@ -61,8 +61,9 @@ const prototypeEntry = computed(() => {
     : [...background.entries].reverse().find(entry => entry.kind === 'prototype')
 })
 const prototypeSyncPaused = computed(() => Boolean(prototypeEntry.value?.paused))
-const prototypeLoading = ref(false)
-const prototypeError = ref('')
+const reportLoading = ref(false)
+const reportReadError = ref('')
+const scanError = ref('')
 const prototypeArchives = ref<ArchivedPrototypeDefinition[]>([])
 const archiveError = ref('')
 const archiveHistoryVisible = ref(false)
@@ -339,16 +340,21 @@ function updatePrototype(updated: RolePrototype) {
 }
 
 async function refreshPrototypes() {
-  prototypeLoading.value = true
-  prototypeError.value = ''
+  if (reportLoading.value) return
+  const previousReport = prototypeReport.value
+  reportLoading.value = true
+  reportReadError.value = ''
   try {
-    prototypeReport.value = await listRolePrototypes()
-    await refreshPrototypeArchives()
+    const report = await listRolePrototypes()
+    if (prototypeReport.value === previousReport) prototypeReport.value = report
   } catch (error) {
-    prototypeError.value = error instanceof Error ? error.message : '岗位雏形读取失败'
+    if (prototypeReport.value === previousReport) {
+      reportReadError.value = error instanceof Error ? error.message : '请稍后重试'
+    }
   } finally {
-    prototypeLoading.value = false
+    reportLoading.value = false
   }
+  void refreshPrototypeArchives()
 }
 
 async function discoverPrototypes() {
@@ -356,33 +362,26 @@ async function discoverPrototypes() {
     ElMessage.warning('只有专家管理员可以启动岗位雏形发现任务')
     return
   }
-  prototypeLoading.value = true
-  prototypeError.value = ''
+  scanError.value = ''
   try {
     await submitTask('prototype', () => createRolePrototypeDiscoveryTask())
   } catch (error) {
-    prototypeError.value = error instanceof Error ? error.message : '岗位雏形任务创建失败'
-    prototypeLoading.value = false
+    scanError.value = error instanceof Error ? error.message : '任务创建失败'
   }
 }
 
 watch(prototypeTask, task => {
-  if (!task) return
-  prototypeLoading.value = taskIsActive(task.status)
-  if (task.status === 'success') {
+  scanError.value = task?.status === 'failed' ? task.error || task.message : ''
+  if (task?.status === 'success' && task.result) {
     prototypeReport.value = task.result
+    reportReadError.value = ''
     void refreshPrototypeArchives()
   }
-  if (task.status === 'failed') prototypeError.value = task.error || task.message
 }, { immediate: true })
 
-onMounted(async () => {
-  const [, report] = await Promise.all([
-    run(listEmergingRoles).then((value) => { roles.value = value ?? [] }),
-    listRolePrototypes().catch(() => null),
-  ])
-  prototypeReport.value = report
-  void refreshPrototypeArchives()
+onMounted(() => {
+  void run(listEmergingRoles).then(value => { roles.value = value ?? [] })
+  void refreshPrototypes()
 })
 
 </script>
@@ -404,7 +403,7 @@ onMounted(async () => {
           v-if="canDiscoverPrototypes"
           type="primary"
           plain
-          :loading="Boolean(background.submitting.prototype) || (prototypeLoading && !prototypeSyncPaused)"
+          :loading="Boolean(background.submitting.prototype) || Boolean(prototypeTask && taskIsActive(prototypeTask.status) && !prototypeSyncPaused)"
           data-testid="role-prototype-discover"
           @click="discoverPrototypes"
         >
@@ -424,15 +423,17 @@ onMounted(async () => {
         :status="prototypeTask.status === 'running' ? undefined : 'warning'"
       />
       <el-alert
-        v-if="prototypeError"
-        :title="prototypeError"
-        description="系统不会在模型或证据不可用时用规则猜测岗位。请先检查大模型凭据和 Evidence 输出。"
+        v-if="scanError"
+        title="本次扫描失败"
+        :description="scanError"
         type="warning"
         :closable="false"
         show-icon
         data-testid="role-prototype-error"
       />
-      <template v-else-if="prototypeReport">
+      <el-alert v-if="reportReadError" title="读取雏形池失败" :description="reportReadError" type="warning" :closable="false" show-icon data-testid="prototype-read-error" />
+      <template v-if="prototypeReport">
+        <p v-if="scanError && prototypeReport.generated_at" class="muted">下方显示上次保存的雏形池结果。</p>
         <div class="prototype-audit">
           <span>Evidence 原始 {{ prototypeReport.audit.collection.raw }} 条</span>
           <span>本轮阅读 {{ prototypeReport.audit.collection.accepted }} 条</span>
@@ -520,7 +521,7 @@ onMounted(async () => {
           </details>
         </section>
       </template>
-      <div v-else-if="prototypeLoading" class="prototype-loading"><el-skeleton :rows="3" animated /></div>
+      <div v-else-if="reportLoading" class="prototype-loading"><el-skeleton :rows="3" animated /></div>
       <p v-if="archiveError" class="prototype-archive-note">{{ archiveError }}</p>
       <details v-if="prototypeArchives.length" class="prototype-sources" data-testid="prototype-definition-archive">
         <summary>查看 {{ prototypeArchives.length }} 项未匹配当前来源的已保存定义</summary>
@@ -550,7 +551,7 @@ onMounted(async () => {
           </details>
         </div>
       </el-dialog>
-      <el-button v-if="prototypeReport" link type="primary" data-testid="role-prototype-refresh" @click="refreshPrototypes">刷新雏形池</el-button>
+      <el-button v-if="prototypeReport || reportReadError" link type="primary" :loading="reportLoading" data-testid="role-prototype-refresh" @click="refreshPrototypes">刷新雏形池</el-button>
     </section>
     <div class="page-grid radar-layout">
       <div class="page-grid">

@@ -20,19 +20,26 @@ def test_provider_factory_preserves_spark_and_selects_existing_deepseek():
 @pytest.mark.parametrize('schema', [None, {'type':'object','properties':{'ok':{'type':'boolean'}}}])
 def test_deepseek_wire_format_without_spark_extensions(schema):
     import json
+    system_prompt = '从招聘证据中提取岗位职责。'
+    user_prompt = '{"documents":[]}'
     def handler(request):
         payload=json.loads(request.content)
         assert payload['model']=='deepseek-chat'
         assert 'top_k' not in payload and 'tool_calls_switch' not in payload
+        instructions, evidence = payload['messages']
+        assert evidence == {'role': 'user', 'content': user_prompt}
         if schema:
+            assert instructions['content'] == system_prompt
             assert payload['tool_choice']['function']['name']=='emit_role_graph_draft'
             message={'tool_calls':[{'function':{'arguments':'{"ok":true}'}}]}
         else:
             assert payload['response_format']=={'type':'json_object'}
+            assert 'json' in instructions['content'].lower()
+            assert system_prompt in instructions['content']
             message={'content':'{"ok":true}'}
         return httpx.Response(200,json={'choices':[{'message':message}]})
     async def run():
         client=SparkClient(provider='deepseek', api_password='synthetic', base_url='https://api.deepseek.com',model='deepseek-chat', transport=httpx.MockTransport(handler))
-        try: assert await client.generate_json(system_prompt='JSON test',user_prompt='test',response_schema=schema)=={'ok':True}
+        try: assert await client.generate_json(system_prompt=system_prompt,user_prompt=user_prompt,response_schema=schema)=={'ok':True}
         finally: await client.aclose()
     asyncio.run(run())

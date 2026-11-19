@@ -352,8 +352,9 @@ GET  /api/v1/role-prototypes/discovery-tasks/{taskId}
 随后复用旧岗位 RAG 的名称、职责、能力三维比较。`rename_only`、
 `similar_existing_role`、`single_dimension_change`、`no_similar_role` 均不进入展示池，
 其中有跨项目逐字证据但没有可比基线的 `no_similar_role` 可在独立的 `observations` 列表显示，不计入雏形数。
-只有 `substantive_change` 可以作为 `pending` 雏形展示。没有 Spark 凭据、没有足够证据
-或没有候选通过门槛时，接口不得使用规则猜测或伪造岗位。
+只有 `substantive_change` 可以作为 `pending` 雏形展示。模型不可用或证据不足时，接口禁止用规则猜测岗位。
+使用 DeepSeek 的 JSON 输出模式时，系统提示须明确要求返回 JSON 对象。
+模型拒绝请求时，任务记录失败原因，页面仍展示上次保存的报告。「刷新雏形池」读取该报告，「扫描最新 Evidence」会创建新的发现任务。
 
 `recruitment-evidence`（`emerging-role-recruitment-evidence.v2`）返回候选岗位关联的
 企业和治理后 JD。每条 JD 包含名称、完整职责、完整招聘要求、能力、薪资、学历、
