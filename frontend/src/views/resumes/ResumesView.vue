@@ -6,6 +6,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import DataState from '@/components/DataState.vue'
 import ResumeSkillAudit from '@/components/ResumeSkillAudit.vue'
 import SparkSupportMark from '@/components/SparkSupportMark.vue'
+import ResumeProcessingDetails from '@/components/ResumeProcessingDetails.vue'
 import { resumeExtensions, resumeFormatHint, resumeParsingNotice } from '@/features/resume/parserNotice'
 import ResumeQualityHeader from './ResumeQualityHeader.vue'
 import ResumeArchive from './ResumeArchive.vue'
@@ -581,7 +582,7 @@ onMounted(async () => {
         :closable="false"
         data-testid="resume-upload-error"
       />
-      <p id="resume-parser-notice" class="parser-notice" data-testid="resume-parser-notice">{{ parserNotice }}</p>
+      <ResumeProcessingDetails notice-id="resume-parser-notice" :notice="parserNotice" />
       <div class="resume-actions">
         <el-button
           v-if="!resumeId"
@@ -934,7 +935,6 @@ onMounted(async () => {
 .section-kicker { color: var(--color-primary); font-size: 11px; font-weight: 700; }
 .upload-panel { display: grid; align-content: start; gap: 14px; }
 .upload-hint { color: var(--color-text-secondary); font-size: 13px; }
-.parser-notice { margin: 0; color: var(--color-text-secondary); font-size: 14px; }
 .resume-uploader { width: 100%; }
 .resume-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 8px; }
 .parse-progress-message { margin: 6px 0 0; color: var(--color-text-secondary); font-size: 13px; }

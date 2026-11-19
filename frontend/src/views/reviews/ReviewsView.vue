@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { providerName } from '@/utils/modelBrand'
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useRouter } from 'vue-router'
@@ -281,7 +282,11 @@ onMounted(() => { void loadReviews(); void loadEvolutionCandidates() })
               <p>{{ selectedApplication.source_snapshot.note }}</p>
               <template v-if="selectedApplication.source_snapshot.analysis">
                 <p>分析 ID：{{ selectedApplication.source_snapshot.analysis.analysis_id }} · 生成时间：{{ selectedApplication.source_snapshot.analysis.generated_at }}</p>
-                <p>分析方式：{{ selectedApplication.source_snapshot.analysis.agent.mode === 'deterministic_fallback' ? '规则兜底' : '模型分析' }} · 模型：{{ selectedApplication.source_snapshot.analysis.agent.model }}</p>
+                <p>分析方式 · {{ selectedApplication.source_snapshot.analysis.agent.mode === 'deterministic_fallback' ? '规则兜底' : '模型分析' }}</p>
+                <details data-testid="review-generation-info">
+                  <summary>生成信息</summary>
+                  <p>{{ selectedApplication.source_snapshot.analysis.agent.mode === 'deterministic_fallback' ? '当时配置的模型' : '判据模型' }} · {{ providerName(selectedApplication.source_snapshot.analysis.agent.provider) }} · {{ selectedApplication.source_snapshot.analysis.agent.model }}</p>
+                </details>
                 <p>{{ selectedApplication.source_snapshot.analysis.comparison.classification.verdict }}</p>
                 <p>{{ selectedApplication.source_snapshot.analysis.narrative.summary }}</p>
               </template>

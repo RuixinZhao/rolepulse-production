@@ -30,7 +30,7 @@ describe('graph agent workspace', () => {
   })
 
   it('registers graph-agent jobs globally and continues polling after navigation', async () => {
-    const running = { task_id: 'kg_sync_unit', status: 'running', progress: 8, message: '正在生成', role_errors: {} }
+    const running = { task_id: 'kg_sync_unit', status: 'running', progress: 8, message: 'DeepSeek正在总结岗位：DeepSeek 生态工程师', role_errors: {} }
     api.createKnowledgeGraphSyncTask.mockResolvedValue(running)
     let complete!: (value: unknown) => void
     api.getKnowledgeGraphSyncTask.mockImplementation(() => new Promise(resolve => { complete = resolve }))
@@ -41,6 +41,7 @@ describe('graph agent workspace', () => {
     const store = useBackgroundTaskStore()
     expect(store.activeCount).toBe(1)
     expect(store.entries[0]?.id).toBe('kg_sync_unit')
+    expect(wrapper.get('[data-testid="agent-task"] strong').text()).toBe('正在总结岗位：DeepSeek 生态工程师')
     wrapper.unmount()
     complete({ ...running, status: 'succeeded', progress: 100 })
     await flushPromises()

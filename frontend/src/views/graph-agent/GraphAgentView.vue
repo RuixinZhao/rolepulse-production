@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { taskProgressLabel } from '@/utils/modelBrand'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { ElMessageBox } from 'element-plus'
 import {
@@ -287,12 +288,15 @@ async function previewSkill(action: 'add_skill' | 'update_weight') {
         <el-button :disabled="syncing || busy" data-testid="agent-rebuild" @click="startSync(true)">重新构建全部</el-button>
         <div v-if="task" class="task" data-testid="agent-task">
           <small>{{ historicalBuild ? '历史构建' : '最近构建' }} · {{ buildTime(task.created_at) }} <RouterLink v-if="historicalBuild" to="/graph-agent">查看最近构建</RouterLink></small>
-          <strong>{{ task.message }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" />
+          <strong>{{ taskProgressLabel(task.message) }}</strong><el-progress :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : undefined" />
           <small>{{ buildStatus[task.status] }} · 候选 {{ task.candidate_role_count }} · 新草稿 {{ task.generated_count }}
             <template v-if="task.skipped_count != null && task.compared_unchanged_count != null"> · 输入未变，已跳过 {{ task.skipped_count }} · 重新生成后内容相同 {{ task.compared_unchanged_count }}</template>
             <template v-else> · 与上版内容相同 {{ task.unchanged_count }}</template>
           </small>
-          <p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p>
+          <details v-if="Object.keys(task.role_errors || {}).length">
+            <summary>查看各岗位的失败原因（{{ Object.keys(task.role_errors).length }}）</summary>
+            <p v-for="(message, role) in task.role_errors" :key="role">{{ role }}：{{ message }}</p>
+          </details>
         </div>
       </section>
       <section class="panel"><div class="heading"><span v-if="isAdmin">02</span><div><h3>查询图谱</h3><p>搜索岗位、职责或技能</p></div></div>

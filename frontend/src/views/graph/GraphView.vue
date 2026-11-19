@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { taskProgressLabel } from '@/utils/modelBrand'
 import { useBackgroundTask, useTaskSubmission } from '@/composables/useBackgroundTask'
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -1182,7 +1183,7 @@ onBeforeUnmount(() => {
         data-testid="knowledge-graph-sync-status"
       >
         <div>
-          <strong>{{ syncTask.message }}</strong>
+          <strong>{{ taskProgressLabel(syncTask.message) }}</strong>
           <span v-if="syncTask.current_role">当前岗位：{{ syncTask.current_role }}</span>
         </div>
         <el-progress

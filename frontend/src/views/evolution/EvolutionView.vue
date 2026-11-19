@@ -900,7 +900,7 @@ onMounted(async () => {
               <div>
                 <h3>大模型 完整意见</h3>
                 <p class="muted">
-                  基于岗位变化、证据与版本对比生成，仅作为审核辅助。
+                  岗位版本发布须经证据审计和专家审核。
                 </p>
               </div>
               <el-tag
@@ -908,7 +908,7 @@ onMounted(async () => {
                 type="success"
                 effect="dark"
               >
-                {{ aiAnalysis.provider === 'mock' ? '规则预览' : providerName(aiAnalysis.provider) }} · {{ Math.round(aiAnalysis.confidence * 100) }}%
+                {{ aiAnalysis.provider === 'mock' ? '规则预览' : '模型分析' }} · 置信度 {{ Math.round(aiAnalysis.confidence * 100) }}%
               </el-tag>
             </div>
             <div
@@ -933,7 +933,6 @@ onMounted(async () => {
                 {{ aiAnalysis.executive_opinion }}
               </p>
               <div class="ai-meta">
-                <span>模型 {{ aiAnalysis.model }}</span>
                 <span>生成 {{ aiAnalysis.generated_at }}</span>
                 <span>证据 {{ aiAnalysis.evidence_count }}</span>
                 <span>{{ aiAnalysis.review_required ? '需要专家复核' : '可进入后续流程' }}</span>
@@ -989,9 +988,12 @@ onMounted(async () => {
                   </div>
                 </article>
               </div>
-              <p class="ai-disclaimer">
-                {{ aiAnalysis.disclaimer }}
-              </p>
+              <details data-testid="evolution-generation-info">
+                <summary>生成信息</summary>
+                <p v-if="aiAnalysis.provider !== 'mock'">服务方 · {{ providerName(aiAnalysis.provider) }}</p>
+                <p>{{ aiAnalysis.provider === 'mock' ? '规则版本' : '模型' }} · {{ aiAnalysis.model }}</p>
+                <p class="ai-disclaimer">{{ aiAnalysis.disclaimer }}</p>
+              </details>
             </template>
             <el-empty
               v-else

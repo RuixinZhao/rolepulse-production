@@ -74,9 +74,15 @@ it('identifies the intake processor before consent and resets consent when the p
   api.listIntakeResumes.mockResolvedValue([])
   const { wrapper, app } = await openPool('/talent-pool?source=own', 'deepseek')
   const notice = wrapper.get('[data-testid="intake-parser-notice"]')
+  const details = notice.element.parentElement as HTMLDetailsElement
+  expect(details.open).toBe(false)
+  await wrapper.get('[data-testid="intake-parser-notice-toggle"]').trigger('click')
+  expect(details.open).toBe(true)
   expect(wrapper.text()).toContain('支持讯飞星火 Spark')
   expect(notice.text()).toContain('发送给 DeepSeek')
   const consent = wrapper.get('input[type="checkbox"]')
+  expect(consent.attributes('aria-describedby')).toBe(notice.attributes('id'))
+  expect(wrapper.find('label.intake-consent').text()).toBe('已获简历持有人授权，同意用于简历解析和岗位匹配')
   await consent.setValue(true)
   app.resumeModelProvider = 'rules'
   await flushPromises()

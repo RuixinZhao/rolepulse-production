@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useFileUpload } from '@/composables/useFileUpload'
 import SparkSupportMark from '@/components/SparkSupportMark.vue'
+import ResumeProcessingDetails from '@/components/ResumeProcessingDetails.vue'
 import { resumeExtensions, resumeFormatHint, resumeParsingNotice } from '@/features/resume/parserNotice'
 import { useAppStore } from '@/stores/app'
 const appStore = useAppStore()
@@ -80,10 +81,13 @@ onBeforeUnmount(() => upload.cancel())
       <div class="intake-info">
         <SparkSupportMark />
         <span class="muted">{{ resumeFormatHint }}</span>
-        <p id="intake-parser-notice" data-testid="intake-parser-notice">{{ parserNotice }}</p>
+        <ResumeProcessingDetails notice-id="intake-parser-notice" :notice="parserNotice" />
       </div>
       <input ref="fileInput" type="file" :accept="resumeExtensions.join(',')" :disabled="upload.state.uploading" data-testid="intake-file" @change="choose" />
-      <el-checkbox v-model="consent" aria-describedby="intake-parser-notice">已获简历持有人授权，可按上述方式解析并进行岗位匹配</el-checkbox>
+      <label class="intake-consent">
+        <input v-model="consent" type="checkbox" aria-describedby="intake-parser-notice">
+        已获简历持有人授权，同意用于简历解析和岗位匹配
+      </label>
       <el-button type="primary" :disabled="!consent || !upload.canUpload.value" :loading="upload.state.uploading" data-testid="intake-submit" @click="submit">上传并解析</el-button>
       <el-button v-if="upload.state.uploading" @click="upload.cancel">取消上传</el-button>
       <el-progress v-if="upload.state.uploading" :percentage="upload.state.progress" />
@@ -103,6 +107,8 @@ onBeforeUnmount(() => upload.cancel())
 </template>
 <style scoped>
 .intake-info { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; flex-basis: 100%; }
-.intake-info p { flex-basis: 100%; margin: 0; }
+.intake-info details[open] { flex-basis: 100%; }
+.intake-consent { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+.intake-consent input { accent-color: var(--color-primary); flex-shrink: 0; }
 .tools,.intake { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:16px 0 }.tools .el-input { max-width:300px }.intake .el-progress { width:160px }.panel-header { gap: 16px; flex-wrap: wrap; }.skill { margin: 4px; } .candidate-name { color:#172b4d; font-weight:650; text-decoration:none }.candidate-name:hover { text-decoration:underline }.role-title { display:block; color:#53657d; margin-top:3px }
 </style>

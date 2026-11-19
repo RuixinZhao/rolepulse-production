@@ -143,6 +143,14 @@ test('candidate resume upload starts parsing automatically', async ({ page }) =>
   await loginAs(page, 'candidate')
   await page.goto('/resumes')
   await expect(page.getByText('能力画像', { exact: true })).toHaveCount(0)
+  const summary = page.getByTestId('resume-parser-notice-toggle')
+  const notice = page.getByTestId('resume-parser-notice')
+  await expect(notice).toBeHidden()
+  await summary.focus()
+  await page.keyboard.press('Enter')
+  await expect(notice).toBeVisible()
+  await page.keyboard.press('Space')
+  await expect(notice).toBeHidden()
 
   const fileInput = page.getByTestId('resume-upload').locator('input[type="file"]')
   await fileInput.setInputFiles({

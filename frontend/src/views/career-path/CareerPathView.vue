@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { providerName } from '@/utils/modelBrand'
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Loading, MagicStick } from '@element-plus/icons-vue'
@@ -407,7 +408,12 @@ onBeforeUnmount(stopGuideTimer)
             </el-tag>
           </div>
         </section>
-        <el-alert :title="learningGuide.disclaimer" type="info" :closable="false" show-icon />
+        <p>请结合个人基础调整学习计划。</p>
+        <details data-testid="career-generation-info">
+          <summary>生成信息</summary>
+          <p>{{ learningGuide.provider === 'catalog' ? '课程库' : providerName(learningGuide.provider) }} · {{ learningGuide.model }}</p>
+          <p>{{ learningGuide.disclaimer }}</p>
+        </details>
       </template>
       <el-result
         v-else-if="guideErrorText"

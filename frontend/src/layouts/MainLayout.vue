@@ -164,9 +164,6 @@ function handleGlobalSearchInput() {
         <div class="topbar-heading">
           <div class="model-support-line" data-testid="model-support-line">
             <SparkSupportMark />
-            <span v-if="appStore.activeModelProvider !== 'unknown'" class="runtime-provider">
-              通用 AI 服务 · {{ providerName(appStore.activeModelProvider) }}
-            </span>
           </div>
           <h1>{{ route.meta.title }}</h1>
         </div>
@@ -201,6 +198,7 @@ function handleGlobalSearchInput() {
                     <span>账号详情</span>
                     <strong>{{ appStore.authUser?.display_name }}</strong>
                     <small>{{ appStore.authUser?.account }}</small>
+                    <small v-if="appStore.activeModelProvider !== 'unknown'">通用模型服务 · {{ providerName(appStore.activeModelProvider) }}</small>
                   </div>
                 </el-dropdown-item>
                 <el-dropdown-item divided @click="switchIdentity">切换身份</el-dropdown-item>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useBackgroundTask, useTaskSubmission } from '@/composables/useBackgroundTask'
 import { taskIsActive, useBackgroundTaskStore } from '@/stores/backgroundTasks'
+import { providerName } from '@/utils/modelBrand'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -185,9 +186,6 @@ function buildDraftFromRole(role: EmergingRole): RoleApplicationDraft {
     if (direct || related) {
       evidenceSummaryParts.push(`关联 JD：${direct} 条直接 + ${related} 条能力相关`)
     }
-  }
-  if (analysis?.agent?.model) {
-    evidenceSummaryParts.push(`判据模型：大模型 ${analysis.agent.model}`)
   }
 
   return {
@@ -638,13 +636,16 @@ onMounted(() => {
                   <h3>{{ analyses[role.id].narrative.headline }}</h3>
                 </div>
                 <div class="agent-badges">
-                  <el-tag type="success">大模型 {{ analyses[role.id].agent.model }}</el-tag>
                   <el-tag :type="analyses[role.id].agent.mode === 'spark_similarity' ? 'success' : 'warning'">
                     {{ analyses[role.id].agent.mode === 'spark_similarity' ? '模型三维相似度' : '规则相似度兜底' }}
                   </el-tag>
                   <el-tag v-if="analyses[role.id].comparison.classification.review_required" type="warning" data-testid="radar-review-required">需人工审核</el-tag>
                 </div>
               </div>
+              <details data-testid="radar-generation-info">
+                <summary>生成信息</summary>
+                <p>{{ analyses[role.id].agent.mode === 'deterministic_fallback' ? '当时配置的模型' : '判据模型' }} · {{ providerName(analyses[role.id].agent.provider) }} · {{ analyses[role.id].agent.model }}</p>
+              </details>
               <p class="analysis-summary">{{ analyses[role.id].narrative.summary }}</p>
               <el-alert
                 :title="classificationLabel(analyses[role.id].comparison.classification.status)"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { taskProgressLabel } from '@/utils/modelBrand'
 import { ElMessage } from 'element-plus'
 import { computed, ref } from 'vue'
 import { useBackgroundTaskStore, taskLabels, taskRoutes, taskIsActive, canCancelTask } from '@/stores/backgroundTasks'
@@ -26,7 +27,7 @@ async function endTask(key: string) {
       <span>{{ entry.paused ? '同步已暂停' : statuses[entry.data?.status ?? ''] ?? '正在恢复进度' }}</span>
       <el-progress v-if="entry.data && !entry.paused" :percentage="Math.min(100, Math.max(0, entry.data?.progress ?? 0))" />
       <p v-if="entry.warning" role="status">{{ entry.warning }}{{ entry.paused ? '' : '，正在自动重试' }}</p>
-      <p v-else-if="entry.data && 'message' in entry.data">{{ entry.data.message }}</p>
+      <p v-else-if="entry.data && 'message' in entry.data">{{ taskProgressLabel(entry.data.message) }}</p>
       <el-button v-if="entry.paused" size="small" @click="store.retry(entry.key)">重新同步</el-button>
       <el-button v-if="!entry.paused && taskIsActive(entry.data?.status) && canCancelTask(entry.kind)" type="danger" plain size="small" :loading="store.ending[entry.key]" data-testid="background-task-end" @click="endTask(entry.key)">结束任务</el-button>
       <el-button v-if="entry.paused || !taskIsActive(entry.data?.status)" size="small" data-testid="background-task-remove" @click="store.remove(entry.key)">移除记录</el-button>

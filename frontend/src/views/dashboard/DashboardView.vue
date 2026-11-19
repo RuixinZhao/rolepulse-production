@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { taskProgressLabel } from '@/utils/modelBrand'
 import { computed, onMounted, ref } from 'vue'
 import type { EChartsOption } from 'echarts'
 import ChartPanel from '@/components/ChartPanel.vue'
@@ -134,7 +135,7 @@ onMounted(loadDashboard)
           <h2 class="panel-title">最近的数据治理任务</h2>
           <el-timeline v-if="dashboard.tasks?.length">
             <el-timeline-item v-for="task in dashboard.tasks" :key="task.task_id ?? task.id" :timestamp="task.created_at">
-              <span>{{ task.name || task.message || task.stage || task.status }}</span>
+              <span>{{ task.name || taskProgressLabel(task.message) || task.stage || task.status }}</span>
               <el-progress v-if="typeof task.progress === 'number'" :percentage="task.progress" :status="task.status === 'failed' ? 'exception' : task.status === 'success' ? 'success' : undefined" />
             </el-timeline-item>
           </el-timeline>
